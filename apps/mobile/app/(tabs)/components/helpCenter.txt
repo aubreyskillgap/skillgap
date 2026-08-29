@@ -1,0 +1,130 @@
+import {
+  View,
+  StyleSheet,
+} from "react-native";
+import { useTheme } from "@/hooks/useThemeContext";
+import { WebView } from "react-native-webview";
+import { useUserContext } from "@/hooks/useAppContext";
+import ChatWootWidget from '@chatwoot/react-native-widget';
+import { useState } from "react";
+
+export default function HelpCenter() {
+  const [visible, setVisible] = useState(false);
+  const { theme } = useTheme();
+  const { user } = useUserContext();
+  const name = `${user?.firstname} ${user?.lastname}`
+  const email = user?.email ?? ''
+  // const router = useRouter(); // Removed local router
+
+  // const supportOptions = [
+  //   {
+  //     title: "Dispute Center",
+  //     description: "Resolve issues with ongoing contests",
+  //     action: () =>
+  //       Linking.openURL("mailto:support@skillgap.com?subject=Dispute"),
+  //   },
+  //   {
+  //     title: "Contact Support",
+  //     description: "Get help with your account or app issues",
+  //     action: () => Linking.openURL("mailto:support@skillgap.com"),
+  //   },
+  //   {
+  //     title: "About Skillgap",
+  //     description: "Version 1.0.0",
+  //     action: () => {}, // Maybe open a modal or navigate to terms
+  //   },
+  // ];
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme ? "#121212" : "#F5F5F5" },
+      ]}
+    >
+      {/* <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => Router.back()}
+          style={styles.backButton}
+        >
+          <Text style={{ fontSize: 24, color: theme ? "#fff" : "#000" }}>
+            ←
+          </Text>
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: theme ? "#fff" : "#000" }]}>
+          Help Center
+        </Text>
+      </View> */}
+
+      {/* <WebView
+        source={{
+          uri: `https://skillgap.co/support-chat?name=${name ?? ''}&email=${email}`,
+        }}
+        javaScriptEnabled
+        domStorageEnabled
+        startInLoadingState
+        style={{ flex: 1 }}
+      /> */}
+      <WebView
+        originWhitelist={['*']}
+        source={{
+          uri: `https://tawk.to/chat/69fc494a381d8a1c3101a4d8/1jo0nsj5c`,
+        }}
+        javaScriptEnabled={true}
+        domStorageEnabled={true}
+        sharedCookiesEnabled={true}
+        thirdPartyCookiesEnabled={true}
+        allowsInlineMediaPlayback={true}
+        mixedContentMode="always"
+        javaScriptCanOpenWindowsAutomatically={true}
+        setSupportMultipleWindows={false}
+        style={{ flex: 1 }}
+      />
+    </View> 
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingTop: 60,
+    paddingHorizontal: 20,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 30,
+  },
+  backButton: {
+    padding: 10,
+    marginRight: 10,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  content: {
+    gap: 15,
+  },
+  optionCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 20,
+    borderRadius: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  optionTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 4,
+  },
+  optionDescription: {
+    fontSize: 12,
+    color: "#888",
+  },
+});

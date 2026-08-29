@@ -1,0 +1,321 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useForm, Control } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { useSystemSettings, useUpdateSystemSettings } from '@/hooks/api/queries/use-system-settings';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
+import { Save } from 'lucide-react';
+import CommissionField from './_components/commission-field';
+import Loader from './_components/loader';
+
+const formSchema = z.object({
+  // Commission settings
+  platformCommission: z.coerce.number().min(0),
+  platformCommissionType: z.enum(['percentage', 'fixed']),
+  refereeCommission: z.coerce.number().min(0),
+  refereeCommissionType: z.enum(['percentage', 'fixed']),
+  transferCommission: z.coerce.number().min(0),
+  transferCommissionType: z.enum(['percentage', 'fixed']),
+  withdrawCommission: z.coerce.number().min(0),
+  withdrawCommissionType: z.enum(['percentage', 'fixed']),
+
+  // Amount limits
+  minDeposit: z.coerce.number().min(0),
+  maxDeposit: z.coerce.number().min(0),
+  minWithdrawal: z.coerce.number().min(0),
+  maxWithdrawal: z.coerce.number().min(0),
+  minStake: z.coerce.number().min(0),
+  maxStake: z.coerce.number().min(0),
+  minTransfer: z.coerce.number().min(0),
+  maxTransfer: z.coerce.number().min(0),
+
+  // Paystack credentials
+  paystackSecretKey: z.string().optional(),
+  paystackPublicKey: z.string().optional(),
+  paystackCallbackUrl: z.string().optional(),
+
+  // Cloudinary credentials
+  cloudinaryCloudName: z.string().optional(),
+  cloudinaryApiKey: z.string().optional(),
+  cloudinaryApiSecret: z.string().optional(),
+
+  // General settings
+  currency: z.string(),
+  currencyCode: z.string(),
+  maintenanceMode: z.boolean(),
+  maintenanceMessage: z.string().optional(),
+});
+
+export type FormValues = z.infer<typeof formSchema>;
+
+export default function SystemSettingsPage() {
+  const { data: settings, isLoading } = useSystemSettings();
+  const updateMutation = useUpdateSystemSettings();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema) as any,
+    defaultValues: {
+      platformCommission: 3,
+      platformCommissionType: 'percentage',
+      refereeCommission: 2,
+      refereeCommissionType: 'percentage',
+      transferCommission: 0,
+      transferCommissionType: 'percentage',
+      withdrawCommission: 0,
+      withdrawCommissionType: 'percentage',
+      minDeposit: 100,
+      maxDeposit: 10000000,
+      minWithdrawal: 1000,
+      maxWithdrawal: 500000,
+      minStake: 1000,
+      maxStake: 10000000,
+      minTransfer: 100,
+      maxTransfer: 10000000,
+      paystackSecretKey: '',
+      paystackPublicKey: '',
+      paystackCallbackUrl: '',
+      cloudinaryCloudName: '',
+      cloudinaryApiKey: '',
+      cloudinaryApiSecret: '',
+      currency: '₦',
+      currencyCode: 'NGN',
+      maintenanceMode: false,
+      maintenanceMessage: 'We are currently undergoing maintenance. Please check back later.',
+    },
+  });
+
+  useEffect(() => {
+    if (settings) {
+      form.reset({
+        ...settings,
+        paystackSecretKey: settings.paystackSecretKey || '',
+        paystackPublicKey: settings.paystackPublicKey || '',
+        paystackCallbackUrl: settings.paystackCallbackUrl || '',
+        cloudinaryCloudName: settings.cloudinaryCloudName || '',
+        cloudinaryApiKey: settings.cloudinaryApiKey || '',
+        cloudinaryApiSecret: settings.cloudinaryApiSecret || '',
+        maintenanceMessage: settings.maintenanceMessage || '',
+      });
+    }
+  }, [settings, form]);
+
+  const onSubmit = (values: FormValues) => {
+    updateMutation.mutate(values);
+  };
+
+  if (isLoading) {
+    return (
+      <Loader />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">System Settings</h1>
+        <p className="text-muted-foreground">Manage platform-wide configuration and credentials.</p>
+      </div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit as any)} className="space-y-6">
+          
+          {/* COMMISSION SETTINGS */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Commission Fees</CardTitle>
+              <CardDescription>Configure the fees charged for various platform actions.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 sm:grid-cols-2">
+              <CommissionField
+                control={form.control}
+                watch={form.watch}
+                setValue={form.setValue}
+                getValues={form.getValues}
+                name="platformCommission"
+                typeMenuName="platformCommissionType"
+                label="Platform Commission (Games)"
+              />
+              <CommissionField
+                control={form.control}
+                watch={form.watch}
+                setValue={form.setValue}
+                getValues={form.getValues}
+                name="refereeCommission"
+                typeMenuName="refereeCommissionType"
+                label="Referee Commission (Games)"
+              />
+              <CommissionField
+                control={form.control}
+                watch={form.watch}
+                setValue={form.setValue}
+                getValues={form.getValues}
+                name="transferCommission"
+                typeMenuName="transferCommissionType"
+                label="Internal Transfer Fee"
+              />
+              <CommissionField
+                control={form.control}
+                watch={form.watch}
+                setValue={form.setValue}
+                getValues={form.getValues}
+                name="withdrawCommission"
+                typeMenuName="withdrawCommissionType"
+                label="Withdrawal Fee"
+              />
+            </CardContent>
+          </Card>
+
+          {/* AMOUNT LIMITS */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Transaction Limits</CardTitle>
+              <CardDescription>Set the minimum and maximum amounts for financial transactions.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-muted-foreground">Deposit Limits</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField control={form.control} name="minDeposit" render={({ field }) => (
+                    <FormItem><FormLabel>Min Deposit</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="maxDeposit" render={({ field }) => (
+                    <FormItem><FormLabel>Max Deposit</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </div>
+              </div>
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-muted-foreground">Withdrawal Limits</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField control={form.control} name="minWithdrawal" render={({ field }) => (
+                    <FormItem><FormLabel>Min Withdrawal</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="maxWithdrawal" render={({ field }) => (
+                    <FormItem><FormLabel>Max Withdrawal</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </div>
+              </div>
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-muted-foreground">Staking Limits (Games)</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField control={form.control} name="minStake" render={({ field }) => (
+                    <FormItem><FormLabel>Min Stake</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="maxStake" render={({ field }) => (
+                    <FormItem><FormLabel>Max Stake</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </div>
+              </div>
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-muted-foreground">Transfer Limits</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField control={form.control} name="minTransfer" render={({ field }) => (
+                    <FormItem><FormLabel>Min Transfer</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="maxTransfer" render={({ field }) => (
+                    <FormItem><FormLabel>Max Transfer</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* API CREDENTIALS */}
+          <div className="grid gap-6 sm:grid-cols-2">
+            {/* Paystack */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Paystack Integration</CardTitle>
+                <CardDescription>Credentials for processing payments.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField control={form.control} name="paystackPublicKey" render={({ field }) => (
+                  <FormItem><FormLabel>Public Key</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="paystackSecretKey" render={({ field }) => (
+                  <FormItem><FormLabel>Secret Key (Encrypted)</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="paystackCallbackUrl" render={({ field }) => (
+                  <FormItem><FormLabel>Callback URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+              </CardContent>
+            </Card>
+
+            {/* Cloudinary */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Cloudinary Integration</CardTitle>
+                <CardDescription>Credentials for image hosting.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField control={form.control} name="cloudinaryCloudName" render={({ field }) => (
+                  <FormItem><FormLabel>Cloud Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="cloudinaryApiKey" render={({ field }) => (
+                  <FormItem><FormLabel>API Key</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="cloudinaryApiSecret" render={({ field }) => (
+                  <FormItem><FormLabel>API Secret (Encrypted)</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* GENERAL & MAINTENANCE */}
+          <Card>
+            <CardHeader>
+              <CardTitle>General Configuration</CardTitle>
+              <CardDescription>Global display settings and maintenance mode.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6">
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField control={form.control} name="currency" render={({ field }) => (
+                    <FormItem><FormLabel>Currency Symbol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="currencyCode" render={({ field }) => (
+                    <FormItem><FormLabel>Currency Code</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </div>
+              </div>
+              <div className="space-y-6">
+                <FormField control={form.control} name="maintenanceMode" render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Maintenance Mode</FormLabel>
+                      <FormDescription>
+                        Disable user access to the app immediately.
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="maintenanceMessage" render={({ field }) => (
+                  <FormItem><FormLabel>Maintenance Message</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-end pt-4 pb-12">
+            <Button type="submit" disabled={updateMutation.isPending} size="lg">
+              {updateMutation.isPending ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+              Save Configuration
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
+  );
+}

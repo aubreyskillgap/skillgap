@@ -1,0 +1,37 @@
+FROM node:20-alpine
+
+RUN corepack enable && \
+    pnpm config set fetch-retries 5 && \
+    pnpm config set fetch-retry-mintimeout 20000 && \
+    pnpm config set fetch-retry-maxtimeout 120000
+
+WORKDIR /app
+
+# Copy workspace internal dependency package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json ./apps/api/
+COPY libs/shared/package.json ./libs/shared/
+COPY tsconfig.base.json ./
+# libs/api does not have a package.json at the root, so we skip it or find its sub-package
+
+# Install dependencies (leverages BuildKit cache mount for speed)
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile
+
+# We will mount the source code as a volume, but for pnpm to work correctly 
+# inside the container during build (especially for prisma), we might need it.
+
+# Copy prisma files for generation
+COPY apps/api/prisma ./apps/api/prisma
+COPY apps/api/prisma.config.ts ./apps/api/prisma.config.ts
+
+# Generate Prisma client
+WORKDIR /app/apps/api
+RUN pnpm prisma generate
+
+WORKDIR /app
+
+EXPOSE 3500
+
+# Run in watch mode for hot reload
+CMD ["pnpm", "--filter", "@skillgap/api", "start:dev"]

@@ -1,0 +1,253 @@
+{
+    "root": "apps/api",
+    "targets": {
+        "lint": {
+            "executor": "nx:run-script",
+            "options": { "script": "lint" },
+            "metadata": {
+                "technologies": ["eslint"],
+                "description": "Runs ESLint on project",
+                "help": {
+                    "command": "pnpm exec eslint --help",
+                    "example": { "options": { "max-warnings": 0 } }
+                },
+                "scriptContent": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+                "runCommand": "pnpm run lint"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "docker:build": {
+            "dependsOn": ["build", "^build"],
+            "options": {
+                "cwd": "apps/api",
+                "args": ["--tag apps-api"],
+                "command": "docker build ."
+            },
+            "inputs": ["default", "^default"],
+            "metadata": {
+                "technologies": ["docker"],
+                "description": "Run Docker build",
+                "help": {
+                    "command": "docker build --help",
+                    "example": {
+                        "options": {
+                            "cache-from": "type=s3,region=eu-west-1,bucket=mybucket .",
+                            "cache-to": "type=s3,region=eu-west-1,bucket=mybucket ."
+                        }
+                    }
+                }
+            },
+            "executor": "nx:run-commands",
+            "configurations": {},
+            "parallelism": true
+        },
+        "docker:run": {
+            "dependsOn": ["docker:build"],
+            "options": {
+                "cwd": "apps/api",
+                "command": "docker run {args} apps-api"
+            },
+            "inputs": ["default", "^default"],
+            "metadata": {
+                "technologies": ["docker"],
+                "description": "Run Docker run",
+                "help": {
+                    "command": "docker run --help",
+                    "example": { "options": { "args": ["-p", "3000:3000"] } }
+                }
+            },
+            "executor": "nx:run-commands",
+            "configurations": {},
+            "parallelism": true
+        },
+        "nx-release-publish": {
+            "executor": "@nx/docker:release-publish",
+            "configurations": {},
+            "options": {},
+            "parallelism": true
+        },
+        "prisma:dev:deploy": {
+            "executor": "nx:run-script",
+            "options": { "script": "prisma:dev:deploy" },
+            "metadata": {
+                "scriptContent": "prisma migrate deploy",
+                "runCommand": "pnpm run prisma:dev:deploy"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "prisma:generate": {
+            "executor": "nx:run-script",
+            "options": { "script": "prisma:generate" },
+            "metadata": {
+                "scriptContent": "prisma generate",
+                "runCommand": "pnpm run prisma:generate"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "prisma:migrate:dev": {
+            "executor": "nx:run-script",
+            "options": { "script": "prisma:migrate:dev" },
+            "metadata": {
+                "scriptContent": "docker compose exec api npx prisma migrate dev",
+                "runCommand": "pnpm run prisma:migrate:dev"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "prisma:studio": {
+            "executor": "nx:run-script",
+            "options": { "script": "prisma:studio" },
+            "metadata": {
+                "scriptContent": "docker compose exec api npx prisma studio",
+                "runCommand": "pnpm run prisma:studio"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "build": {
+            "executor": "nx:run-script",
+            "options": { "script": "build" },
+            "metadata": {
+                "scriptContent": "nest build",
+                "runCommand": "pnpm run build"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "format": {
+            "executor": "nx:run-script",
+            "options": { "script": "format" },
+            "metadata": {
+                "scriptContent": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+                "runCommand": "pnpm run format"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "start": {
+            "executor": "nx:run-script",
+            "options": { "script": "start" },
+            "metadata": {
+                "scriptContent": "nest start",
+                "runCommand": "pnpm run start"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "start:dev": {
+            "executor": "nx:run-script",
+            "options": { "script": "start:dev" },
+            "metadata": {
+                "scriptContent": "nest start --watch",
+                "runCommand": "pnpm run start:dev"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "start:debug": {
+            "executor": "nx:run-script",
+            "options": { "script": "start:debug" },
+            "metadata": {
+                "scriptContent": "nest start --debug --watch",
+                "runCommand": "pnpm run start:debug"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "start:prod": {
+            "executor": "nx:run-script",
+            "options": { "script": "start:prod" },
+            "metadata": {
+                "scriptContent": "node dist/main",
+                "runCommand": "pnpm run start:prod"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "test": {
+            "executor": "nx:run-script",
+            "options": { "script": "test" },
+            "metadata": {
+                "scriptContent": "jest",
+                "runCommand": "pnpm run test"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "test:watch": {
+            "executor": "nx:run-script",
+            "options": { "script": "test:watch" },
+            "metadata": {
+                "scriptContent": "jest --watch",
+                "runCommand": "pnpm run test:watch"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "test:cov": {
+            "executor": "nx:run-script",
+            "options": { "script": "test:cov" },
+            "metadata": {
+                "scriptContent": "jest --coverage",
+                "runCommand": "pnpm run test:cov"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "test:debug": {
+            "executor": "nx:run-script",
+            "options": { "script": "test:debug" },
+            "metadata": {
+                "scriptContent": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+                "runCommand": "pnpm run test:debug"
+            },
+            "configurations": {},
+            "parallelism": true
+        },
+        "test:e2e": {
+            "executor": "nx:run-script",
+            "options": { "script": "test:e2e" },
+            "metadata": {
+                "scriptContent": "jest --config ./test/jest-e2e.json",
+                "runCommand": "pnpm run test:e2e"
+            },
+            "configurations": {},
+            "parallelism": true
+        }
+    },
+    "metadata": {
+        "targetGroups": {
+            "Docker": ["docker:build", "docker:run", "nx-release-publish"],
+            "NPM Scripts": [
+                "prisma:dev:deploy",
+                "prisma:generate",
+                "prisma:migrate:dev",
+                "prisma:studio",
+                "build",
+                "format",
+                "start",
+                "start:dev",
+                "start:debug",
+                "start:prod",
+                "lint",
+                "test",
+                "test:watch",
+                "test:cov",
+                "test:debug",
+                "test:e2e"
+            ]
+        },
+        "description": "",
+        "js": {
+            "packageName": "@skillgap/api",
+            "packageVersion": "0.0.1",
+            "isInPackageManagerWorkspaces": true
+        }
+    },
+    "name": "@skillgap/api",
+    "tags": ["npm:private"],
+    "implicitDependencies": []
+}

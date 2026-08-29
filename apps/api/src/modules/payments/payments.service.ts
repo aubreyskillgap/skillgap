@@ -1,0 +1,697 @@
+import { Injectable, InternalServerErrorException, BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../mail/mail.service';
+import { formatCurrency } from '../../common/utils/currency';
+import { InitializePaymentDto, InternalTransferDto } from './dto';
+import { SystemSettingsService } from '../system-settings/system-settings.service';
+import * as crypto from 'crypto';
+
+@Injectable()
+export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
+  constructor(
+    private config: ConfigService,
+    private prisma: PrismaService,
+    private notificationsService: NotificationsService,
+    private mailService: MailService,
+    private systemSettings: SystemSettingsService,
+  ) {}
+
+  private async getPaystack() {
+    const settings = await this.systemSettings.getSettings();
+    return {
+      secretKey: settings.paystackSecretKey || this.config.get<string>('PAYSTACK_SECRET_KEY'),
+      callbackUrl: settings.paystackCallbackUrl || this.config.get<string>('PAYSTACK_CALLBACK_URL') || 'https://skillgap.co/payment-callback',
+    };
+  }
+
+  async initializePayment(userId: string, dto: InitializePaymentDto) {
+    const { email, amount } = dto;
+
+    // Check deposit limits
+    const settings = await this.systemSettings.getSettings();
+    if (amount < settings.minDeposit) {
+      throw new BadRequestException(`Minimum deposit amount is ${formatCurrency(settings.minDeposit)}`);
+    }
+    if (amount > settings.maxDeposit) {
+      throw new BadRequestException(`Maximum deposit amount is ${formatCurrency(settings.maxDeposit)}`);
+    }
+
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch('https://api.paystack.co/transaction/initialize', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${paystack.secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          amount: amount * 100, // Paystack amount is in kobo
+          callback_url: paystack.callbackUrl,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new BadRequestException(data.message || 'Error initializing payment');
+      }
+
+      // Optionally record the initialized transaction in the DB
+      await this.prisma.transaction.create({
+        data: {
+          senderId: userId,
+          receiverId: userId, // For a deposit, sender and receiver is the same user
+          amount,
+          type: 'deposit',
+          status: 'pending',
+          reference: data.data.reference,
+        },
+      });
+
+      return data;
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new InternalServerErrorException('An error occurred during payment initialization');
+    }
+  }
+
+  async verifyPayment(userId: string, reference: string) {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${paystack.secretKey}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.status === false) {
+        throw new BadRequestException(data.message || 'Error verifying payment');
+      }
+
+      if (data.data.status === 'success') {
+        const amount = data.data.amount / 100;
+
+        // Update transaction status and user balance
+        return await this.prisma.$transaction(async (tx) => {
+          const transaction = await tx.transaction.findFirst({
+            where: { reference, status: 'pending' },
+          });
+
+          if (!transaction) {
+            // Transaction might already be processed or reference is wrong
+            return { message: 'Transaction already processed or not found' };
+          }
+
+          await tx.transaction.update({
+            where: { id: transaction.id },
+            data: { status: 'success' },
+          });
+
+          await tx.user.update({
+            where: { id: userId },
+            data: { balance: { increment: amount } },
+          });
+
+          await this.notificationsService.create(userId, {
+            header: 'Deposit credited',
+            info: `Your deposit of ${formatCurrency(amount)} has been credited.`,
+            type: 'transactiondeposit',
+            transactionId: transaction.id,
+          });
+
+          return { message: 'Payment verified and balance updated', status: 'success' };
+        }, { timeout: 15000 });
+      }
+
+      return data;
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new InternalServerErrorException('An error occurred during payment verification');
+    }
+  }
+
+  async createTransferRecipient(dto: any) {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch('https://api.paystack.co/transferrecipient', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${paystack.secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          type: 'nuban',
+          name: dto.name,
+          account_number: dto.account_number,
+          bank_code: dto.bank_code,
+          currency: 'NGN',
+        }),
+      });
+      const data = await response.json();
+      console.log("🚀 ~ PaymentsService ~ createTransferRecipient ~ data:", data)
+      if (!response.ok) throw new BadRequestException(data.message);
+      return data;
+    } catch (error) {
+      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error creating recipient');
+    }
+  }
+
+  async getTransferRecipients() {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch('https://api.paystack.co/transferrecipient', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${paystack.secretKey}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new BadRequestException(data.message);
+      return data;
+    } catch (error) {
+      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error fetching recipients');
+    }
+  }
+
+  async listBanks() {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch('https://api.paystack.co/bank?currency=NGN&perPage=100', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${paystack.secretKey}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new BadRequestException(data.message);
+      return data.data;
+    } catch (error) {
+      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error fetching banks');
+    }
+  }
+
+  async resolveAccount(dto: any) {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch(
+        `https://api.paystack.co/bank/resolve?account_number=${dto.accountNumber}&bank_code=${dto.bankCode}`,
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${paystack.secretKey}` },
+        },
+      );
+      const data = await response.json();
+      if (!response.ok) throw new BadRequestException(data.message);
+      return data.data;
+    } catch (error) {
+      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error resolving account');
+    }
+  }
+
+  async getSavedAccounts(userId: string) {
+    return this.prisma.bankAccount.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async deleteSavedAccount(userId: string, id: string) {
+    const account = await this.prisma.bankAccount.findFirst({
+      where: { id, userId },
+    });
+
+    if (!account) throw new BadRequestException('Account not found');
+
+    await this.prisma.bankAccount.delete({ where: { id } });
+    return { message: 'Account deleted successfully' };
+  }
+
+  async initiateWithdrawal(userId: string, dto: any) {
+    const settings = await this.systemSettings.getSettings();
+    if (dto.amount < settings.minWithdrawal) throw new BadRequestException(`Minimum withdrawal amount is ${formatCurrency(settings.minWithdrawal)}`);
+    if (dto.amount > settings.maxWithdrawal) throw new BadRequestException(`Maximum withdrawal amount is ${formatCurrency(settings.maxWithdrawal)}`);
+
+    // Check user balance
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new BadRequestException('User not found');
+    if (user.balance < dto.amount) throw new BadRequestException('Insufficient balance');
+
+    try {
+      // 1. Resolve or find recipient
+      let recipientCode = '';
+      let accountName = dto.accountName;
+
+      // Check if we already have this account saved
+      const existingAccount = await this.prisma.bankAccount.findFirst({
+        where: {
+          userId,
+          accountNumber: dto.accountNumber,
+          bankCode: dto.bankCode,
+        },
+      });
+
+      if (existingAccount) {
+        recipientCode = existingAccount.recipientCode;
+        accountName = existingAccount.accountName;
+      } else {
+        // Create recipient on Paystack
+        const recipientResponse = await this.createTransferRecipient({
+          name: dto.accountName || 'Unnamed Recipient',
+          account_number: dto.accountNumber,
+          bank_code: dto.bankCode,
+        });
+        recipientCode = recipientResponse.data.recipient_code;
+        accountName = recipientResponse.data.details.account_name;
+      }
+
+      // 2. Initiate transfer on Paystack
+      const paystack = await this.getPaystack();
+
+      // Check paystack balance
+      const paystackBalance = await fetch('https://api.paystack.co/balance', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${paystack.secretKey}`,
+        },
+      });
+      const paystackBalanceData = await paystackBalance.json();
+      console.log("🚀 ~ PaymentsService ~ initiateWithdrawal ~ paystackBalanceData:", paystackBalanceData)
+      
+      const response = await fetch('https://api.paystack.co/transfer', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${paystack.secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          source: 'balance',
+          reason: dto.reason || 'Withdrawal from SkillGap',
+          amount: dto.amount * 100, // Paystack expects kobo
+          recipient: recipientCode,
+        }),
+      });
+
+      const data = await response.json();
+      console.log("🚀 ~ PaymentsService ~ initiateWithdrawal ~ data:", data)
+      if (!response.ok) throw new BadRequestException(data.message);
+
+      const transferData = data.data;
+
+      // 3. Update DB: Save account if requested, deduct balance, record transaction
+      const result = await this.prisma.$transaction(async (tx) => {
+        // Save account if requested
+        if (dto.saveAccount && !existingAccount) {
+          await tx.bankAccount.create({
+            data: {
+              userId,
+              accountNumber: dto.accountNumber,
+              accountName: accountName,
+              bankCode: dto.bankCode,
+              bankName: dto.bankName || 'Unknown Bank',
+              recipientCode: recipientCode,
+            },
+          });
+        }
+
+        // Deduct balance
+        await tx.user.update({
+          where: { id: userId },
+          data: { balance: { decrement: dto.amount } },
+        });
+
+        // Record transaction
+        const transaction = await tx.transaction.create({
+          data: {
+            senderId: userId,
+            receiverId: userId,
+            amount: dto.amount,
+            type: 'withdrawal',
+            status: 'pending',
+            reference: transferData.transfer_code,
+            bankName: dto.bankName,
+            metadata: {
+              accountNumber: dto.accountNumber,
+              accountName: accountName,
+              recipientCode: recipientCode,
+              transferCode: transferData.transfer_code,
+            },
+          },
+        });
+
+        return {
+          status: 'success',
+          message: 'Withdrawal initiated',
+          transactionId: transaction.id,
+          transferCode: transferData.transfer_code,
+        };
+      }, { timeout: 15000 });
+
+      // 6. Send Notifications (Outside transaction to avoid FK constraint issues)
+      const dateStr = new Date().toLocaleDateString();
+
+      await this.notificationsService.create(userId, {
+        header: 'Withdrawal initiated',
+        info: `Your withdrawal of ${formatCurrency(dto.amount)} is processing.`,
+        type: 'transactionwithdraw',
+        transactionId: result.transactionId,
+      });
+
+      await this.mailService.queueMail({
+        to: user.email,
+        subject: 'Withdrawal Alert: Pending',
+        templateName: 'transaction-alert',
+        context: {
+          type: 'WITHDRAWAL PENDING',
+          header: 'Withdrawal Initiated',
+          info: `Your withdrawal of ${formatCurrency(dto.amount)} to ${dto.bankName} (${dto.accountNumber}) has been initiated and is currently processing.`,
+          formattedAmount: formatCurrency(dto.amount),
+          date: dateStr,
+          reference: transferData.transfer_code,
+        },
+      });
+
+      return result;
+    } catch (error) {
+      this.logger.error(`Withdrawal error: ${error.message}`, error.stack);
+      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error initiating withdrawal');
+    }
+  }
+
+  async initiateInternalTransfer(senderId: string, dto: InternalTransferDto) {
+    const settings = await this.systemSettings.getSettings();
+    if (dto.amount < settings.minTransfer) throw new BadRequestException(`Minimum transfer amount is ${formatCurrency(settings.minTransfer)}`);
+    if (dto.amount > settings.maxTransfer) throw new BadRequestException(`Maximum transfer amount is ${formatCurrency(settings.maxTransfer)}`);
+
+    const { recipientId, amount, note } = dto;
+
+    if (senderId === recipientId) {
+      throw new BadRequestException('You cannot transfer money to yourself');
+    }
+
+    // Pre-check balance explicitly
+    const senderData = await this.prisma.user.findUnique({ where: { id: senderId } });
+    if (!senderData) throw new NotFoundException('Sender not found');
+    if (senderData.balance < amount) {
+      throw new BadRequestException(
+        `Insufficient balance. Available: ${formatCurrency(senderData.balance)}, Required: ${formatCurrency(amount)}`,
+      );
+    }
+
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        // 1. Get receiver details (sender checked above, but let's re-verify in tx)
+        const receiver = await tx.user.findUnique({ where: { id: recipientId } });
+        if (!receiver) throw new NotFoundException('Recipient not found');
+
+        // 2. Atomic Balance Update for Sender (conditional update)
+        try {
+          await tx.user.update({
+            where: {
+              id: senderId,
+              balance: { gte: amount },
+            },
+            data: {
+              balance: { decrement: amount },
+            },
+          });
+        } catch (e) {
+          throw new BadRequestException('Insufficient balance for this transfer');
+        }
+
+        // 3. Increment Balance for Receiver
+        await tx.user.update({
+          where: { id: recipientId },
+          data: { balance: { increment: amount } },
+        });
+
+        // 4. Generate Internal Reference
+        const reference = `TRF_INT_${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+
+        // 5. Create Transaction Record
+        const transaction = await tx.transaction.create({
+          data: {
+            amount,
+            senderId,
+            receiverId: recipientId,
+            type: 'transfer',
+            status: 'success',
+            reference,
+            metadata: {
+              initiator: 'user',
+              note: note || '',
+            },
+          },
+        });
+
+        // 7. Get final balance
+        const updatedSender = await tx.user.findUnique({ where: { id: senderId } });
+
+        return {
+          status: 'success',
+          message: 'Transfer successful',
+          transactionId: transaction.id,
+          reference,
+          newBalance: updatedSender?.balance || 0,
+          receiver, // Pass receiver info for notifications outside
+        };
+      }, { timeout: 15000 });
+
+      // 6. Send Notifications (Outside transaction to avoid FK constraint issues)
+      const dateStr = new Date().toLocaleDateString();
+      const { transactionId, reference, receiver } = result;
+
+      // Notify Sender (In-app & Email)
+      await this.notificationsService.create(senderId, {
+        header: 'Transfer Sent',
+        info: `You sent ${formatCurrency(amount)} to @${receiver.username || receiver.firstname}`,
+        type: 'transactiontransfer',
+        transactionId: transactionId,
+      });
+
+      await this.mailService.queueMail({
+        to: senderData.email,
+        subject: 'Debit Alert: Transfer Sent',
+        templateName: 'transaction-alert',
+        context: {
+          type: 'MONEY SENT',
+          header: 'Transfer Successful',
+          info: `You have successfully transferred ${formatCurrency(amount)} to @${receiver.username}.`,
+          formattedAmount: formatCurrency(amount),
+          date: dateStr,
+          reference,
+          recipient: receiver.username,
+        },
+      });
+
+      // Notify Receiver (In-app & Email)
+      await this.notificationsService.create(recipientId, {
+        header: 'Transfer Received',
+        info: `@${senderData.username || senderData.firstname} sent you ${formatCurrency(amount)}`,
+        type: 'transactiontransfer',
+        transactionId: transactionId,
+      });
+
+      await this.mailService.queueMail({
+        to: receiver.email,
+        subject: 'Credit Alert: Transfer Received',
+        templateName: 'transaction-alert',
+        context: {
+          type: 'MONEY RECEIVED',
+          header: 'Transfer Received',
+          info: `@${senderData.username} has sent you ${formatCurrency(amount)} via internal transfer.`,
+          formattedAmount: formatCurrency(amount),
+          date: dateStr,
+          reference,
+          sender: senderData.username,
+        },
+      });
+
+      return {
+        status: result.status,
+        message: result.message,
+        transactionId: result.transactionId,
+        reference: result.reference,
+        newBalance: result.newBalance,
+      };
+    } catch (error) {
+      this.logger.error(`Internal transfer error: ${error.message}`, error.stack);
+      if (error instanceof BadRequestException || error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new InternalServerErrorException('Error processing internal transfer');
+    }
+  }
+
+  async handleWebhook(payload: any) {
+    const event = payload.event;
+    const data = payload.data;
+
+    this.logger.log(`Received Paystack webhook: ${event}`);
+
+    if (event === 'transfer.success') {
+      const transferCode = data.transfer_code;
+      const transaction = await this.prisma.transaction.findFirst({
+        where: { reference: transferCode },
+      });
+
+      if (transaction && transaction.status === 'pending') {
+        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+        
+        await this.prisma.transaction.update({
+          where: { id: transaction.id },
+          data: { status: 'success' },
+        });
+
+        await this.notificationsService.create(transaction.senderId, {
+          header: 'Withdrawal successful',
+          info: `Your withdrawal of ${formatCurrency(transaction.amount)} has been processed successfully.`,
+          type: 'transactionwithdraw',
+          transactionId: transaction.id,
+        });
+
+        if (user) {
+          await this.mailService.queueMail({
+            to: user.email,
+            subject: 'Withdrawal Alert: Successful',
+            templateName: 'transaction-alert',
+            context: {
+              type: 'WITHDRAWAL SUCCESS',
+              header: 'Withdrawal Successful',
+              info: `Your withdrawal of ${formatCurrency(transaction.amount)} has been processed successfully.`,
+              formattedAmount: formatCurrency(transaction.amount),
+              date: new Date().toLocaleDateString(),
+              reference: transferCode,
+            },
+          });
+        }
+      }
+    } else if (event === 'transfer.failed' || event === 'transfer.reversed') {
+      const transferCode = data.transfer_code;
+      const transaction = await this.prisma.transaction.findFirst({
+        where: { reference: transferCode },
+      });
+
+      if (transaction && transaction.status === 'pending') {
+        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+
+        // Refund balance
+        await this.prisma.$transaction(async (tx) => {
+          await tx.transaction.update({
+            where: { id: transaction.id },
+            data: { status: 'failed' },
+          });
+          await tx.user.update({
+            where: { id: transaction.senderId },
+            data: { balance: { increment: transaction.amount } },
+          });
+        }, { timeout: 15000 });
+
+        await this.notificationsService.create(transaction.senderId, {
+          header: 'Withdrawal failed',
+          info: `Your withdrawal of ${formatCurrency(transaction.amount)} failed and has been refunded to your balance.`,
+          type: 'transactionwithdraw',
+          transactionId: transaction.id,
+        });
+
+        if (user) {
+          await this.mailService.queueMail({
+            to: user.email,
+            subject: 'Withdrawal Alert: Failed',
+            templateName: 'transaction-alert',
+            context: {
+              type: 'WITHDRAWAL FAILED',
+              header: 'Withdrawal Failed',
+              info: `Your withdrawal of ${formatCurrency(transaction.amount)} failed and the funds have been refunded to your SkillGap balance.`,
+              formattedAmount: formatCurrency(transaction.amount),
+              date: new Date().toLocaleDateString(),
+              reference: transferCode,
+            },
+          });
+        }
+      }
+    }
+
+    return { received: true };
+  }
+
+  async finalizeWithdrawal(dto: any) {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch('https://api.paystack.co/transfer/finalize_transfer', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${paystack.secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          transfer_code: dto.transfer_code,
+          otp: dto.otp,
+        }),
+      });
+      const data = await response.json();
+      console.log("🚀 ~ PaymentsService ~ finalizeWithdrawal ~ data:", data)
+      if (!response.ok) throw new BadRequestException(data.message);
+      
+      if (data.status && data.data.status === 'success') {
+         // Update transaction only (balance was deducted at initiation)
+         const tx = await this.prisma.transaction.findFirst({ where: { reference: dto.transfer_code, status: 'pending' } });
+         if (tx) {
+             const user = await this.prisma.user.findUnique({ where: { id: tx.senderId } });
+
+             await this.prisma.transaction.update({ 
+               where: { id: tx.id }, 
+               data: { status: 'success' } 
+             });
+
+             // Send Notifications outside of potential future transaction contexts
+             await this.notificationsService.create(tx.senderId, {
+               header: 'Withdrawal completed',
+               info: `Your withdrawal of ${formatCurrency(tx.amount)} is complete.`,
+               type: 'transactionwithdraw',
+               transactionId: tx.id,
+             });
+
+             if (user) {
+               await this.mailService.queueMail({
+                 to: user.email,
+                 subject: 'Withdrawal Alert: Completed',
+                 templateName: 'transaction-alert',
+                 context: {
+                   type: 'WITHDRAWAL COMPLETED',
+                   header: 'Withdrawal Successful',
+                   info: `Your withdrawal of ${formatCurrency(tx.amount)} has been completed successfully.`,
+                   formattedAmount: formatCurrency(tx.amount),
+                   date: new Date().toLocaleDateString(),
+                   reference: dto.transfer_code,
+                 },
+               });
+             }
+         }
+      }
+
+      return data;
+    } catch (error) {
+       throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error finalizing withdrawal');
+    }
+  }
+
+  async verifyWithdrawal(reference: string) {
+    try {
+      const paystack = await this.getPaystack();
+      const response = await fetch(`https://api.paystack.co/transfer/verify/${reference}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${paystack.secretKey}` },
+      });
+      const data = await response.json();
+      console.log("🚀 ~ PaymentsService ~ verifyWithdrawal ~ data:", data)
+      if (!response.ok) throw new BadRequestException(data.message);
+      return data;
+    } catch (error) {
+      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error verifying withdrawal');
+    }
+  }
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #1D9BF0, #0077B6);
+      padding: 24px;
+      text-align: center;
+    }
+    .header img {
+      max-height: 48px;
+    }
+    .content {
+      padding: 40px 30px;
+      text-align: center;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+    }
+    .status-badge.accepted { background-color: #DCFCE7; color: #166534; }
+    .status-badge.declined { background-color: #FEF3C7; color: #92400E; }
+    .status-badge.cancelled { background-color: #FEE2E2; color: #991B1B; }
+    .status-badge.refunded { background-color: #E0F2FE; color: #0369A1; }
+    
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin: 0 0 16px 0;
+    }
+    .message {
+      color: #333333;
+      font-size: 16px;
+      line-height: 1.6;
+      margin: 8px 0;
+    }
+    .contest-info {
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 24px 0;
+      text-align: left;
+    }
+    .info-item {
+      margin-bottom: 8px;
+      color: #64748B;
+      font-size: 14px;
+    }
+    .info-value {
+      color: #1E293B;
+      font-weight: 600;
+    }
+    .cta-button {
+      display: inline-block;
+      background-color: #1D9BF0;
+      color: #ffffff;
+      padding: 14px 28px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+    .footer {
+      background-color: #f9f9f9;
+      padding: 20px;
+      text-align: center;
+      color: #888888;
+      font-size: 12px;
+      border-top: 1px solid #eee;
+    }
+    .footer-links {
+      margin-top: 8px;
+    }
+    .footer-links a {
+      color: #1D9BF0;
+      text-decoration: none;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <img src="https://res.cloudinary.com/dcds82wu3/image/upload/v1768535170/SK_nt1ljs.png" alt="SkillGap Logo" />
+    </div>
+    <div class="content">
+      <div class="status-badge {{statusClass}}">{{statusLabel}}</div>
+      <h1 class="title">{{title}}</h1>
+      <p class="message">{{message}}</p>
+      
+      <div class="contest-info">
+        <div class="info-item">Contest: <span class="info-value">{{categoryName}}</span></div>
+        <div class="info-item">Stake: <span class="info-value">₦{{stake}}</span></div>
+        {{#if opponentUsername}}
+        <div class="info-item">Opponent: <span class="info-value">@{{opponentUsername}}</span></div>
+        {{/if}}
+      </div>
+
+      <a href="skillgap://contests/{{contestId}}" class="cta-button">View Contest</a>
+    </div>
+    <div class="footer">
+      <p>&copy; {{currentYear}} SkillGap. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

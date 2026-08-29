@@ -1,0 +1,2 @@
+# Ignore Prisma generated client directory
+apps/api/src/generated

@@ -1,0 +1,279 @@
+import { API } from "./api";
+import { Logger } from "./logger";
+import { IUserRecord } from "./user";
+
+export type TransactionType = "contest" | "deposit" | "withdrawal";
+type TransactionState = "pending" | "successful" | "failed";
+type TransactionInitiator = "user" | "system";
+
+export interface ITransaction {
+  id: string;
+  amount: number;
+  initiator?: TransactionInitiator;
+  failureReason?: string | null;
+  timestamp?: string;
+  status?: string;
+  type: string;
+  paymentReference?: string | null;
+  bankName?: string;
+  accountName?: string;
+  accountNumber?: string;
+  senderId?: string;
+  receiverId?: string;
+  sender?: IUserRecord;
+  receiver?: IUserRecord;
+  metadata?: any;
+}
+
+export interface ITransactionInfo {
+  minAmount: number;
+  minStake: number;
+  minDepositAmount: number;
+  maxDepositAmount: number;
+  currency: string;
+  currencyCode: string;
+  feePercentage: number;
+  transferFeePercentage: number;
+  refereePercentage: number;
+  minWithdrawalAmount: number;
+  maxWithdrawalAmount: number;
+  minTransfer: number;
+  maxTransfer: number;
+  maintenanceMessage?: string;
+}
+
+export interface IBank {
+  id: number;
+  name: string;
+  slug: string;
+  code: string;
+  active: boolean;
+}
+
+export interface IAccountResolve {
+  account_number: string;
+  account_name: string;
+  bank_id?: number;
+  // Extended fields used in frontend
+  amount?: number;
+  bankId?: number;
+  bankName?: string;
+  bankCode?: string;
+  accountName?: string;
+  accountNumber?: string;
+}
+
+export interface IBankAccount {
+  id: string;
+  userId: string;
+  accountNumber: string;
+  accountName: string;
+  bankCode: string;
+  bankName: string;
+  recipientCode: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export class Transaction {
+  static initiateDeposit = (amount: number) => {
+    return API.POST("/payments/initialize", {
+      amount,
+      callback_url: "https://skillgap.co/payments/callback",
+    });
+  };
+
+  static initializeDeposit = (email: string, amount: number) => {
+    const url = `/payments/initialize`;
+    return API.POST(url, { email, amount })
+      .then(async (response) => {
+        if (response.success && response.data && response.data.status) {
+          return response.data.data as { authorization_url: string; reference: string; access_code: string };
+        }
+        return null;
+      })
+      .catch((err) => {
+        Logger.error(err);
+        return null;
+      });
+  };
+
+  static verifyDeposit = (reference: string) => {
+    const url = `/payments/verify/${reference}`;
+    return API.GET(url)
+      .then(async (response) => {
+        return {
+          success: response.success && response.data?.status === 'success',
+          status: response.data?.status || 'failed',
+          data: response.data
+        };
+      })
+      .catch((err) => {
+        Logger.error(err);
+        return { success: false, status: 'error' };
+      });
+  };
+
+  static getTransactions = (page: number, type?: TransactionType | null, month?: string, category?: string, startDate?: string, endDate?: string) => {
+    let url = `/transactions/me?page=${page}`;
+    if (type) url += `&type=${type}`;
+    if (month) url += `&month=${month}`;
+    if (category) url += `&category=${category}`;
+    if (startDate) url += `&startDate=${startDate}`;
+    if (endDate) url += `&endDate=${endDate}`;
+
+    return API.GET(url)
+      .then(async (response) => {
+        if (response.success && response.data) {
+          if (Array.isArray(response.data)) {
+            return response.data as ITransaction[];
+          }
+          if (response.data.data && Array.isArray(response.data.data)) {
+            return response.data.data as ITransaction[];
+          }
+        }
+        return [] as ITransaction[];
+      })
+      .catch((err) => {
+        Logger.error(err);
+        return [] as ITransaction[];
+      });
+  };
+
+  static getTransactionStats = (month?: string, startDate?: string, endDate?: string) => {
+    let url = `/transactions/me/stats?`;
+    if (month) url += `month=${month}&`;
+    if (startDate) url += `startDate=${startDate}&`;
+    if (endDate) url += `endDate=${endDate}&`;
+
+    return API.GET(url)
+      .then((response) => {
+        if (response.success && response.data) {
+          return response.data as { inflow: number; outflow: number };
+        }
+        return { inflow: 0, outflow: 0 };
+      })
+      .catch((err) => {
+        Logger.error(err);
+        return { inflow: 0, outflow: 0 };
+      });
+  };
+
+  static getTransactionDetails = (id: string) => {
+    return API.GET(`/transactions/${id}`).then((response) => {
+      if (response.success && response.data) {
+        if (response.data.data) {
+          return response.data.data as ITransaction;
+        }
+        return response.data as ITransaction;
+      }
+      return null;
+    });
+  };
+
+  static getBanks = () => {
+    return API.GET("/payments/banks").then((response) => {
+      if (response.success && response.data) {
+        return (response.data.data || response.data) as IBank[];
+      }
+      return [] as IBank[];
+    });
+  };
+
+  static resolveAccount = (accountNumber: string, bankCode: string) => {
+    return API.POST("/payments/resolve-account", {
+      accountNumber,
+      bankCode,
+    }).then((response) => {
+      if (response.success && response.data) {
+        return (response.data.data || response.data) as IAccountResolve;
+      }
+      return null;
+    });
+  };
+
+  static initiateWithdrawal = (data: {
+    amount: number;
+    bankCode: string;
+    accountNumber: string;
+    accountName?: string;
+    saveAccount?: boolean;
+    bankName?: string;
+    reason?: string;
+  }) => {
+    return API.POST("/payments/withdraw", data).then((response) => {
+      if (response.success && response.data) {
+        return response.data.data || response.data;
+      }
+      return null;
+    });
+  };
+
+  static initiateInternalTransfer = (data: {
+    recipientId: string;
+    amount: number;
+    note?: string;
+  }) => {
+    return API.POST("/payments/transfer", data).then((response) => {
+      if (response.success && response.data) {
+        return response.data;
+      }
+      throw new Error(response.message || "Transfer failed");
+    });
+  };
+
+  static getSavedAccounts = () => {
+    return API.GET("/payments/saved-accounts").then((response) => {
+      if (response.success && response.data) {
+        return (response.data.data || response.data) as IBankAccount[];
+      }
+      return [] as IBankAccount[];
+    });
+  };
+
+  static deleteSavedAccount = (id: string) => {
+    return API.DELETE(`/payments/saved-accounts/${id}`);
+  };
+
+  static getTransactionInfo = () => {
+    return API.GET("/transactions/info")
+      .then((response) => {
+        if (response.success && response.data) {
+          return response.data as ITransactionInfo;
+        }
+        return {
+          minAmount: 1000,
+          minStake: 1000,
+          minDepositAmount: 100,
+          maxDepositAmount: 1000000,
+          minTransfer: 100,
+          maxTransfer: 500000,
+          currency: "₦",
+          currencyCode: "NGN",
+          feePercentage: 3.0,
+          transferFeePercentage: 2.0,
+          refereePercentage: 2.0,
+          minWithdrawalAmount: 1000,
+          maxWithdrawalAmount: 500000,
+        } as ITransactionInfo;
+      })
+      .catch((err) => {
+        Logger.error(err);
+        return {
+          minAmount: 1000,
+          minStake: 1000,
+          minDepositAmount: 100,
+          maxDepositAmount: 1000000,
+          minTransfer: 100,
+          maxTransfer: 500000,
+          currency: "₦",
+          currencyCode: "NGN",
+          feePercentage: 3.0,
+          transferFeePercentage: 2.0,
+          refereePercentage: 2.0,
+          minWithdrawalAmount: 1000,
+          maxWithdrawalAmount: 500000,
+        } as ITransactionInfo;
+      });
+  };
+}

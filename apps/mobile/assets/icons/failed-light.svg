@@ -1,0 +1,37 @@
+<svg width="74" height="82" viewBox="0 0 74 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_d_153_1774)">
+<rect x="4" y="4" width="56" height="66" rx="4" fill="#FB5631"/>
+<circle cx="16" cy="17" r="5" fill="#FFEEEB"/>
+<rect x="29" y="15" width="20" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="11" y="30" width="14" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="11" y="38" width="14" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="29" y="30" width="20" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="29" y="38" width="20" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="38" y="58" width="13" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="12" y="58" width="23" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="12" y="50" width="37" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="8" y="7" width="56" height="66" rx="4" fill="#FDA08C"/>
+<circle cx="20" cy="20" r="5" fill="#FFEEEB"/>
+<rect x="33" y="18" width="20" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="15" y="33" width="14" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="15" y="41" width="14" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="33" y="33" width="20" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="33" y="41" width="20" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="42" y="61" width="13" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="16" y="61" width="23" height="4" rx="2" fill="#FFEEEB"/>
+<rect x="16" y="53" width="37" height="4" rx="2" fill="#FFEEEB"/>
+<path d="M58 56C52.47 56 48 60.47 48 66C48 71.53 52.47 76 58 76C63.53 76 68 71.53 68 66C68 60.47 63.53 56 58 56ZM62.3 70.3C62.2075 70.3927 62.0976 70.4663 61.9766 70.5164C61.8557 70.5666 61.726 70.5924 61.595 70.5924C61.464 70.5924 61.3343 70.5666 61.2134 70.5164C61.0924 70.4663 60.9825 70.3927 60.89 70.3L58 67.41L55.11 70.3C54.923 70.487 54.6694 70.592 54.405 70.592C54.1406 70.592 53.887 70.487 53.7 70.3C53.513 70.113 53.408 69.8594 53.408 69.595C53.408 69.4641 53.4338 69.3344 53.4839 69.2135C53.534 69.0925 53.6074 68.9826 53.7 68.89L56.59 66L53.7 63.11C53.513 62.923 53.408 62.6694 53.408 62.405C53.408 62.1406 53.513 61.887 53.7 61.7C53.887 61.513 54.1406 61.408 54.405 61.408C54.6694 61.408 54.923 61.513 55.11 61.7L58 64.59L60.89 61.7C60.9826 61.6074 61.0925 61.534 61.2135 61.4839C61.3344 61.4338 61.4641 61.408 61.595 61.408C61.7259 61.408 61.8556 61.4338 61.9765 61.4839C62.0975 61.534 62.2074 61.6074 62.3 61.7C62.3926 61.7926 62.466 61.9025 62.5161 62.0235C62.5662 62.1444 62.592 62.2741 62.592 62.405C62.592 62.5359 62.5662 62.6656 62.5161 62.7865C62.466 62.9075 62.3926 63.0174 62.3 63.11L59.41 66L62.3 68.89C62.68 69.27 62.68 69.91 62.3 70.3Z" fill="#FB5631"/>
+</g>
+<defs>
+<filter id="filter0_d_153_1774" x="0" y="0" width="74" height="82" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.22 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_153_1774"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_153_1774" result="shape"/>
+</filter>
+</defs>
+</svg>

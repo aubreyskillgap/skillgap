@@ -1,0 +1,489 @@
+import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { UserEntity } from './entities/user.entity';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
+import { MediaService } from '../media/media.service';
+import { BlocksService } from '../blocks/blocks.service';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
+import { Multer } from 'multer';
+
+@Injectable()
+export class UsersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mediaService: MediaService,
+    private readonly blocksService: BlocksService,
+  ) {}
+
+  async getUserById(id: string, currentUserId?: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      include: {
+        roles: { include: { role: true } },
+        permissions: { include: { permission: true } },
+        blocksSent: true,
+        blocksReceived: true,
+        _count: {
+          select: {
+            contestParticipations: true,
+            hostedDisputes: true,
+            opponentDisputes: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (currentUserId && currentUserId !== id) {
+      const isBlocked = user.blocksSent.some(b => b.blockedId === currentUserId) ||
+                        user.blocksReceived.some(b => b.blockerId === currentUserId);
+      
+      if (isBlocked) {
+        throw new ForbiddenException('User is blocked');
+      }
+    }
+
+    return new UserEntity(user);
+  }
+
+  async getAllUsers(pagination: PaginationDto, currentUserId?: string) {
+    const { page = 1, perPage = 10, search } = pagination;
+    const skip = (page - 1) * perPage;
+
+    const blockedUserIds = currentUserId 
+      ? await this.blocksService.getMutualBlockIds(currentUserId) 
+      : [];
+
+    const where: any = {
+      deletedAt: null,
+      roles: {
+        none: {
+          role: {
+            name: { not: 'user' },
+          },
+        },
+        some: {
+          role: {
+            name: 'user',
+          },
+        },
+      },
+    };
+
+    const excludedIds: string[] = [];
+    if (currentUserId) {
+      excludedIds.push(currentUserId);
+    }
+    if (blockedUserIds.length > 0) {
+      excludedIds.push(...blockedUserIds);
+    }
+
+    if (excludedIds.length > 0) {
+      where.id = { notIn: excludedIds };
+    }
+
+    if (search) {
+      where.OR = [
+        { username: { contains: search, mode: 'insensitive' } },
+        { firstname: { contains: search, mode: 'insensitive' } },
+        { lastname: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: perPage,
+        include: { roles: { include: { role: true } } },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      data: users.map((user) => new UserEntity(user)),
+      meta: {
+        currentPage: page,
+        totalPages: Math.ceil(total / perPage),
+        totalItems: total,
+        hasNextPage: page * perPage < total,
+        hasPrevPage: page > 1,
+      },
+    };
+  }
+
+  async getUserByUsername(username: string, currentUserId?: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { username },
+      include: {
+        roles: { include: { role: true } },
+        blocksSent: true,
+        blocksReceived: true,
+        _count: {
+          select: {
+            contestParticipations: true,
+            hostedDisputes: true,
+            opponentDisputes: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (currentUserId && currentUserId !== user.id) {
+      const isBlocked = user.blocksSent.some(b => b.blockedId === currentUserId) ||
+                        user.blocksReceived.some(b => b.blockerId === currentUserId);
+      
+      if (isBlocked) {
+        throw new ForbiddenException('User is blocked');
+      }
+    }
+
+    return new UserEntity(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: UpdateProfileDto,
+    files?: { profilePhoto?: Express.Multer.File[]; backgroundPhoto?: Express.Multer.File[] },
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const updateData: any = { ...dto };
+
+    // Check username uniqueness and change limit if changing
+    if (dto.username && dto.username !== user.username) {
+      const existing = await this.prisma.user.findFirst({
+        where: { username: dto.username },
+      });
+      if (existing) throw new ConflictException('Username already exists');
+
+      // Check username change limit (max 2 per year)
+      const oneYearAgo = new Date();
+      oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
+      const history = user.usernameChangeHistory || [];
+      const recentChanges = history.filter(
+        (date) => new Date(date) > oneYearAgo,
+      );
+
+      if (recentChanges.length >= 2) {
+        throw new BadRequestException(
+          'You can only change your username twice per year.',
+        );
+      }
+
+      // Update change history
+      updateData.usernameChangeHistory = [
+        ...history,
+        new Date(),
+      ];
+    }
+
+    let newProfilePublicId = null;
+    let newBackgroundPublicId = null;
+
+    // Handle profile photo upload
+    if (files?.profilePhoto?.[0]) {
+      const result = await this.mediaService.uploadImage(
+        files.profilePhoto[0].buffer,
+        'profile',
+      );
+      updateData.image = result.secure_url;
+      newProfilePublicId = result.public_id;
+    }
+
+    // Handle background photo upload
+    if (files?.backgroundPhoto?.[0]) {
+      const result = await this.mediaService.uploadImage(
+        files.backgroundPhoto[0].buffer,
+        'background',
+      );
+      updateData.backgroundImage = result.secure_url;
+      newBackgroundPublicId = result.public_id;
+    }
+
+    try {
+      const updatedUser = await this.prisma.user.update({
+        where: { id: userId },
+        data: updateData,
+        include: {
+          roles: { include: { role: true } },
+          _count: {
+            select: {
+              contestParticipations: true,
+              hostedDisputes: true,
+              opponentDisputes: true,
+            },
+          },
+        },
+      });
+
+      // Cleanup OLD images only after successful update
+      if (newProfilePublicId && user.image) {
+        const publicId = this.mediaService.extractPublicId(user.image);
+        if (publicId) await this.mediaService.deleteImage(publicId);
+      }
+
+      if (newBackgroundPublicId && user.backgroundImage) {
+        const publicId = this.mediaService.extractPublicId(user.backgroundImage);
+        if (publicId) await this.mediaService.deleteImage(publicId);
+      }
+
+      return new UserEntity(updatedUser);
+    } catch (error) {
+      // Cleanup NEW images if update fails
+      if (newProfilePublicId) {
+        await this.mediaService.deleteImage(newProfilePublicId);
+      }
+      if (newBackgroundPublicId) {
+        await this.mediaService.deleteImage(newBackgroundPublicId);
+      }
+      throw error;
+    }
+  }
+
+  async deleteUser(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    // Clean up images
+    if (user.image) {
+      const publicId = this.mediaService.extractPublicId(user.image);
+      if (publicId) await this.mediaService.deleteImage(publicId);
+    }
+    if (user.backgroundImage) {
+      const publicId = this.mediaService.extractPublicId(user.backgroundImage);
+      if (publicId) await this.mediaService.deleteImage(publicId);
+    }
+
+    await this.prisma.user.delete({ where: { id: userId } });
+    return { message: 'User deleted successfully' };
+  }
+
+  /**
+   * Soft-delete the authenticated user's own account.
+   * Uses a transaction to: mark user as deleted, anonymize email,
+   * clear sessions/roles/permissions, and clean up images.
+   * This avoids foreign key constraint errors from a hard delete.
+   */
+  async softDeleteSelf(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.deletedAt) throw new BadRequestException('Account is already deleted');
+
+    // Clean up Cloudinary images (best-effort, outside transaction)
+    if (user.image) {
+      const publicId = this.mediaService.extractPublicId(user.image);
+      if (publicId) await this.mediaService.deleteImage(publicId).catch(() => {});
+    }
+    if (user.backgroundImage) {
+      const publicId = this.mediaService.extractPublicId(user.backgroundImage);
+      if (publicId) await this.mediaService.deleteImage(publicId).catch(() => {});
+    }
+
+    const timestamp = Date.now();
+
+    await this.prisma.$transaction(async (tx) => {
+      // Soft-delete: set deletedAt, anonymize email/username, clear sensitive fields
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          deletedAt: new Date(),
+          email: `deleted_${timestamp}_${user.email}`,
+          username: user.username ? `deleted_${timestamp}_${user.username}` : null,
+          phone: user.phone ? `deleted_${timestamp}_${user.phone}` : null,
+          status: null,
+          image: null,
+          backgroundImage: null,
+          bio: null,
+          expoPushToken: null,
+        },
+      });
+
+      // Remove roles and permissions
+      await tx.userRole.deleteMany({ where: { userId } });
+      await tx.userPermission.deleteMany({ where: { userId } });
+
+      // Kill all active sessions
+      await tx.userSession.deleteMany({ where: { userId } });
+    }, { maxWait: 5000, timeout: 15000 });
+
+    return { message: 'Account deleted successfully' };
+  }
+
+  async getLeaderboard(pagination: PaginationDto) {
+    const { page = 1, perPage = 20 } = pagination;
+    const skip = (page - 1) * perPage;
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        roles: {
+          none: {
+            role: {
+              name: { not: 'user' },
+            },
+          },
+          some: {
+            role: {
+              name: 'user',
+            },
+          },
+        },
+      },
+      skip,
+      take: perPage,
+      orderBy: { wins: 'desc' },
+      select: {
+        id: true,
+        username: true,
+        firstname: true,
+        lastname: true,
+        image: true,
+        wins: true,
+        losses: true,
+      },
+    });
+
+    return users;
+  }
+
+  /**
+   * Save user's preferred categories (games/activities)
+   */
+  async savePreferredCategories(userId: string, categoryIds: string[]) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    // Verify all category IDs exist
+    const categories = await this.prisma.category.findMany({
+      where: { id: { in: categoryIds } },
+    });
+
+    if (categories.length !== categoryIds.length) {
+      throw new NotFoundException('One or more categories not found');
+    }
+
+    // Update user's preferred categories (replace existing)
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        preferredCategories: {
+          set: categoryIds.map((id) => ({ id })),
+        },
+      },
+      include: {
+        preferredCategories: true,
+      },
+    });
+
+    return new UserEntity(updatedUser);
+  }
+
+  /**
+   * Get user's preferred categories
+   */
+  async getPreferredCategories(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        preferredCategories: {
+          include: { parent: true },
+        },
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    return user.preferredCategories;
+  }
+
+  /**
+   * Update user preferences
+   */
+  async updatePreferences(userId: string, dto: UpdatePreferencesDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const currentPreferences = (user.preferences as any) || {};
+    const updatedPreferences = {
+      ...currentPreferences,
+      ...dto,
+    };
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { preferences: updatedPreferences },
+      include: { roles: { include: { role: true } } },
+    });
+
+    return new UserEntity(updatedUser);
+  }
+
+  /**
+   * Search users by username, firstname or lastname.
+   * Intended for participant/opponent search by any authenticated user.
+   * Excludes the searching user and any mutually blocked users.
+   */
+  async searchUsers(query: string, limit: number = 5, currentUserId?: string) {
+    if (!query || query.trim().length < 2) return [];
+
+    const blockedUserIds = currentUserId
+      ? await this.blocksService.getMutualBlockIds(currentUserId)
+      : [];
+
+    const excludedIds: string[] = [];
+    if (currentUserId) excludedIds.push(currentUserId);
+    if (blockedUserIds.length > 0) excludedIds.push(...blockedUserIds);
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        ...(excludedIds.length > 0 ? { id: { notIn: excludedIds } } : {}),
+        roles: {
+          some: { role: { name: 'user' } },
+        },
+        OR: [
+          { username: { contains: query, mode: 'insensitive' } },
+          { firstname: { contains: query, mode: 'insensitive' } },
+          { lastname: { contains: query, mode: 'insensitive' } },
+        ],
+      },
+      take: limit,
+      select: {
+        id: true,
+        username: true,
+        firstname: true,
+        lastname: true,
+        image: true,
+      },
+      orderBy: { username: 'asc' },
+    });
+
+    return users;
+  }
+
+  /**
+   * Update user's Expo Push Token
+   */
+  async updatePushToken(userId: string, token: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { expoPushToken: token },
+    });
+
+    return { message: 'Push token updated successfully', token: updatedUser.expoPushToken };
+  }
+}

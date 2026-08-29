@@ -1,0 +1,5 @@
+# Set default behaviour to automatically normalize line endings.
+* text=auto
+
+# Force LF line endings for script files
+*.sh text eol=lf

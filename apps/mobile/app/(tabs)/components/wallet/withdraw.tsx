@@ -1,0 +1,664 @@
+import PageContainer from "@/components/Containers";
+import { useUserContext } from "@/hooks/useAppContext";
+import { useTheme } from "@/hooks/useThemeContext";
+import { Logger } from "@/services/logger";
+import { Router } from "@/services/router";
+import { ToastBox } from "@/services/toast";
+import {
+  IAccountResolve,
+  IBank,
+  ITransaction,
+  IBankAccount,
+  Transaction,
+} from "@/services/transaction";
+import { formatMoney } from "@/utitlity/string";
+import { formatNaira } from "@/utitlity/currency";
+import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState, useEffect } from "react";
+import { useResolveAccount } from "@/hooks/api/mutations/useResolveAccount";
+import { useInitiateWithdrawal } from "@/hooks/api/mutations/useInitiateWithdrawal";
+import { useSavedAccounts } from "@/hooks/api/queries/useSavedAccounts";
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View,
+} from "react-native";
+import { ChevronLeftIcon } from "react-native-heroicons/outline";
+import {
+  heightPercentageToDP as hp,
+  widthPercentageToDP as wp,
+} from "react-native-responsive-screen";
+import { User } from "@/services/user";
+import Banks from "@/components/tabs-ui/banks";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import Input from "@/components/ui/Input";
+import TransactionPreview from "./preview";
+
+const withdrawalSchema = z.object({
+  bank: z.any().refine((val) => val !== null, { message: "Please select a bank" }),
+  accountNumber: z.string().length(10, "Account number must be 10 digits"),
+  amount: z.number().min(1, "Please enter a valid amount"),
+});
+
+type WithdrawalFormData = z.infer<typeof withdrawalSchema>;
+
+const Withdraw = () => {
+  const { theme } = useTheme();
+  const { user, transactionInfo } = useUserContext();
+
+  const [showBanks, setShowBanks] = useState<boolean>(false);
+  const [resolve, setResolve] = useState<IAccountResolve | null>(null);
+  const [showPreview, setShowPreview] = useState<boolean>(false);
+  const [saveAccount, setSaveAccount] = useState<boolean>(true);
+  const [transaction, setTransaction] = useState<
+    ITransaction | "Failed" | null
+  >(null);
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    getValues,
+    setError,
+    clearErrors,
+    reset,
+    formState: { errors },
+  } = useForm<WithdrawalFormData>({
+    resolver: zodResolver(withdrawalSchema),
+    defaultValues: {
+      bank: null,
+      accountNumber: "",
+      amount: 0,
+    },
+  });
+
+  const selectedBank = watch("bank");
+  const accountNumber = watch("accountNumber");
+  const withdrawAmount = watch("amount");
+
+  const resolveMutation = useResolveAccount();
+  const withdrawalMutation = useInitiateWithdrawal();
+  const { data: savedAccounts, refetch: refetchSaved } = useSavedAccounts();
+
+  const isResolving = resolveMutation.isPending;
+  const isWithdrawing = withdrawalMutation.isPending;
+  const isLoading = isResolving || isWithdrawing;
+
+  const currency = formatMoney(user?.balance ?? 0);
+  const maxLimit = transactionInfo?.maxWithdrawalAmount ?? 500000;
+  const minLimit = transactionInfo?.minWithdrawalAmount ?? 1000;
+
+  const maxWithdrawalAmountFormatted = formatMoney(maxLimit);
+  const minWithdrawalAmountFormatted = formatMoney(minLimit);
+
+  useFocusEffect(
+    useCallback(() => {
+      reset({
+        bank: null,
+        accountNumber: "",
+        amount: 0,
+      });
+      setResolve(null);
+      setShowPreview(false);
+      setTransaction(null);
+    }, [reset])
+  );
+
+  const onBankSelected = (newBank: IBank) => {
+    if (!newBank) return;
+
+    setShowBanks(false);
+    if (selectedBank && selectedBank.id === newBank.id) return;
+
+    setValue("bank", newBank);
+    setValue("accountNumber", "");
+    setResolve(null);
+    setShowPreview(false);
+    clearErrors("bank");
+  };
+
+  const resolveBank = async () => {
+    if (isResolving) return;
+    const values = getValues();
+    if (!values.bank || values.accountNumber.length !== 10) return;
+
+    resolveMutation.mutate(
+      {
+        accountNumber: values.accountNumber,
+        bankCode: values.bank.code,
+      },
+      {
+        onSuccess: (result) => {
+          if (!result) {
+            setError("accountNumber", { message: "Could not resolve account" });
+            setResolve(null);
+            return;
+          }
+          setResolve({
+            ...result,
+            amount: values.amount,
+            bankId: values.bank.id,
+            bankName: values.bank.name,
+            bankCode: values.bank.code,
+            accountName: result.account_name,
+            accountNumber: result.account_number,
+          });
+          clearErrors("accountNumber");
+        },
+        onError: () => {
+          setError("accountNumber", { message: "Account resolution failed" });
+          setResolve(null);
+        },
+      }
+    );
+  };
+
+  const handleBlur = () => {
+    if (selectedBank && accountNumber.length === 10) {
+      resolveBank();
+    }
+  };
+
+  const selectSavedAccount = (acc: IBankAccount) => {
+    setValue("bank", {
+      id: 0,
+      name: acc.bankName,
+      code: acc.bankCode,
+      slug: "",
+      active: true,
+    });
+    setValue("accountNumber", acc.accountNumber);
+    // Trigger resolution to show the info card
+    setTimeout(() => resolveBank(), 100);
+  };
+
+  const onShowPreview = (data: WithdrawalFormData) => {
+    if (data.amount > (user?.balance ?? 0)) {
+      setError("amount", { message: "Insufficient balance" });
+      return;
+    }
+    if (transactionInfo) {
+      if (data.amount < transactionInfo.minWithdrawalAmount) {
+        setError("amount", { message: `Min withdrawal is ${formatNaira(transactionInfo.minWithdrawalAmount)}` });
+        return;
+      }
+      if (data.amount > transactionInfo.maxWithdrawalAmount) {
+        setError("amount", { message: `Max withdrawal is ${formatNaira(transactionInfo.maxWithdrawalAmount)}` });
+        return;
+      }
+    }
+
+    if (!resolve) {
+      resolveBank();
+      return;
+    }
+    setResolve({ ...resolve, amount: data.amount });
+    setShowPreview(true);
+  };
+
+  const initiateWithdrawal = async () => {
+    if (!resolve || !selectedBank) return;
+
+    withdrawalMutation.mutate(
+      {
+        amount: resolve.amount || 0,
+        bankCode: selectedBank.code,
+        accountNumber: resolve.account_number || resolve.accountNumber || "",
+        accountName: resolve.account_name || resolve.accountName || "",
+        saveAccount: saveAccount,
+        bankName: selectedBank.name,
+      },
+      {
+        onSuccess: (result) => {
+          if (!result) {
+            setTransaction("Failed");
+            return;
+          }
+          setTransaction(result);
+          refetchSaved();
+        },
+        onError: (error: any) => {
+          console.log("Withdrawal Mutation Failed:", error);
+          if (error.response) {
+             console.log("Withdrawal Mutation Server Error Data:", error.response.data);
+          } else if (error.message) {
+             console.log("Withdrawal Mutation Error Message:", error.message);
+          }
+          setTransaction("Failed");
+        },
+      }
+    );
+  };
+
+  const handleTransactionDone = () => {
+    if (transaction === null || transaction === "Failed") {
+      setTransaction(null);
+      return;
+    }
+
+    setResolve(null);
+    setShowPreview(false);
+    setTransaction(null);
+
+    // route to transactions page
+    // TODO : replace this with route to view this transaction
+    Router.push("/(tabs)/mainApp/all-transactions");
+  };
+
+  return (
+    <PageContainer backgroundColor={theme === false ? "#FAFAFA" : "#141414"}>
+      {showPreview && resolve ? (
+        <TransactionPreview
+          type="withdraw"
+          amount={resolve.amount || 0}
+          isLoading={isLoading}
+          transactionStatus={transaction}
+          onConfirm={initiateWithdrawal}
+          onDone={handleTransactionDone}
+          onBack={() => setShowPreview(false)}
+          details={[
+            {
+              label: "Account Name",
+              value: resolve.account_name || resolve.accountName || "",
+            },
+            {
+              label: "Account Number",
+              value: resolve.account_number || resolve.accountNumber || "",
+            },
+            { label: "Bank Name", value: selectedBank?.name || "" },
+            {
+              label: "Amount",
+              value: formatNaira(resolve.amount || 0),
+            },
+          ]}
+        />
+      ) : (
+        <ScrollView
+          style={{
+            marginBottom: 2,
+          }}
+        >
+          <View style={{ position: "absolute", top: 0, left: 12 }}>
+            <TouchableOpacity
+              onPress={() => {
+                Router.back();
+              }}
+              style={{
+                paddingLeft: 3,
+                marginBottom: 24,
+                width: 30,
+                borderRadius: 9999,
+              }}
+            >
+              <ChevronLeftIcon
+                size={25}
+                color={theme === false ? "#292D32" : "#fff"}
+              />
+            </TouchableOpacity>
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginBottom: "5%",
+              width: "89%",
+              margin: "auto",
+              marginTop: 20,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 18,
+                fontWeight: "700",
+                color: theme === false ? "#020B12" : "#ffffff",
+                paddingTop: 30,
+              }}
+            >
+              Withdraw
+            </Text>
+            <View>
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: "#8F8F8F",
+                  fontWeight: 500,
+                  textAlign: "right",
+                }}
+              >
+                Balance
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: 16,
+                  fontWeight: "600",
+                  color: theme === false ? "#020B12" : "#ffffff",
+                  textAlign: "right",
+                }}
+              >
+                {formatNaira(user?.balance ?? 0)}
+              </Text>
+            </View>
+          </View>
+
+          {savedAccounts && savedAccounts.length > 0 && (
+            <View style={{ width: "90%", marginHorizontal: "auto", marginBottom: 20 }}>
+              <Text style={{ color: "#8F8F8F", fontSize: 14, marginBottom: 10 }}>
+                Saved Accounts
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {savedAccounts.map((acc) => (
+                  <TouchableOpacity
+                    key={acc.id}
+                    onPress={() => selectSavedAccount(acc)}
+                    style={{
+                      backgroundColor: theme === false ? "#FFFFFF" : "#1D1F20",
+                      padding: 12,
+                      borderRadius: 12,
+                      marginRight: 10,
+                      width: 150,
+                      borderWidth: accountNumber === acc.accountNumber ? 1 : 0,
+                      borderColor: "#1D9BF0",
+                    }}
+                  >
+                    <Text numberOfLines={1} style={{ color: theme === false ? "#020B12" : "#FFF", fontSize: 12, fontWeight: "600" }}>
+                      {acc.accountName}
+                    </Text>
+                    <Text style={{ color: "#8F8F8F", fontSize: 10 }}>
+                      {acc.bankName}
+                    </Text>
+                    <Text style={{ color: "#8F8F8F", fontSize: 10 }}>
+                      {acc.accountNumber}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <View
+            style={{
+              backgroundColor: theme === false ? "#ffffff" : "#1D1F20",
+              borderColor: theme === false ? "#E7F4FD" : "#27292B",
+              borderWidth: 1,
+              borderRadius: 8,
+              width: "90%",
+              marginLeft: "auto",
+              marginRight: "auto",
+              padding: 15,
+              marginTop: 20,
+            }}
+          >
+            <View style={{ marginBottom: 20 }}>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "600",
+                  color: theme === false ? "#020B12" : "#fff",
+                  marginBottom: 8,
+                }}
+              >
+                Bank Name
+              </Text>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: theme === false ? "#F5F5F5" : "#27292B",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  borderRadius: 40,
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  justifyContent: "space-between",
+                  borderWidth: errors.bank ? 1 : 0,
+                  borderColor: "#ef4444",
+                }}
+                onPress={() => setShowBanks(!showBanks)}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Ionicons name="business" size={16} color="#A3A3A3" />
+                  <Text
+                    style={{
+                      color: "#A3A3A3",
+                      marginLeft: 8,
+                      fontSize: 14,
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {selectedBank?.name ?? "Select Bank"}
+                  </Text>
+                </View>
+
+                <Ionicons name="chevron-down" size={16} color="#A3A3A3" />
+              </TouchableOpacity>
+              {errors.bank && (
+                <Text style={{ color: "#ef4444", fontSize: 12, marginLeft: 8, marginTop: 4 }}>
+                  {errors.bank.message?.toString()}
+                </Text>
+              )}
+            </View>
+
+            <View style={{ marginBottom: 20 }}>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "600",
+                  color: theme === false ? "#020B12" : "#fff",
+                  marginBottom: 8,
+                }}
+              >
+                Account Number
+              </Text>
+
+              <Controller
+                control={control}
+                name="accountNumber"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input 
+                    placeholder="Enter account number"
+                    value={value}
+                    onChangeText={(val) => {
+                      onChange(val);
+                      if (val.length === 10 && selectedBank) {
+                        resolveBank();
+                      }
+                    }}
+                    onBlur={() => {
+                      onBlur();
+                      handleBlur();
+                    }}
+                    keyboardType="numeric"
+                    maxLength={10}
+                  />
+                )}
+              />
+              {errors.accountNumber && (
+                <Text style={{ color: "#ef4444", fontSize: 12, marginLeft: 8, marginTop: 4 }}>
+                  {errors.accountNumber.message}
+                </Text>
+              )}
+
+              {isResolving && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, marginLeft: 8 }}>
+                  <ActivityIndicator size="small" color="#1D9BF0" />
+                  <Text style={{ color: "#8F8F8F", fontSize: 12, marginLeft: 8 }}>
+                    Verifying account...
+                  </Text>
+                </View>
+              )}
+
+              {resolve && (
+                <View 
+                  style={{ 
+                    backgroundColor: theme === false ? "#F0F9FF" : "#1a365d", 
+                    padding: 12, 
+                    borderRadius: 12, 
+                    marginTop: 12,
+                    borderWidth: 1,
+                    borderColor: "#1D9BF0"
+                  }}
+                >
+                  <Text style={{ color: theme === false ? "#1D9BF0" : "#FFF", fontSize: 12, fontWeight: "500", marginTop: 4 }}>
+                    {resolve.accountName}
+                  </Text>
+                </View>
+              )}
+
+              <TouchableOpacity 
+                onPress={() => setSaveAccount(!saveAccount)}
+                style={{ flexDirection: 'row', alignItems: 'center', marginTop: 15, marginLeft: 5 }}
+              >
+                <Ionicons 
+                  name={saveAccount ? "checkbox" : "square-outline"} 
+                  size={20} 
+                  color={saveAccount ? "#1D9BF0" : "#A3A3A3"} 
+                />
+                <Text style={{ color: "#A3A3A3", marginLeft: 8, fontSize: 13 }}>
+                  Save this account for future use
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ marginBottom: 10 }}>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "600",
+                  color: theme === false ? "#020B12" : "#fff",
+                  marginBottom: 8,
+                }}
+              >
+                Amount
+              </Text>
+
+              <Controller
+                control={control}
+                name="amount"
+                render={({ field: { onChange, value } }) => (
+                  <Input 
+                    placeholder="Enter amount"
+                    value={value > 0 ? value.toLocaleString() : ""}
+                    onChangeText={(val) => {
+                      const cleaned = val.replace(/[^0-9]/g, "");
+                      onChange(cleaned === "" ? 0 : parseInt(cleaned, 10));
+                    }}
+                    keyboardType="numeric"
+                  />
+                )}
+              />
+              {errors.amount && (
+                <Text style={{ color: "#ef4444", fontSize: 12, marginLeft: 8, marginTop: 4 }}>
+                  {errors.amount.message}
+                </Text>
+              )}
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  marginTop: 10,
+                }}
+              >
+                <Text
+                  style={{
+                    fontStyle: "italic",
+                    fontSize: 11,
+                    color: theme === false ? "#1D9BF0" : "#8F8F8F",
+                  }}
+                >
+                  Min: {formatNaira(transactionInfo?.minWithdrawalAmount ?? 1000)}
+                </Text>
+                <Text
+                  style={{
+                    fontStyle: "italic",
+                    fontSize: 11,
+                    color: theme === false ? "#1D9BF0" : "#8F8F8F",
+                  }}
+                >
+                  Max: {formatNaira(transactionInfo?.maxWithdrawalAmount ?? 500000)}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={handleSubmit(onShowPreview)}
+            style={{
+              width: wp("90%"),
+              height: hp("7%"),
+              borderRadius: 100,
+              padding: 10,
+              backgroundColor: "#E7F4FD",
+              display: "flex",
+              flexDirection: "row",
+              justifyContent: "center",
+              alignItems: "center",
+              marginHorizontal: "auto",
+              marginTop: 20,
+              marginBottom: 10,
+            }}
+          >
+            <Text
+              style={{
+                color: "#1D9BF0",
+                fontSize: 14,
+                fontWeight: 600,
+              }}
+            >
+              {isLoading ? (
+                <ActivityIndicator size={30} color={"#ffffff"} />
+              ) : (
+                "Preview"
+              )}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
+
+      <Modal
+        visible={showBanks}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowBanks(false)}
+      >
+        <TouchableWithoutFeedback>
+          <View
+            style={{
+              height: "100%",
+            }}
+          >
+            <BlurView
+              intensity={80}
+              tint="systemMaterialDark"
+              style={{
+                flex: 1,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <TouchableWithoutFeedback>
+                <Banks
+                  onSelected={onBankSelected}
+                  close={() => setShowBanks(false)}
+                />
+              </TouchableWithoutFeedback>
+            </BlurView>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+    </PageContainer>
+  );
+};
+
+export default Withdraw;

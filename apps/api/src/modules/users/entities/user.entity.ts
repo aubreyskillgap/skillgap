@@ -1,0 +1,74 @@
+import { Exclude, Expose, Transform } from 'class-transformer';
+import { Prisma } from '@skillgap/prisma';
+import { UserRoleEntity } from 'src/modules/roles/entities/role.entity';
+import { UserPermissionEntity } from 'src/modules/permissions/entities/permission.entity';
+
+
+export interface IUserPreferences {
+  openToContest: boolean;
+  darkMode: boolean;
+}
+
+export class UserEntity {
+  @Exclude()
+  password: string;
+
+  @Exclude()
+  usernameChangeHistory: Date[];
+
+  @Transform(({ value }) => value?.map((role: UserRoleEntity) => role?.role?.name))
+  roles?: UserRoleEntity[];
+
+  @Transform(({ value }) => value?.map((permission: UserPermissionEntity) => permission?.permission?.name))
+  permissions?: UserPermissionEntity[];
+
+  @Transform(({ value }) => value as IUserPreferences)
+  preferences?: IUserPreferences | Prisma.JsonValue;
+
+  @Transform(({ value }) => {
+    if (!value) return { contests: 0, disputes: 0 };
+    return {
+      contests: value.contestParticipations ?? 0,
+      disputes: (value.hostedDisputes ?? 0) + (value.opponentDisputes ?? 0),
+    };
+  })
+  _count?: {
+    contests?: number;
+    disputes?: number;
+    contestParticipations?: number;
+    hostedDisputes?: number;
+    opponentDisputes?: number;
+  };
+
+  @Expose()
+  get usernameUpdateStatus() {
+    const oneYearAgo = new Date();
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
+    const history = this.usernameChangeHistory || [];
+    const recentChanges = history.filter(
+      (date) => new Date(date) > oneYearAgo,
+    );
+
+    const updatesRemaining = Math.max(0, 2 - recentChanges.length);
+    let nextAvailableAt: Date | null = null;
+
+    if (updatesRemaining === 0 && recentChanges.length > 0) {
+      const sortedChanges = [...recentChanges].sort(
+        (a, b) => new Date(a).getTime() - new Date(b).getTime(),
+      );
+      const oldestChange = new Date(sortedChanges[0]);
+      nextAvailableAt = new Date(oldestChange);
+      nextAvailableAt.setFullYear(nextAvailableAt.getFullYear() + 1);
+    }
+
+    return {
+      updatesRemaining,
+      nextAvailableAt,
+    };
+  }
+
+  constructor(partial: Partial<UserEntity>) {
+    Object.assign(this, partial);
+  }
+}

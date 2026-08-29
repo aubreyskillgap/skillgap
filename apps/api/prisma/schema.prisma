@@ -1,0 +1,556 @@
+generator client {
+  provider   = "prisma-client-js"
+  output     = "../src/generated/client"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                    String               @id @default(uuid())
+  name                  String?
+  email                 String               @unique
+  password              String
+  phone                 String?              @unique
+  image                 String?
+  gender                String?
+  balance               Float                @default(0)
+  status                String?
+  statusReason          String?
+  lastLoginAt           DateTime?
+  lastActiveAt          DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  deletedAt             DateTime?
+  backgroundImage       String?
+  bio                   String?
+  firstname             String
+  lastname              String
+  losses                Int                  @default(0)
+  pin                   String?
+  username              String?              @unique
+  wins                  Int                  @default(0)
+  usernameChangeHistory DateTime[]           @default([])
+  preferences           Json                 @default("{}")
+  coinBalance           Int                  @default(0)
+  twitter               String?
+  tikTok                String?
+  instagram             String?
+  youtube               String?
+  facebook              String?
+  activities            Activity[]
+  auditLogs             AuditLog[]
+  contestChatMessages   ContestChatMessage[]
+  contestParticipations ContestParticipant[]
+  teamCaptainships      ContestTeam[]        @relation("TeamCaptain")
+  receivedVotes         ContestVote[]        @relation("VoteReceiver")
+  castVotes             ContestVote[]        @relation("VoteCaster")
+  hostedContests        Contest[]            @relation("HostContests")
+  opponentContests      Contest[]            @relation("OpponentContests")
+  refereeContests       Contest[]            @relation("RefereeContests")
+  wonContests           Contest[]            @relation("WonContests")
+  disputeMessages       DisputeMessage[]
+  hostedDisputes        Dispute[]            @relation("HostDisputes")
+  opponentDisputes      Dispute[]            @relation("OpponentDisputes")
+  notifications         Notification[]
+  rewardTransactions    RewardTransaction[]
+  receivedTransactions  Transaction[]        @relation("ReceivedTransactions")
+  sentTransactions      Transaction[]        @relation("SentTransactions")
+  roles                 UserRole[]
+  userRewards           UserReward[]
+  userSessions          UserSession[]
+  preferredCategories   Category[]           @relation("UserPreferredCategories")
+  blocksSent            UserBlock[]          @relation("Blocker")
+  blocksReceived        UserBlock[]          @relation("Blocked")
+  permissions           UserPermission[]
+  bankAccounts          BankAccount[]
+  expoPushToken         String?
+  country               String               @default("Nigeria")
+
+  @@map("users")
+}
+
+model UserBlock {
+  id        String   @id @default(uuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+  @@index([blockedId])
+  @@map("user_blocks")
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  permissions RolePermission[]
+  users       UserRole[]
+  invites     AdminInvite[]
+
+  @@map("roles")
+}
+
+model AdminInvite {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  firstName       String
+  lastName        String
+  roleName        String
+  permissionNames String[]
+  token           String   @unique
+  status          String   @default("pending") // pending | accepted | expired
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+  role            Role     @relation(fields: [roleName], references: [name])
+
+  @@map("admin_invites")
+}
+
+model Category {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  image       String?
+  description String?
+  parentId    String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  isTeamBased Boolean      @default(false)
+  mode        CategoryMode @default(offline)
+  deletedAt   DateTime?
+  parent      Category?    @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[]   @relation("CategoryHierarchy")
+  contests    Contest[]
+  users       User[]       @relation("UserPreferredCategories")
+
+  @@index([parentId])
+  @@index([mode])
+  @@index([createdAt])
+  @@index([isTeamBased])
+  @@map("categories")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  entityType String
+  entityId   String
+  action     String
+  oldData    Json?
+  newData    Json?
+  metadata   Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  module      String?
+  roles       RolePermission[]
+  users       UserPermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model UserPermission {
+  userId       String
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@index([userId])
+  @@index([permissionId])
+  @@map("user_permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  role         Role       @relation(fields: [roleId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Activity {
+  id            String    @id @default(uuid())
+  userId        String?
+  projectId     String?
+  type          String
+  description   String
+  metadata      Json?
+  provider      String?
+  ipAddress     String?
+  userAgent     String?
+  personal      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+  referenceId   String?
+  referenceType String?
+  user          User?     @relation(fields: [userId], references: [id])
+
+  @@map("activities")
+}
+
+model UserSession {
+  id           String   @id @default(uuid())
+  userId       String
+  refreshToken String
+  device       String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@map("user_sessions")
+}
+
+model Contest {
+  id                  String               @id @default(uuid())
+  hostId              String
+  opponentId          String?
+  game                String?
+  description         String?
+  imageUrl            String?
+  isGroup             Boolean              @default(false)
+  settled             Boolean              @default(false)
+  winnerId            String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  categoryId          String?
+  stake               Float
+  escrowTotal         Float                @default(0)
+  hashtags            String[]             @default([])
+  isOnline            Boolean              @default(true)
+  isOpen              Boolean              @default(false)
+  refereeId           String?
+  state               String               @default("pending")
+  pendingRefereeEmail String?
+  hiddenBy            String[]             @default([])
+  refereeStatus       String?              @default("pending")
+  isTeamBased         Boolean              @default(false)
+  votingStartedAt     DateTime?
+  winnerTeamId        String?
+  chatMessages        ContestChatMessage[]
+  participants        ContestParticipant[]
+  teams               ContestTeam[]
+  votes               ContestVote[]
+  category            Category?            @relation(fields: [categoryId], references: [id])
+  host                User                 @relation("HostContests", fields: [hostId], references: [id])
+  opponent            User?                @relation("OpponentContests", fields: [opponentId], references: [id])
+  referee             User?                @relation("RefereeContests", fields: [refereeId], references: [id])
+  winner              User?                @relation("WonContests", fields: [winnerId], references: [id])
+  winnerTeam          ContestTeam?         @relation("WonTeam", fields: [winnerTeamId], references: [id])
+  disputes            Dispute[]
+  notifications       Notification[]       @relation("ContestNotifications")
+
+  @@map("contests")
+}
+
+model ContestParticipant {
+  id        String       @id @default(uuid())
+  contestId String
+  userId    String
+  stakeHeld Float        @default(0)
+  status    String       @default("pending")
+  joinedAt  DateTime     @default(now())
+  teamId    String?
+  contest   Contest      @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  team      ContestTeam? @relation(fields: [teamId], references: [id])
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([contestId, userId])
+  @@map("contest_participants")
+}
+
+model ContestTeam {
+  id           String               @id @default(uuid())
+  contestId    String
+  teamName     String
+  teamIndex    Int
+  captainId    String?
+  createdAt    DateTime             @default(now())
+  participants ContestParticipant[]
+  captain      User?                @relation("TeamCaptain", fields: [captainId], references: [id])
+  contest      Contest              @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  wonContests  Contest[]            @relation("WonTeam")
+
+  @@unique([contestId, teamName])
+  @@map("contest_teams")
+}
+
+model Transaction {
+  id            String         @id @default(uuid())
+  senderId      String
+  receiverId    String
+  amount        Float
+  bankName      String?
+  status        String?
+  type          String?
+  reference     String?
+  timestamp     DateTime       @default(now())
+  metadata      Json?
+  notifications Notification[] @relation("TransactionNotifications")
+  receiver      User           @relation("ReceivedTransactions", fields: [receiverId], references: [id])
+  sender        User           @relation("SentTransactions", fields: [senderId], references: [id])
+
+  @@map("transactions")
+}
+
+model Dispute {
+  id          String           @id @default(uuid())
+  contestId   String
+  hostId      String
+  opponentId  String
+  game        String
+  description String?
+  imageUrl    String?
+  settled     Boolean          @default(false)
+  isGroup     Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  stake       Float
+  reason      String?
+  votes       Json?
+  messages    DisputeMessage[]
+  contest     Contest          @relation(fields: [contestId], references: [id])
+  host        User             @relation("HostDisputes", fields: [hostId], references: [id])
+  opponent    User             @relation("OpponentDisputes", fields: [opponentId], references: [id])
+
+  @@map("disputes")
+}
+
+model DisputeMessage {
+  id        String   @id @default(uuid())
+  disputeId String
+  userId    String?
+  message   String
+  evidence  String[]
+  createdAt DateTime @default(now())
+  dispute   Dispute  @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("dispute_messages")
+}
+
+model ContestVote {
+  id               String   @id @default(uuid())
+  contestId        String
+  voterId          String
+  selectedWinnerId String
+  createdAt        DateTime @default(now())
+  contest          Contest  @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  selectedWinner   User     @relation("VoteReceiver", fields: [selectedWinnerId], references: [id])
+  voter            User     @relation("VoteCaster", fields: [voterId], references: [id])
+
+  @@unique([contestId, voterId])
+  @@map("contest_votes")
+}
+
+model Notification {
+  id            String       @id @default(uuid())
+  userId        String
+  header        String
+  info          String
+  type          String
+  isRead        Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  contestId     String?
+  transactionId String?
+  contest       Contest?     @relation("ContestNotifications", fields: [contestId], references: [id])
+  transaction   Transaction? @relation("TransactionNotifications", fields: [transactionId], references: [id])
+  user          User         @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model Earning {
+  id        String   @id @default(uuid())
+  day       String
+  amount    Float
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@map("earnings")
+}
+
+model Donor {
+  id        String   @id @default(uuid())
+  fullName  String
+  email     String
+  amount    Float
+  reference String
+  createdAt DateTime @default(now())
+
+  @@map("donors")
+}
+
+model Reward {
+  id          String       @id @default(uuid())
+  title       String
+  description String
+  points      Int
+  total       Int
+  trigger     String
+  category    String
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  userRewards UserReward[]
+
+  @@map("rewards")
+}
+
+model UserReward {
+  id          String    @id @default(uuid())
+  userId      String
+  rewardId    String
+  progress    Int       @default(0)
+  metadata    Json?
+  isClaimed   Boolean   @default(false)
+  completedAt DateTime?
+  claimedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  reward      Reward    @relation(fields: [rewardId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, rewardId])
+  @@map("user_rewards")
+}
+
+model RewardTransaction {
+  id        String   @id @default(uuid())
+  userId    String
+  amount    Int
+  reason    String
+  reference String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("reward_transactions")
+}
+
+model ContestChatMessage {
+  id          String               @id @default(uuid())
+  contestId   String
+  userId      String?
+  message     String?
+  attachments String[]             @default([])
+  replyToId   String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  contest     Contest              @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  replyTo     ContestChatMessage?  @relation("ReplyTo", fields: [replyToId], references: [id])
+  replies     ContestChatMessage[] @relation("ReplyTo")
+  user        User?                @relation(fields: [userId], references: [id])
+
+  @@index([contestId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("contest_chat_messages")
+}
+
+model BankAccount {
+  id            String   @id @default(uuid())
+  userId        String
+  accountNumber String
+  accountName   String
+  bankCode      String
+  bankName      String
+  recipientCode String // Paystack RCP_xxx code
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, accountNumber, bankCode])
+  @@index([userId])
+  @@map("bank_accounts")
+}
+
+enum CategoryMode {
+  online
+  offline
+  both
+}
+
+enum CommissionType {
+  percentage
+  fixed
+}
+
+model SystemSettings {
+  id String @id @default("default")
+
+  // Commission settings
+  platformCommission     Float          @default(3.0)
+  platformCommissionType CommissionType @default(percentage)
+  refereeCommission      Float          @default(2.0)
+  refereeCommissionType  CommissionType @default(percentage)
+  transferCommission     Float          @default(0.0)
+  transferCommissionType CommissionType @default(percentage)
+  withdrawCommission     Float          @default(0.0)
+  withdrawCommissionType CommissionType @default(percentage)
+
+  // Amount limits
+  minDeposit    Float @default(100)
+  maxDeposit    Float @default(10000000)
+  minWithdrawal Float @default(1000)
+  maxWithdrawal Float @default(500000)
+  minStake      Float @default(1000)
+  maxStake      Float @default(10000000)
+  minTransfer   Float @default(100)
+  maxTransfer   Float @default(10000000)
+
+  // Paystack credentials
+  paystackSecretKey   String?
+  paystackPublicKey   String?
+  paystackCallbackUrl String?
+
+  // Cloudinary credentials
+  cloudinaryCloudName String?
+  cloudinaryApiKey    String?
+  cloudinaryApiSecret String?
+
+  // General settings
+  currency           String  @default("₦")
+  currencyCode       String  @default("NGN")
+  maintenanceMode    Boolean @default(false)
+  maintenanceMessage String? @default("We are currently undergoing maintenance. Please check back later.")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}

@@ -1,0 +1,289 @@
+import { SessionStore } from "./sessionStore";
+import { Logger } from "./logger";
+import { maintenanceStore } from "./maintenanceStore";
+
+const ApiBaseUrl = process.env.EXPO_PUBLIC_BASE_API_URL;
+
+export class ApiErrorCodes {
+  static ServerError = "server_error";
+  static UnAuthorized = "unauthorized";
+  static BadPayload = "bad_payload";
+  static ValidationError = "validation_error";
+  static RecordNotFound = "record_not_found";
+  static NotAllowed = "not_allowed";
+  static RetryRequest = "retry_request";
+}
+
+export class API {
+  static GET = async (path: string) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "GET",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+      },
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const text = await response.text();
+          let errorData;
+          try {
+            errorData = JSON.parse(text);
+          } catch (e) {
+            errorData = { message: text || "Unknown error" };
+          }
+          throw new Error(errorData.message || `HTTP ${response.status}`);
+        }
+        return await response.json();
+      });
+  };
+
+  static POST = async (path: string, body?: any) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "POST",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+        "content-Type": "application/json",
+      },
+      body: body && JSON.stringify(body),
+    })
+      .then(async (response) => {
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          data = { success: false, message: text || "Invalid JSON response" };
+        }
+
+        if (!response.ok) {
+          throw new Error(data.message || `HTTP ${response.status}`);
+        }
+        return data;
+      });
+  };
+
+  static PATCH = async (path: string, body?: any) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "PATCH",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+        "content-Type": "application/json",
+      },
+      body: body && JSON.stringify(body),
+    }).then(async (response) => {
+      const text = await response.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        data = { success: false, message: text || "Invalid JSON response" };
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || `HTTP ${response.status}`);
+      }
+      return data;
+    });
+  };
+
+  static PostFormData = async (path: string, form: FormData) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "POST",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+      },
+      body: form,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const text = await response.text();
+          let errorData;
+          try {
+            errorData = JSON.parse(text);
+          } catch (e) {
+            errorData = { message: text || "Unknown error" };
+          }
+          throw new Error(errorData.message || `HTTP ${response.status}`);
+        }
+        return await response.json();
+      });
+  };
+
+  static PutFormData = async (path: string, form: FormData) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "PUT",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+      },
+      body: form,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const text = await response.text();
+          let errorData;
+          try {
+            errorData = JSON.parse(text);
+          } catch (e) {
+            errorData = { message: text || "Unknown error" };
+          }
+          throw new Error(errorData.message || `HTTP ${response.status}`);
+        }
+        return await response.json();
+      });
+  };
+
+  static PUT = async (path: string, body?: any) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "PUT",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+        "content-Type": "application/json",
+      },
+      body: body && JSON.stringify(body),
+    })
+      .then(async (response) => {
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          data = { success: false, message: text || "Invalid JSON response" };
+        }
+
+        if (!response.ok) {
+          throw new Error(data.message || `HTTP ${response.status}`);
+        }
+        return data;
+      });
+  };
+
+  static DELETE = async (path: string) => {
+    const url = ApiBaseUrl + path;
+    return fetchWithRetry(url, {
+      method: "DELETE",
+      headers: {
+        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+      },
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const text = await response.text();
+          let errorData;
+          try {
+            errorData = JSON.parse(text);
+          } catch (e) {
+            errorData = { message: text || "Unknown error" };
+          }
+          throw new Error(errorData.message || `HTTP ${response.status}`);
+        }
+        return await response.json();
+      });
+  };
+}
+
+let isRefreshing = false;
+let failedQueue: any[] = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+async function fetchWithRetry(
+  url: string,
+  options: RequestInit = {},
+  retries: number = 0,
+  delayMs: number = 500
+): Promise<Response> {
+  let lastError: any;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      if (attempt > 0) {
+        Logger.info(`Retry attempt ${attempt}...`);
+      }
+      Logger.info(url, options);
+
+      const response = await fetch(url, options);
+
+      Logger.info(response);
+      if (response.status === 503) {
+        maintenanceStore.setMaintenance(true);
+      }
+
+      if (response.status === 200 || response.status === 201) {
+        maintenanceStore.setMaintenance(false);
+      }
+
+      if (response.status === 401) {
+        // If we are already refreshing, queue this request
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          })
+            .then((token) => {
+              if (options.headers) {
+                (options.headers as any).Authorization = `Bearer ${token}` ;
+              }
+              return fetch(url, options);
+            })
+            .catch((err) => {
+              throw err;
+            });
+        }
+
+        isRefreshing = true;
+
+        try {
+          // Dynamic import to avoid circular dependency: API -> AuthSession -> API
+          const { AuthSession } = require("./authSession");
+          const data = await AuthSession.refresh();
+
+          if (data && data.access_token) {
+            // Update the original request's authorization header
+            if (options.headers) {
+              (options.headers as any).Authorization = `Bearer ${data.access_token}`;
+            }
+
+            processQueue(null, data.access_token);
+            // Retry the original request
+            return await fetch(url, options);
+          }
+        } catch (refreshErr) {
+          processQueue(refreshErr, null);
+        } finally {
+          isRefreshing = false;
+        }
+
+        // If refresh failed or was not possible
+        SessionStore.logout({ skipServerLogout: true });
+        throw new Error("Unauthorized");
+      }
+
+      return response;
+    } catch (err) {
+      lastError = err;
+
+      Logger.error(err);
+      if (attempt < retries) {
+        await new Promise((res) => setTimeout(res, delayMs));
+      } else {
+        throw lastError;
+      }
+    }
+  }
+
+  throw lastError;
+}
