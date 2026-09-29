@@ -285,6 +285,88 @@ export class PaymentsService {
     return { message: 'Account deleted successfully' };
   }
 
+  /**
+   * CR-02: durable per-request key for a withdrawal. Written to
+   * `Transaction.paymentReference` BEFORE the gateway call so the debit always has a
+   * findable ledger row, even if the process dies mid-request.
+   */
+  private buildWithdrawalIdempotencyKey(): string {
+    return `WD_${crypto.randomBytes(12).toString('hex').toUpperCase()}`;
+  }
+
+  /**
+   * CR-02: the single Paystack transfer call for a withdrawal. Extracted so the
+   * gateway is called exactly once, always outside a DB transaction, and never
+   * with its response logged (CR-06).
+   */
+  private async initiatePaystackTransfer(params: {
+    recipientCode: string;
+    reason?: string;
+    net: number;
+    secretKey?: string;
+  }): Promise<{ transfer_code: string }> {
+    const { recipientCode, reason, net, secretKey } = params;
+
+    const response = await fetch('https://api.paystack.co/transfer', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        source: 'balance',
+        reason: reason || 'Withdrawal from SkillGap',
+        amount: Math.round(net * 100), // Paystack expects integer kobo (the NET, D-01/D-03)
+        recipient: recipientCode,
+      }),
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new BadRequestException(data.message);
+
+    // CR-06: log the transfer reference only — never the gateway payload (it
+    // embeds the recipient's account_number / account_name / bank_name).
+    this.logger.log(
+      `Paystack transfer initiated: code=${data.data?.transfer_code} net=${net}`,
+    );
+
+    return data.data;
+  }
+
+  /**
+   * CR-02: compensate a withdrawal whose gateway leg never completed.
+   *
+   * Same guarded shape as the webhook refund: the single conditional UPDATE is the
+   * serialization point, so this can neither double-credit the gross nor race a
+   * late `transfer.failed` / `transfer.reversed` webhook (which will match 0 rows
+   * once the row is `failed`).
+   */
+  private async compensateWithdrawal(
+    transactionId: string,
+    userId: string,
+    gross: number,
+    reason: string,
+  ) {
+    const refunded = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.transaction.updateMany({
+        where: { id: transactionId, status: 'pending' },
+        data: { status: 'failed' },
+      });
+      if (count !== 1) return false;
+      await tx.user.update({
+        where: { id: userId },
+        data: { balance: { increment: gross } }, // full gross (D-05/D-17)
+      });
+      return true;
+    }, { timeout: 15000 });
+
+    if (!refunded) {
+      this.logger.warn(`CR-02 compensation skipped for ${transactionId} (${reason}): already settled`);
+      return;
+    }
+    this.logger.warn(`CR-02 compensated ${transactionId} (${reason}): gross ${gross} refunded`);
+  }
+
   async initiateWithdrawal(userId: string, dto: any) {
     const settings = await this.systemSettings.getSettings();
 
@@ -341,47 +423,17 @@ export class PaymentsService {
         accountName = recipientResponse.data.details.account_name;
       }
 
-      // 2. Initiate transfer on Paystack
-      const paystack = await this.getPaystack();
+      // 2. CR-02: THE LEDGER WRITE IS THE FIRST EFFECT.
+      //
+      // The durable `pending` row + the guarded gross debit are committed BEFORE
+      // Paystack is called. Previously the gateway call came first, so any
+      // post-transfer DB failure (e.g. the `@@unique([userId, accountNumber,
+      // bankCode])` P2002 race on a newly saved account) returned a 500 with real
+      // money already gone and NO Transaction row for `handleWebhook` to find —
+      // unrecoverable through the application.
+      const idempotencyKey = this.buildWithdrawalIdempotencyKey();
 
-      // Check paystack balance
-      const paystackBalance = await fetch('https://api.paystack.co/balance', {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${paystack.secretKey}`,
-        },
-      });
-      // CR-06: the merchant's live Paystack balance and the customer's bank
-      // details are PII/financial data — never logged, never returned.
-      await paystackBalance.json();
-
-      const response = await fetch('https://api.paystack.co/transfer', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${paystack.secretKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          source: 'balance',
-          reason: dto.reason || 'Withdrawal from SkillGap',
-          amount: Math.round(net * 100), // Paystack expects integer kobo (the NET, D-01/D-03)
-          recipient: recipientCode,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new BadRequestException(data.message);
-
-      const transferData = data.data;
-
-      // CR-06: log the transfer reference only — never the gateway payload
-      // (it embeds the recipient's account_number / account_name / bank_name).
-      this.logger.log(
-        `Paystack transfer initiated: code=${transferData.transfer_code} net=${net}`,
-      );
-
-      // 3. Update DB: Save account if requested, deduct balance, record transaction
-      const result = await this.prisma.$transaction(async (tx) => {
+      const pending = await this.prisma.$transaction(async (tx) => {
         // Save account if requested
         if (dto.saveAccount && !existingAccount) {
           await tx.bankAccount.create({
@@ -413,8 +465,10 @@ export class PaymentsService {
           throw new BadRequestException('Insufficient balance');
         }
 
-        // Record transaction
-        const transaction = await tx.transaction.create({
+        // Record transaction. `reference` stays NULL until the gateway hands back
+        // a transfer_code; `paymentReference` is the durable key that survives a
+        // crash mid-call so the row is never an orphan.
+        return tx.transaction.create({
           data: {
             senderId: userId,
             receiverId: userId,
@@ -423,9 +477,42 @@ export class PaymentsService {
             netAmount: net,
             type: 'withdrawal',
             status: 'pending',
-            reference: transferData.transfer_code,
-            paymentReference: transferData.transfer_code, // idempotency key (D-07)
+            reference: null,
+            paymentReference: idempotencyKey,
             bankName: dto.bankName,
+            metadata: {
+              accountNumber: dto.accountNumber,
+              accountName: accountName,
+              recipientCode: recipientCode,
+            },
+          },
+        });
+      }, { timeout: 15000 });
+
+      // 3. Gateway call, OUTSIDE any transaction (invariant #4/#6). On failure the
+      //    durable row above is compensated and the balance is credited back, so
+      //    the debit is never stranded.
+      let transferData: { transfer_code: string };
+      try {
+        transferData = await this.initiatePaystackTransfer({
+          recipientCode,
+          reason: dto.reason,
+          net,
+          secretKey: (await this.getPaystack()).secretKey,
+        });
+      } catch (error) {
+        await this.compensateWithdrawal(pending.id, userId, gross, 'gateway_call_failed');
+        throw error;
+      }
+
+      // 4. Bind the durable row to the gateway transfer code. Until this write
+      //    lands the row is still findable by `paymentReference`, so an operator
+      //    can reconcile; after it, `handleWebhook` resolves it by `reference`.
+      try {
+        await this.prisma.transaction.update({
+          where: { id: pending.id },
+          data: {
+            reference: transferData.transfer_code,
             metadata: {
               accountNumber: dto.accountNumber,
               accountName: accountName,
@@ -434,17 +521,26 @@ export class PaymentsService {
             },
           },
         });
+      } catch (error) {
+        // The transfer is live but unbound. Flag the row for manual reconciliation
+        // and credit the gross back — a 'failed' row is terminal for the refund
+        // guard, so a late transfer.failed/reversed webhook can never double-refund.
+        this.logger.error(
+          `CR-02 orphan transfer ${transferData.transfer_code} (txn ${pending.id}): ${error.message}`,
+        );
+        await this.compensateWithdrawal(pending.id, userId, gross, 'transfer_code_bind_failed');
+        throw error;
+      }
 
-        return {
-          status: 'success',
-          message: 'Withdrawal initiated',
-          transactionId: transaction.id,
-          transferCode: transferData.transfer_code,
-          amount: gross, // NEW: gross (number) — additive (D-04/D-17/D-20)
-          fee, // NEW: 2dp number
-          netAmount: net, // NEW: 2dp number
-        };
-      }, { timeout: 15000 });
+      const result = {
+        status: 'success',
+        message: 'Withdrawal initiated',
+        transactionId: pending.id,
+        transferCode: transferData.transfer_code,
+        amount: gross, // NEW: gross (number) — additive (D-04/D-17/D-20)
+        fee, // NEW: 2dp number
+        netAmount: net, // NEW: 2dp number
+      };
 
       // 6. Send Notifications (Outside transaction to avoid FK constraint issues)
       const dateStr = new Date().toLocaleDateString();

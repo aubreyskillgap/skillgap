@@ -56,6 +56,9 @@ describe('PaymentsService withdrawal fee math', () => {
       user: { update: jest.fn(), updateMany: jest.fn(async () => ({ count: 1 })) },
       transaction: {
         create: jest.fn(async ({ data }: any) => ({ id: 'txn-1', ...data })),
+        // CR-02: the compensating refund claims the row with the same guarded
+        // `pending -> failed` UPDATE the webhook refund uses.
+        updateMany: jest.fn(async () => ({ count: 1 })),
       },
     };
 
@@ -70,6 +73,9 @@ describe('PaymentsService withdrawal fee math', () => {
       bankAccount: {
         findFirst: jest.fn(async () => ({ recipientCode: 'RCP_1', accountName: 'Test User' })),
       },
+      // CR-02: binding the durable row to the gateway transfer_code happens after
+      // the transfer, outside any transaction.
+      transaction: { update: jest.fn(async () => ({ id: 'txn-1' })) },
       $transaction: jest.fn(async (cb: any) => cb(tx)),
     };
 
@@ -208,7 +214,64 @@ describe('PaymentsService withdrawal fee math', () => {
     expect(created.amount).toBe(10000);
     expect(created.fee).toBe(200);
     expect(created.netAmount).toBe(9800);
-    expect(created.paymentReference).toBe('TRF_TEST_1');
+    // CR-02: the durable idempotency key is minted BEFORE the gateway call, so
+    // `paymentReference` is never the post-hoc `transfer_code`.
+    expect(created.paymentReference).toMatch(/^WD_[0-9A-F]{24}$/);
+    expect(created.reference).toBeNull();
+  });
+
+  it('CR-02: writes the ledger row and the debit BEFORE calling Paystack', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 2, withdrawCommissionType: 'percentage' });
+
+    const fetchMock = (global as any).fetch as jest.Mock;
+    const createOrder: string[] = [];
+    tx.transaction.create.mockImplementation(async ({ data }: any) => {
+      createOrder.push('create');
+      return { id: 'txn-1', ...data };
+    });
+    tx.user.updateMany.mockImplementation(async () => {
+      createOrder.push('debit');
+      return { count: 1 };
+    });
+    fetchMock.mockImplementation(async (url: any) => {
+      createOrder.push(String(url).includes('/transfer') ? 'transfer' : 'other');
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ status: true, data: { transfer_code: 'TRF_TEST_1', status: 'pending' } }),
+      };
+    });
+
+    const result = await service.initiateWithdrawal('u1', { ...baseDto, amount: 10000 });
+
+    expect(createOrder.indexOf('transfer')).toBeGreaterThan(createOrder.indexOf('debit'));
+    expect(createOrder.indexOf('create')).toBeLessThan(createOrder.indexOf('transfer'));
+    // The row is bound to the gateway transfer_code once Paystack answers.
+    expect(result.transferCode).toBe('TRF_TEST_1');
+  });
+
+  it('CR-02: a failed gateway call compensates the debit instead of stranding it', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    (global as any).fetch = jest.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ status: false, message: 'Insufficient balance on gateway' }),
+    }));
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    // The durable row was claimed as `failed` and the gross credited back.
+    expect(tx.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'txn-1', status: 'pending' },
+      data: { status: 'failed' },
+    });
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { balance: { increment: 1000 } },
+    });
   });
 
   it('CR-04: debits via a conditional updateMany guarded on balance >= gross', async () => {
