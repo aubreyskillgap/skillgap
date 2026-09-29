@@ -31,7 +31,12 @@ logs
 
 # Prisma
 **/generated/
-**/migration.sql
+# Migration SQL is schema, not build output: it MUST be version-controlled
+# (CR-01). `prisma migrate deploy` in CI/staging/fresh clones replays these
+# files, and the `transactions_paymentReference_key` unique index that the
+# deposit/withdrawal idempotency guarantee rests on lives here.
+!**/prisma/migrations/
+!**/prisma/migrations/**/migration.sql
 
 # OS files
 .DS_Store
