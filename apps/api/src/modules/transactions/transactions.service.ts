@@ -4,15 +4,41 @@ import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { paginate } from 'src/common/utils/paginator';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 
+/** Null-safe money coercion: `null`/`undefined` -> `null`, never `NaN`. */
+function toNumberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+}
+
+/**
+ * Convert Prisma `Decimal` money fields to JSON numbers at the API edge (OQ-2, D-20).
+ *
+ * `Decimal.js#toJSON()` yields a string (`"95"`), which is inconsistent with the
+ * existing numeric `amount` and breaks client arithmetic. Apply this to every
+ * transaction-facing response so `fee`/`netAmount` are always numbers (or `null`
+ * for rows that carry no fee). It is a pure, unit-testable mapper.
+ */
+export function serializeTransaction<T extends { fee?: unknown; netAmount?: unknown }>(
+  transaction: T,
+): T & { fee: number | null; netAmount: number | null } {
+  return {
+    ...transaction,
+    fee: toNumberOrNull(transaction.fee),
+    netAmount: toNumberOrNull(transaction.netAmount),
+  };
+}
+
 @Injectable()
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService, private settingsService: SystemSettingsService) {}
 
   async getAllTransactions(pagination: PaginationDto) {
-    return paginate(this.prisma, 'transaction', {
+    const result = await paginate<any>(this.prisma, 'transaction', {
       orderBy: { timestamp: 'desc' },
       include: { sender: true, receiver: true },
     }, pagination);
+    return { ...result, data: result.data.map((t) => serializeTransaction(t)) };
   }
 
   async getMyTransactions(userId: string, pagination: PaginationDto) {
@@ -61,11 +87,12 @@ export class TransactionsService {
       }
     }
 
-    return paginate(this.prisma, 'transaction', {
+    const result = await paginate<any>(this.prisma, 'transaction', {
       where,
       orderBy: { timestamp: 'desc' },
       include: { sender: true, receiver: true },
     }, pagination);
+    return { ...result, data: result.data.map((t) => serializeTransaction(t)) };
   }
 
   async getMyTransactionStats(userId: string, month?: string, startDate?: string, endDate?: string) {
@@ -116,13 +143,14 @@ export class TransactionsService {
   }
 
   async getUserTransactions(userId: string) {
-    return this.prisma.transaction.findMany({
+    const transactions = await this.prisma.transaction.findMany({
       where: {
         OR: [{ senderId: userId }, { receiverId: userId }],
       },
       orderBy: { timestamp: 'desc' },
       include: { sender: true, receiver: true },
     });
+    return transactions.map((t) => serializeTransaction(t));
   }
 
   async getTransactionById(id: string) {
@@ -132,7 +160,7 @@ export class TransactionsService {
     });
 
     if (!transaction) throw new NotFoundException('Transaction not found');
-    return transaction;
+    return serializeTransaction(transaction);
   }
 
   async getTransactionInfo() {
@@ -150,6 +178,8 @@ export class TransactionsService {
       refereePercentage: settings.refereeCommission,
       minWithdrawalAmount: settings.minWithdrawal,
       maxWithdrawalAmount: settings.maxWithdrawal,
+      withdrawFeePercentage: settings.withdrawCommission, // NEW additive (D-04)
+      withdrawFeeType: settings.withdrawCommissionType, // NEW additive ('percentage' | 'fixed')
       maintenanceMessage: settings.maintenanceMessage,
     };
   }
