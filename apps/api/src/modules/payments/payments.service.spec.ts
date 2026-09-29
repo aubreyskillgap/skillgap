@@ -51,7 +51,9 @@ describe('PaymentsService withdrawal fee math', () => {
 
     tx = {
       bankAccount: { create: jest.fn() },
-      user: { update: jest.fn() },
+      // CR-04: the balance debit is a conditional `updateMany` (atomic
+      // `balance: { gte: gross }` guard), not an unguarded `update`.
+      user: { update: jest.fn(), updateMany: jest.fn(async () => ({ count: 1 })) },
       transaction: {
         create: jest.fn(async ({ data }: any) => ({ id: 'txn-1', ...data })),
       },
@@ -207,5 +209,32 @@ describe('PaymentsService withdrawal fee math', () => {
     expect(created.fee).toBe(200);
     expect(created.netAmount).toBe(9800);
     expect(created.paymentReference).toBe('TRF_TEST_1');
+  });
+
+  it('CR-04: debits via a conditional updateMany guarded on balance >= gross', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 2, withdrawCommissionType: 'percentage' });
+
+    await service.initiateWithdrawal('u1', { ...baseDto, amount: 10000 });
+
+    expect(tx.user.updateMany).toHaveBeenCalledTimes(1);
+    expect(tx.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1', balance: { gte: 10000 } },
+      data: { balance: { decrement: 10000 } },
+    });
+    // The unguarded read-then-set form must never be used for a money movement.
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it('CR-04: rejects the withdrawal when the atomic balance guard loses the race (400)', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+    // The pre-flight read still passes, but the guarded UPDATE matches 0 rows
+    // (another request drained the balance in between) -> no overspend.
+    tx.user.updateMany = jest.fn(async () => ({ count: 0 }));
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(tx.transaction.create).not.toHaveBeenCalled();
   });
 });

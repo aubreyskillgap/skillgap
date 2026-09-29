@@ -306,7 +306,9 @@ export class PaymentsService {
     if (fee >= gross) throw new BadRequestException('Withdrawal amount is too small after fees');
     if (net < settings.minWithdrawal) throw new BadRequestException(`Net amount must be at least ${formatCurrency(settings.minWithdrawal)}`);
 
-    // Check user balance
+    // Pre-flight read (CR-04). This is ONLY for a fast, friendly error message —
+    // it is NOT the authorization to spend. The authoritative guard is the
+    // conditional `balance: { gte: gross }` UPDATE inside the transaction below.
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new BadRequestException('User not found');
     if (user.balance < gross) throw new BadRequestException('Insufficient balance');
@@ -394,11 +396,22 @@ export class PaymentsService {
           });
         }
 
-        // Deduct balance by the GROSS (D-17)
-        await tx.user.update({
-          where: { id: userId },
+        // Deduct balance by the GROSS (D-17).
+        //
+        // CR-04: the conditional UPDATE is the authoritative balance guard. The
+        // pre-flight read above is a read outside the transaction, so two parallel
+        // withdrawals could both observe `balance >= gross` and both decrement,
+        // driving the balance negative while two live Paystack transfers went out.
+        // `updateMany` + `count === 1` makes the guard atomic and lets the loser
+        // fail the whole transaction instead of overspending.
+        const debited = await tx.user.updateMany({
+          where: { id: userId, balance: { gte: gross } },
           data: { balance: { decrement: gross } },
         });
+
+        if (debited.count !== 1) {
+          throw new BadRequestException('Insufficient balance');
+        }
 
         // Record transaction
         const transaction = await tx.transaction.create({
