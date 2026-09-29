@@ -319,7 +319,7 @@ model Transaction {
   status           String?
   type             String?
   reference        String?
-  paymentReference String?
+  paymentReference String?        @unique
   fee        Decimal? @db.Decimal(14, 2)
   netAmount  Decimal? @db.Decimal(14, 2)
   timestamp        DateTime       @default(now())
