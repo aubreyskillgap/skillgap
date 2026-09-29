@@ -107,7 +107,14 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "<rootDir>/../tsconfig.spec.json" }]
+    },
+    "moduleNameMapper": {
+      "^@skillgap/prisma/(.*)$": "<rootDir>/generated/client/$1",
+      "^@skillgap/prisma$": "<rootDir>/generated/client",
+      "^@skillgap/interfaces$": "<rootDir>/common/interfaces/paginated-result.interface.ts",
+      "^src/(.*)$": "<rootDir>/$1",
+      "^expo-server-sdk$": "<rootDir>/../test/helpers/expo-server-sdk.stub.ts"
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
