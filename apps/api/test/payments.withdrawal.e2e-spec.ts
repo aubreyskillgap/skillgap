@@ -296,5 +296,109 @@ describe('withdrawal refund', () => {
     const txn = await prisma.transaction.findFirst({ where: { reference } });
     expect(txn!.status).toBe('pending'); // untouched
   });
+
+  /**
+   * CR-03: Paystack can claw back a transfer it already reported as successful,
+   * and `transfer.reversed` is the LAST event anyone sees for that transfer. The
+   * previous `status: 'pending'` guard matched 0 rows, acknowledged the webhook
+   * (so it was never retried) and left the user permanently debited.
+   */
+  it('CR-03: transfer.reversed AFTER transfer.success refunds the full gross exactly once', async () => {
+    const owner = await seedUser(prisma, { balance: 0 }); // debited at initiate
+    const reference = 'TRF-REVERSED-AFTER-SUCCESS';
+    const gross = 1000;
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: gross,
+        fee: 20,
+        netAmount: 980,
+        type: 'withdrawal',
+        status: 'pending',
+        reference,
+      },
+    });
+
+    const post = (event: string) => {
+      const { rawBody, signature } = signedRequest(event, reference);
+      return request(app.getHttpServer())
+        .post(WEBHOOK)
+        .set('x-paystack-signature', signature)
+        .set('Content-Type', 'application/json')
+        .send(rawBody);
+    };
+
+    // Paystack first reports the transfer as delivered...
+    const success = await post('transfer.success');
+    expect(success.status).toBe(201);
+
+    const afterSuccess = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterSuccess!.balance).toBeCloseTo(0, 5); // still debited
+
+    const settled = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(settled!.status).toBe('success');
+
+    // ...then claws it back. This MUST refund.
+    const reversed = await post('transfer.reversed');
+    expect(reversed.status).toBe(201);
+    expect(reversed.body.data.received).toBe(true);
+
+    const afterReversal = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterReversal!.balance).toBeCloseTo(gross, 5); // full gross back
+
+    const reverted = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(reverted!.status).toBe('reversed');
+
+    // Replay must not refund a second time.
+    const replay = await post('transfer.reversed');
+    expect(replay.status).toBe(201);
+
+    const afterReplay = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterReplay!.balance).toBeCloseTo(gross, 5);
+  });
+
+  it('CR-03: transfer.reversed AFTER transfer.failed does not refund twice', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const reference = 'TRF-REVERSED-AFTER-FAILED';
+    const gross = 1000;
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: gross,
+        fee: 20,
+        netAmount: 980,
+        type: 'withdrawal',
+        status: 'pending',
+        reference,
+      },
+    });
+
+    const post = (event: string) => {
+      const { rawBody, signature } = signedRequest(event, reference);
+      return request(app.getHttpServer())
+        .post(WEBHOOK)
+        .set('x-paystack-signature', signature)
+        .set('Content-Type', 'application/json')
+        .send(rawBody);
+    };
+
+    expect((await post('transfer.failed')).status).toBe(201);
+
+    const afterFailed = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterFailed!.balance).toBeCloseTo(gross, 5);
+
+    // The already-terminal `failed` row must NOT absorb a second refund.
+    expect((await post('transfer.reversed')).status).toBe(201);
+
+    const afterReversed = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterReversed!.balance).toBeCloseTo(gross, 5);
+
+    const txn = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(txn!.status).toBe('failed'); // terminal status preserved
+  });
 });
 

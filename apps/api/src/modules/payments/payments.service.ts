@@ -854,15 +854,23 @@ export class PaymentsService {
       if (transaction) {
         const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
 
-        // Guarded full-gross refund (D-05, OQ-3): the single conditional UPDATE is the
-        // serialization point, so a replayed webhook (Paystack retries up to 72h)
-        // cannot refund the same withdrawal twice.
+        const isReversal = event === 'transfer.reversed';
+        const terminalStatus = isReversal ? 'reversed' : 'failed';
+
+        // CR-03: a transfer already reported as `success` can still be clawed
+        // back by Paystack, and `transfer.reversed` is the LAST event anyone
+        // sees for that transfer. The old `status: 'pending'` guard matched 0
+        // rows there, returned `{ received: true }` (so Paystack never retried)
+        // and left the user permanently debited while the row read `success`
+        // forever. Widen the guard to cover the success -> reversed edge and
+        // refund the full gross, keeping this single conditional UPDATE as the
+        // serialization point so a replay still cannot refund twice.
         const refunded = await this.prisma.$transaction(async (tx) => {
           const { count } = await tx.transaction.updateMany({
-            where: { id: transaction.id, status: 'pending' },
-            data: { status: 'failed' },
+            where: { id: transaction.id, status: { in: ['pending', 'success'] } },
+            data: { status: terminalStatus },
           });
-          if (count !== 1) return false; // already refunded (or the row is not pending)
+          if (count !== 1) return false; // already refunded / already terminal
           await tx.user.update({
             where: { id: transaction.senderId },
             data: { balance: { increment: transaction.amount } }, // full gross (D-05/D-17)
@@ -872,10 +880,18 @@ export class PaymentsService {
 
         if (!refunded) return { received: true }; // replay: the refund already happened
 
+        // CR-03: the copy distinguished only the failed path, so a reversal
+        // was announced as a plain failure with no mention of the clawback.
+        const amount = formatCurrency(transaction.amount);
+        const header = isReversal ? 'Withdrawal reversed' : 'Withdrawal failed';
+        const info = isReversal
+          ? `Your withdrawal of ${amount} was reversed by the payment provider and has been refunded to your balance.`
+          : `Your withdrawal of ${amount} failed and has been refunded to your balance.`;
+
         // Side effects strictly AFTER the commit.
         await this.notificationsService.create(transaction.senderId, {
-          header: 'Withdrawal failed',
-          info: `Your withdrawal of ${formatCurrency(transaction.amount)} failed and has been refunded to your balance.`,
+          header,
+          info,
           type: 'transactionwithdraw',
           transactionId: transaction.id,
         });
@@ -883,13 +899,15 @@ export class PaymentsService {
         if (user) {
           await this.mailService.queueMail({
             to: user.email,
-            subject: 'Withdrawal Alert: Failed',
+            subject: isReversal ? 'Withdrawal Alert: Reversed' : 'Withdrawal Alert: Failed',
             templateName: 'transaction-alert',
             context: {
-              type: 'WITHDRAWAL FAILED',
-              header: 'Withdrawal Failed',
-              info: `Your withdrawal of ${formatCurrency(transaction.amount)} failed and the funds have been refunded to your SkillGap balance.`,
-              formattedAmount: formatCurrency(transaction.amount),
+              type: isReversal ? 'WITHDRAWAL REVERSED' : 'WITHDRAWAL FAILED',
+              header: isReversal ? 'Withdrawal Reversed' : 'Withdrawal Failed',
+              info: isReversal
+                ? `Your withdrawal of ${amount} was reversed by the payment provider and the funds have been refunded to your SkillGap balance.`
+                : `Your withdrawal of ${amount} failed and the funds have been refunded to your SkillGap balance.`,
+              formattedAmount: amount,
               date: new Date().toLocaleDateString(),
               reference: transferCode,
             },
