@@ -201,7 +201,7 @@ export class PaymentsService {
         }),
       });
       const data = await response.json();
-      console.log("🚀 ~ PaymentsService ~ createTransferRecipient ~ data:", data)
+      this.logger.log(`Paystack create recipient for ${dto.account_number}: status=${data?.status}`);
       if (!response.ok) throw new BadRequestException(data.message);
       return data;
     } catch (error) {
@@ -209,7 +209,7 @@ export class PaymentsService {
     }
   }
 
-  async getTransferRecipients() {
+  async getTransferRecipients(userId: string, canManage: boolean) {
     try {
       const paystack = await this.getPaystack();
       const response = await fetch('https://api.paystack.co/transferrecipient', {
@@ -217,8 +217,18 @@ export class PaymentsService {
         headers: { Authorization: `Bearer ${paystack.secretKey}` },
       });
       const data = await response.json();
+      this.logger.log(`Paystack list recipients: status=${data?.status}`);
       if (!response.ok) throw new BadRequestException(data.message);
-      return data;
+
+      // D-13: a caller without `manage payments` sees only recipients tied to their own
+      // saved BankAccount rows. The response shape is unchanged — only `data` is filtered.
+      if (canManage) return data;
+      const mine = await this.prisma.bankAccount.findMany({
+        where: { userId },
+        select: { recipientCode: true },
+      });
+      const codes = new Set(mine.map((account) => account.recipientCode));
+      return { ...data, data: (data.data ?? []).filter((r: any) => codes.has(r.recipient_code)) };
     } catch (error) {
       throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error fetching recipients');
     }

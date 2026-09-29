@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/guards';
 import { Public } from '../../common/decorators/public.decorator';
 import { MaintenanceExempt } from '../../common/decorators/maintenance-exempt.decorator';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
+import { Permissions } from '../permissions/decorators/permissions.decorator';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import * as crypto from 'crypto';
 
@@ -24,13 +25,20 @@ export class PaymentsController {
   }
 
   @Post('recipient')
+  @Permissions('manage payments')
+  @ApiOperation({ summary: 'Create a Paystack transfer recipient (account-level operation)' })
+  @ApiResponse({ status: 201, description: 'Recipient created' })
+  @ApiResponse({ status: 403, description: 'Missing manage payments permission' })
   createRecipient(@Body() dto: CreateRecipientDto) {
     return this.paymentsService.createTransferRecipient(dto);
   }
 
   @Get('recipient')
-  getRecipients() {
-    return this.paymentsService.getTransferRecipients();
+  @ApiOperation({ summary: 'List Paystack transfer recipients (scoped to the caller)' })
+  @ApiResponse({ status: 200, description: 'Recipient list (all entries for manage payments holders)' })
+  getRecipients(@Request() req) {
+    const canManage = req.user.permissions?.includes('manage payments') ?? false;
+    return this.paymentsService.getTransferRecipients(req.user.sub, canManage);
   }
 
   @Post('withdraw')
