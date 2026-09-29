@@ -349,9 +349,10 @@ export class PaymentsService {
           Authorization: `Bearer ${paystack.secretKey}`,
         },
       });
-      const paystackBalanceData = await paystackBalance.json();
-      console.log("🚀 ~ PaymentsService ~ initiateWithdrawal ~ paystackBalanceData:", paystackBalanceData)
-      
+      // CR-06: the merchant's live Paystack balance and the customer's bank
+      // details are PII/financial data — never logged, never returned.
+      await paystackBalance.json();
+
       const response = await fetch('https://api.paystack.co/transfer', {
         method: 'POST',
         headers: {
@@ -367,10 +368,15 @@ export class PaymentsService {
       });
 
       const data = await response.json();
-      console.log("🚀 ~ PaymentsService ~ initiateWithdrawal ~ data:", data)
       if (!response.ok) throw new BadRequestException(data.message);
 
       const transferData = data.data;
+
+      // CR-06: log the transfer reference only — never the gateway payload
+      // (it embeds the recipient's account_number / account_name / bank_name).
+      this.logger.log(
+        `Paystack transfer initiated: code=${transferData.transfer_code} net=${net}`,
+      );
 
       // 3. Update DB: Save account if requested, deduct balance, record transaction
       const result = await this.prisma.$transaction(async (tx) => {
