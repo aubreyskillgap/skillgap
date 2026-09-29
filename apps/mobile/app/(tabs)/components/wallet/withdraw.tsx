@@ -103,6 +103,18 @@ const Withdraw = () => {
   const maxWithdrawalAmountFormatted = formatMoney(maxLimit);
   const minWithdrawalAmountFormatted = formatMoney(minLimit);
 
+  // Withdrawal fee/net preview (D-02/D-03/D-04). Mirrors the server-side
+  // calculateCommission formula so the disclosed numbers match the payout.
+  const previewGross = resolve?.amount || 0;
+  const withdrawFeeType = transactionInfo?.withdrawFeeType ?? "percentage";
+  const withdrawFeeRate = transactionInfo?.withdrawFeePercentage ?? 0;
+  const rawPreviewFee =
+    withdrawFeeType === "fixed"
+      ? withdrawFeeRate
+      : previewGross * (withdrawFeeRate / 100);
+  const previewFee = Math.round(rawPreviewFee * 100) / 100;
+  const previewNet = Math.round((previewGross - previewFee) * 100) / 100;
+
   useFocusEffect(
     useCallback(() => {
       reset({
@@ -282,6 +294,8 @@ const Withdraw = () => {
               label: "Amount",
               value: formatNaira(resolve.amount || 0),
             },
+            { label: "Fee", value: formatNaira(previewFee) },
+            { label: "You receive", value: formatNaira(previewNet) },
           ]}
         />
       ) : (
