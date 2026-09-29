@@ -75,3 +75,6 @@ apps/website/certificates/
 /node_modules/
 /.pnp
 .pnp.js
+
+# GSD planning artifacts (kept local-only)
+.planning/
