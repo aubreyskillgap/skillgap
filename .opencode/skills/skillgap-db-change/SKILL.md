@@ -36,7 +36,7 @@ docker compose exec api npx prisma migrate dev --name <snake_case_description>
 Apply already-authored migrations (never hand-edit applied SQL):
 
 ```bash
-pnpm prisma:migrate           # nx prisma:migrate:deploy @skillgap/api
+pnpm prisma:migrate           # nx prisma:dev:deploy @skillgap/api
 ```
 
 Rules:
@@ -62,7 +62,7 @@ Other conventions:
 
 Hot paths currently lack indexes. When a query filters/joins on a column, add the index in the same change:
 
-- `Transaction.reference` — needs `@@unique` (idempotency fix depends on it); `Transaction.status` needs an index.
+- `Transaction.paymentReference` — add `@unique` (dedicated deposit/withdrawal idempotency key). Do **not** unique `Transaction.reference`: it intentionally holds duplicate `settle_*`/`escrow_*` values for settlement/escrow history. `Transaction.status` needs an index.
 - `Contest.hostId`, `Contest.opponentId`, `Contest.state` — index.
 - `UserSession.userId` — index.
 - Uniqueness that enforces a business rule belongs in the DB, not only in service code (e.g. `@@unique([contestId, voterId])` already exists for votes).

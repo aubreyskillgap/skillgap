@@ -33,7 +33,7 @@ Primary files:
 ## Known defects — fix, do not replicate
 
 - **Payout uses `tx` closure instead of the `client` parameter** — `apps/api/src/modules/contests/contests.service.ts` ~lines 1300–1412 (`performPayout`). Direct administrative settlement throws `Cannot read properties of undefined (reading 'user')`. Fix: replace `tx.` with `client.` inside `performPayout`.
-- **Deposit double-credit** — `payments.service.ts` ~83–139. `findFirst({ reference, status: 'pending' })` is not atomic and `Transaction.reference` is nullable/non-unique/unindexed. Fix: `@@unique([reference])` + conditional `updateMany` + credit only when `count === 1`.
+- **Deposit double-credit** — `payments.service.ts` ~83–139. `findFirst({ reference, status: 'pending' })` is not atomic and `Transaction.reference` is nullable/non-unique/unindexed. Fix: a conditional `updateMany` (credit only when `count === 1`) plus a dedicated idempotency key — add `paymentReference String? @unique` to `Transaction` and populate it only on deposit/withdrawal write paths. Do **not** add `@@unique([reference])`: `reference` intentionally holds duplicate `settle_*`/`escrow_refund_*`/`escrow_accept_*` values and must stay untouched.
 - **Duplicate vote race → HTTP 500** — `voting.service.ts` ~56–67. Duplicate check reads pre-transaction state; DB `@@unique([contestId, voterId])` rejects with raw Prisma `P2002`. Fix: catch `P2002` → `ConflictException`.
 - **Concurrent settlement** — `settleContest` checks `settled` outside the payout transaction (~1259–1273); two callers can both enter `executePayout`. Fix with a guarded `updateMany` on `settled: false`.
 - **Raw Paystack payloads logged** — `payments.service.ts` ~159, 282, 299, 636, 690. Delete; log reference IDs via `Logger` only.
@@ -44,7 +44,7 @@ Primary files:
 // Read + guarded write in ONE transaction
 await this.prisma.$transaction(async (tx) => {
   const { count } = await tx.transaction.updateMany({
-    where: { reference, status: 'pending' },
+    where: { id, status: 'pending' },
     data: { status: 'success' },
   });
   if (count !== 1) throw new ConflictException('Already processed');
@@ -64,7 +64,7 @@ await this.mailService.queueMail(...);
 ## Schema/index dependencies
 
 These fixes require migrations (see `skillgap-db-change`):
-- `@@unique` + index on `Transaction.reference`; index on `Transaction.status`.
+- `paymentReference String? @unique` on `Transaction` (dedicated deposit/withdrawal idempotency key — **not** `reference`, which is intentionally non-unique); index on `Transaction.status`.
 - Indexes on `Contest.hostId`, `Contest.opponentId`, `Contest.state`, `UserSession.userId`.
 
 ## Checklist

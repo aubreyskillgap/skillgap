@@ -20,7 +20,7 @@
     "affected:test": "nx affected:test",
     "affected:lint": "nx affected:lint",
     "prisma:generate": "nx prisma:generate @skillgap/api",
-    "prisma:migrate": "nx prisma:migrate:deploy @skillgap/api",
+    "prisma:migrate": "nx prisma:dev:deploy @skillgap/api",
     "prepare": "husky"
   },
   "keywords": [],
