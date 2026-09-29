@@ -15,5 +15,6 @@
   },
   "setupFiles": ["<rootDir>/setup-e2e.ts"],
   "testTimeout": 30000,
-  "forceExit": true
+  "forceExit": true,
+  "maxWorkers": 1
 }
