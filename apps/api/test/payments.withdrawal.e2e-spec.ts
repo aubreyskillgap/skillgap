@@ -6,6 +6,7 @@ import { createTestApp } from './helpers/test-app';
 import { cleanDatabase, mintToken, mockPaystackFetch, seedUser } from './helpers/db';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SystemSettingsService } from '../src/modules/system-settings/system-settings.service';
+import { describeDb } from './helpers/describe-db';
 
 const WITHDRAW = '/api/v1/payments/withdraw';
 
@@ -38,7 +39,7 @@ function mockHappyPaystack() {
  * FIX-01 withdrawal limits + fee persistence (D-02/D-03/D-17/D-18, C1-02).
  * Boots the real AppModule against DATABASE_URL_TEST with Paystack fetch mocked.
  */
-describe('withdrawal limits', () => {
+describeDb('withdrawal limits', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let settingsService: SystemSettingsService;
@@ -184,7 +185,7 @@ describe('withdrawal limits', () => {
  * exactly once. The route is @Public() but signature-checked, so the test signs
  * the raw body with the same secret the app reads from settings.
  */
-describe('withdrawal refund', () => {
+describeDb('withdrawal refund', () => {
   const PAYSTACK_SECRET = 'test-paystack-secret';
   const WEBHOOK = '/api/v1/payments/webhook';
 

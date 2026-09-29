@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createTestApp } from './helpers/test-app';
 import { cleanDatabase, mintToken, mockVerifySuccess, seedUser } from './helpers/db';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { describeDb } from './helpers/describe-db';
 
 const VERIFY = (reference: string) => `/api/v1/payments/verify/${reference}`;
 
@@ -42,7 +43,7 @@ async function runBackfillMigration(prisma: PrismaService): Promise<void> {
   }
 }
 
-describe('Payments payment-reference backfill / repair (e2e)', () => {
+describeDb('Payments payment-reference backfill / repair (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 

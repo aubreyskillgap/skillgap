@@ -4,6 +4,7 @@ import { createTestApp } from './helpers/test-app';
 import { cleanDatabase, mintToken, mockPaystackFetch, seedUser } from './helpers/db';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SystemSettingsService } from '../src/modules/system-settings/system-settings.service';
+import { describeDb } from './helpers/describe-db';
 
 const FINALIZE = '/api/v1/payments/finalize-withdrawal';
 const RECIPIENT = '/api/v1/payments/recipient';
@@ -14,7 +15,7 @@ const WITHDRAW_VERIFY = (reference: string) => `/api/v1/payments/withdraw/verify
  * DATABASE_URL_TEST so the full guard chain (JwtAuthGuard -> RolesGuard ->
  * PermissionsGuard -> ThrottlerGuard) is exercised, with Paystack fetch mocked.
  */
-describe('Payments ownership & permission scoping (e2e)', () => {
+describeDb('Payments ownership & permission scoping (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 

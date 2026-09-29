@@ -4,10 +4,11 @@ import { createTestApp } from './helpers/test-app';
 import { cleanDatabase, mintToken, mockVerifySuccess, seedUser } from './helpers/db';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SystemSettingsService } from '../src/modules/system-settings/system-settings.service';
+import { describeDb } from './helpers/describe-db';
 
 const VERIFY = (reference: string) => `/api/v1/payments/verify/${reference}`;
 
-describe('Payments deposit verification (e2e)', () => {
+describeDb('Payments deposit verification (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 
