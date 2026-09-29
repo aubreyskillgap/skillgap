@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/guards';
 import { Public } from '../../common/decorators/public.decorator';
 import { MaintenanceExempt } from '../../common/decorators/maintenance-exempt.decorator';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import * as crypto from 'crypto';
 
 @Controller('payments')
@@ -43,13 +44,19 @@ export class PaymentsController {
   }
 
   @Post('finalize-withdrawal')
-  finalizeWithdrawal(@Body() dto: FinalizeWithdrawalDto) {
-    return this.paymentsService.finalizeWithdrawal(dto);
+  @ApiOperation({ summary: 'Finalize a pending withdrawal transfer (owner-scoped)' })
+  @ApiResponse({ status: 200, description: 'Transfer finalized' })
+  @ApiResponse({ status: 404, description: 'Transfer not found' })
+  finalizeWithdrawal(@Request() req, @Body() dto: FinalizeWithdrawalDto) {
+    return this.paymentsService.finalizeWithdrawal(req.user.sub, dto);
   }
 
   @Get('withdraw/verify/:reference')
-  verifyWithdrawal(@Param('reference') reference: string) {
-    return this.paymentsService.verifyWithdrawal(reference);
+  @ApiOperation({ summary: 'Verify a withdrawal transfer by reference (owner-scoped)' })
+  @ApiResponse({ status: 200, description: 'Transfer verification result' })
+  @ApiResponse({ status: 404, description: 'Transfer not found' })
+  verifyWithdrawal(@Request() req, @Param('reference') reference: string) {
+    return this.paymentsService.verifyWithdrawal(req.user.sub, reference);
   }
 
   @Get('banks')

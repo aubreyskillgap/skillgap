@@ -692,8 +692,16 @@ export class PaymentsService {
     return { received: true };
   }
 
-  async finalizeWithdrawal(dto: any) {
+  async finalizeWithdrawal(userId: string, dto: any) {
     try {
+      // Owner scope (D-11/D-12): resolve the caller's own PENDING withdrawal BEFORE any
+      // Paystack call. Unknown, foreign, and already-settled references are deliberately
+      // indistinguishable → 404 (no enumeration, no admin bypass).
+      const txn = await this.prisma.transaction.findFirst({
+        where: { reference: dto.transfer_code, type: 'withdrawal', status: 'pending' },
+      });
+      if (!txn || txn.senderId !== userId) throw new NotFoundException('Transfer not found');
+
       const paystack = await this.getPaystack();
       const response = await fetch('https://api.paystack.co/transfer/finalize_transfer', {
         method: 'POST',
@@ -707,65 +715,74 @@ export class PaymentsService {
         }),
       });
       const data = await response.json();
-      console.log("🚀 ~ PaymentsService ~ finalizeWithdrawal ~ data:", data)
+      this.logger.log(`Paystack finalize transfer ${dto.transfer_code}: status=${data?.data?.status}`);
       if (!response.ok) throw new BadRequestException(data.message);
-      
+
       if (data.status && data.data.status === 'success') {
-         // Update transaction only (balance was deducted at initiation)
-         const tx = await this.prisma.transaction.findFirst({ where: { reference: dto.transfer_code, status: 'pending' } });
-         if (tx) {
-             const user = await this.prisma.user.findUnique({ where: { id: tx.senderId } });
+        // Update transaction only (balance was deducted at initiation)
+        const user = await this.prisma.user.findUnique({ where: { id: txn.senderId } });
 
-             await this.prisma.transaction.update({ 
-               where: { id: tx.id }, 
-               data: { status: 'success' } 
-             });
+        await this.prisma.transaction.update({
+          where: { id: txn.id },
+          data: { status: 'success' },
+        });
 
-             // Send Notifications outside of potential future transaction contexts
-             await this.notificationsService.create(tx.senderId, {
-               header: 'Withdrawal completed',
-               info: `Your withdrawal of ${formatCurrency(tx.amount)} is complete.`,
-               type: 'transactionwithdraw',
-               transactionId: tx.id,
-             });
+        // Send Notifications outside of potential future transaction contexts
+        await this.notificationsService.create(txn.senderId, {
+          header: 'Withdrawal completed',
+          info: `Your withdrawal of ${formatCurrency(txn.amount)} is complete.`,
+          type: 'transactionwithdraw',
+          transactionId: txn.id,
+        });
 
-             if (user) {
-               await this.mailService.queueMail({
-                 to: user.email,
-                 subject: 'Withdrawal Alert: Completed',
-                 templateName: 'transaction-alert',
-                 context: {
-                   type: 'WITHDRAWAL COMPLETED',
-                   header: 'Withdrawal Successful',
-                   info: `Your withdrawal of ${formatCurrency(tx.amount)} has been completed successfully.`,
-                   formattedAmount: formatCurrency(tx.amount),
-                   date: new Date().toLocaleDateString(),
-                   reference: dto.transfer_code,
-                 },
-               });
-             }
-         }
+        if (user) {
+          await this.mailService.queueMail({
+            to: user.email,
+            subject: 'Withdrawal Alert: Completed',
+            templateName: 'transaction-alert',
+            context: {
+              type: 'WITHDRAWAL COMPLETED',
+              header: 'Withdrawal Successful',
+              info: `Your withdrawal of ${formatCurrency(txn.amount)} has been completed successfully.`,
+              formattedAmount: formatCurrency(txn.amount),
+              date: new Date().toLocaleDateString(),
+              reference: dto.transfer_code,
+            },
+          });
+        }
       }
 
       return data;
     } catch (error) {
-       throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error finalizing withdrawal');
+      throw error instanceof BadRequestException || error instanceof NotFoundException
+        ? error
+        : new InternalServerErrorException('Error finalizing withdrawal');
     }
   }
 
-  async verifyWithdrawal(reference: string) {
+  async verifyWithdrawal(userId: string, reference: string) {
     try {
+      // Owner scope (D-11/D-12): resolve the caller's own withdrawal BEFORE any Paystack
+      // call. `type: 'withdrawal'` (C1-07) ensures a deposit reference can never be resolved
+      // as a withdrawal, mirroring `type: 'deposit'` on the settle path.
+      const txn = await this.prisma.transaction.findFirst({
+        where: { reference, type: 'withdrawal' },
+      });
+      if (!txn || txn.senderId !== userId) throw new NotFoundException('Transfer not found');
+
       const paystack = await this.getPaystack();
       const response = await fetch(`https://api.paystack.co/transfer/verify/${reference}`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${paystack.secretKey}` },
       });
       const data = await response.json();
-      console.log("🚀 ~ PaymentsService ~ verifyWithdrawal ~ data:", data)
+      this.logger.log(`Paystack transfer verify ${reference}: status=${data?.data?.status}`);
       if (!response.ok) throw new BadRequestException(data.message);
       return data;
     } catch (error) {
-      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error verifying withdrawal');
+      throw error instanceof BadRequestException || error instanceof NotFoundException
+        ? error
+        : new InternalServerErrorException('Error verifying withdrawal');
     }
   }
 }
