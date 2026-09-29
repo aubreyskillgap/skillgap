@@ -311,20 +311,24 @@ model ContestTeam {
 }
 
 model Transaction {
-  id            String         @id @default(uuid())
-  senderId      String
-  receiverId    String
-  amount        Float
-  bankName      String?
-  status        String?
-  type          String?
-  reference     String?
-  timestamp     DateTime       @default(now())
-  metadata      Json?
-  notifications Notification[] @relation("TransactionNotifications")
-  receiver      User           @relation("ReceivedTransactions", fields: [receiverId], references: [id])
-  sender        User           @relation("SentTransactions", fields: [senderId], references: [id])
+  id               String         @id @default(uuid())
+  senderId         String
+  receiverId       String
+  amount           Float
+  bankName         String?
+  status           String?
+  type             String?
+  reference        String?
+  paymentReference String?
+  fee        Decimal? @db.Decimal(14, 2)
+  netAmount  Decimal? @db.Decimal(14, 2)
+  timestamp        DateTime       @default(now())
+  metadata         Json?
+  notifications    Notification[] @relation("TransactionNotifications")
+  receiver         User           @relation("ReceivedTransactions", fields: [receiverId], references: [id])
+  sender           User           @relation("SentTransactions", fields: [senderId], references: [id])
 
+  @@index([status])
   @@map("transactions")
 }
 

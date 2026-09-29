@@ -1,0 +1,111 @@
+import { randomUUID } from 'crypto';
+import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '../../src/prisma/prisma.service';
+
+export interface SeedUserOptions {
+  id?: string;
+  email?: string;
+  username?: string;
+  firstname?: string;
+  lastname?: string;
+  balance?: number;
+}
+
+/**
+ * Insert a real user row. The JwtAuthGuard re-fetches the user by `payload.email`,
+ * so e2e tests must seed real users — JWT-only fixtures never exercise the guard chain.
+ */
+export async function seedUser(prisma: PrismaService, options: SeedUserOptions = {}) {
+  const id = options.id ?? randomUUID();
+
+  return prisma.user.create({
+    data: {
+      id,
+      email: options.email ?? `user-${id}@example.com`,
+      username: options.username ?? `user_${id.replace(/-/g, '').slice(0, 10)}`,
+      firstname: options.firstname ?? 'Test',
+      lastname: options.lastname ?? 'User',
+      password: 'test-password-hash',
+      status: 'active',
+      balance: options.balance ?? 0,
+      expoPushToken: null,
+    },
+  });
+}
+
+/**
+ * Mint an access token shaped exactly like AuthService.getTokens signs
+ * ({ sub, sid, email, roles, permissions }).
+ */
+export function mintToken(
+  payload: { sub: string; email: string } & Partial<{ sid: string; roles: string[]; permissions: string[] }>,
+): string {
+  const jwt = new JwtService({});
+  return jwt.sign(
+    {
+      sub: payload.sub,
+      sid: payload.sid ?? 'test-session',
+      email: payload.email,
+      roles: payload.roles ?? [],
+      permissions: payload.permissions ?? [],
+    },
+    {
+      secret: process.env.JWT_ACCESS_SECRET || 'test-access-secret',
+      expiresIn: '1d',
+    },
+  );
+}
+
+/**
+ * FK-safe cleanup: children before parents.
+ */
+export async function cleanDatabase(prisma: PrismaService) {
+  await prisma.notification.deleteMany();
+  await prisma.transaction.deleteMany();
+  await prisma.bankAccount.deleteMany();
+  await prisma.userSession.deleteMany();
+  await prisma.userPermission.deleteMany();
+  await prisma.userRole.deleteMany();
+  await prisma.user.deleteMany();
+}
+
+export interface MockFetchResult {
+  status?: number;
+  body: any;
+}
+
+/**
+ * Replace `global.fetch` with a jest mock returning canned responses.
+ * Returns the jest.fn() so callers can assert on call counts if needed.
+ */
+export function mockPaystackFetch(
+  impl: (url: string, init?: any) => MockFetchResult,
+): jest.Mock {
+  const mock = jest.fn(async (url: any, init?: any) => {
+    const result = impl(String(url), init);
+    const status = result.status ?? 200;
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => result.body,
+    };
+  });
+
+  (global as any).fetch = mock;
+  return mock;
+}
+
+/** Canned successful Paystack verify response for `reference` (amount in kobo). */
+export function mockVerifySuccess(reference: string, amountKobo: number): jest.Mock {
+  return mockPaystackFetch((url) => {
+    if (url.includes(`/transaction/verify/${reference}`)) {
+      return {
+        body: {
+          status: true,
+          data: { status: 'success', amount: amountKobo, reference },
+        },
+      };
+    }
+    return { status: 404, body: { status: false, message: 'Not found' } };
+  });
+}

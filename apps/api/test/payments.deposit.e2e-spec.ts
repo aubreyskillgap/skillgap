@@ -1,0 +1,164 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { createTestApp } from './helpers/test-app';
+import { cleanDatabase, mintToken, mockVerifySuccess, seedUser } from './helpers/db';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+const VERIFY = (reference: string) => `/api/v1/payments/verify/${reference}`;
+
+describe('Payments deposit verification (e2e)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+    // Pre-create the singleton settings row so concurrent first requests cannot
+    // race the SystemSettingsService upsert (the race under test is deposit crediting).
+    await prisma.systemSettings.upsert({
+      where: { id: 'default' },
+      update: {},
+      create: { id: 'default' },
+    });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanDatabase(prisma);
+  });
+
+  it('deposit concurrency: two parallel verifications credit exactly once', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+    const reference = 'DEP-CONCURRENCY-1';
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: reference,
+      },
+    });
+
+    mockVerifySuccess(reference, 500000); // ₦5,000 in kobo
+
+    const [a, b] = await Promise.all([
+      request(app.getHttpServer()).get(VERIFY(reference)).set('Authorization', `Bearer ${token}`),
+      request(app.getHttpServer()).get(VERIFY(reference)).set('Authorization', `Bearer ${token}`),
+    ]);
+
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+
+    const owner2 = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(owner2!.balance).toBeCloseTo(5000, 5);
+
+    const successCount = await prisma.transaction.count({
+      where: { paymentReference: reference, status: 'success' },
+    });
+    expect(successCount).toBe(1);
+  });
+
+  it('deposit repeat: a second sequential verification does not re-credit', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+    const reference = 'DEP-REPEAT-1';
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: reference,
+      },
+    });
+
+    mockVerifySuccess(reference, 500000);
+
+    const first = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${token}`);
+    expect(first.status).toBe(200);
+
+    const afterFirst = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterFirst!.balance).toBeCloseTo(5000, 5);
+
+    const second = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${token}`);
+    expect(second.status).toBe(200);
+    // Original amount is returned — no re-credit.
+    expect(second.body.data.amount).toBe(5000);
+
+    const afterSecond = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterSecond!.balance).toBeCloseTo(5000, 5);
+
+    const successCount = await prisma.transaction.count({
+      where: { paymentReference: reference, status: 'success' },
+    });
+    expect(successCount).toBe(1);
+  });
+
+  it('deposit duplicate reference: settled row resolves first and leftovers are never credited (C3-01)', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+    const reference = 'DEP-DUPLICATE-1';
+
+    // A settled sibling shares the reference (paymentReference populated).
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'success',
+        reference,
+        paymentReference: reference,
+      },
+    });
+
+    // A leftover pending duplicate whose paymentReference was repaired to NULL.
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: null,
+      },
+    });
+
+    mockVerifySuccess(reference, 500000);
+
+    const res = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+
+    // The settled row resolves first → no further credit.
+    const owner2 = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(owner2!.balance).toBeCloseTo(0, 5);
+
+    const successCount = await prisma.transaction.count({
+      where: { reference, status: 'success' },
+    });
+    expect(successCount).toBe(1);
+
+    const pendingCount = await prisma.transaction.count({
+      where: { reference, status: 'pending' },
+    });
+    expect(pendingCount).toBe(1);
+  });
+});

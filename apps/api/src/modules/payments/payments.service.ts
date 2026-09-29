@@ -70,6 +70,7 @@ export class PaymentsService {
           type: 'deposit',
           status: 'pending',
           reference: data.data.reference,
+          paymentReference: data.data.reference, // idempotency key (D-07 revised, C3-01)
         },
       });
 
@@ -82,60 +83,104 @@ export class PaymentsService {
 
   async verifyPayment(userId: string, reference: string) {
     try {
-      const paystack = await this.getPaystack();
-      const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${paystack.secretKey}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || data.status === false) {
-        throw new BadRequestException(data.message || 'Error verifying payment');
-      }
-
-      if (data.data.status === 'success') {
-        const amount = data.data.amount / 100;
-
-        // Update transaction status and user balance
-        return await this.prisma.$transaction(async (tx) => {
-          const transaction = await tx.transaction.findFirst({
-            where: { reference, status: 'pending' },
-          });
-
-          if (!transaction) {
-            // Transaction might already be processed or reference is wrong
-            return { message: 'Transaction already processed or not found' };
-          }
-
-          await tx.transaction.update({
-            where: { id: transaction.id },
-            data: { status: 'success' },
-          });
-
-          await tx.user.update({
-            where: { id: userId },
-            data: { balance: { increment: amount } },
-          });
-
-          await this.notificationsService.create(userId, {
-            header: 'Deposit credited',
-            info: `Your deposit of ${formatCurrency(amount)} has been credited.`,
-            type: 'transactiondeposit',
-            transactionId: transaction.id,
-          });
-
-          return { message: 'Payment verified and balance updated', status: 'success' };
-        }, { timeout: 15000 });
-      }
-
-      return data;
+      return await this.settleDeposit(userId, reference);
     } catch (error) {
-      if (error instanceof BadRequestException) throw error;
+      if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('An error occurred during payment verification');
     }
+  }
+
+  /**
+   * Owner-resolved, atomic, idempotent deposit settlement (FIX-02, D-06/D-09/D-11, C3-01).
+   *
+   * `paymentReference` is the primary idempotency key; `reference` is consulted only as a
+   * backward-compatible fallback for rows written before the 01-04 backfill. The settled row
+   * is always resolved first with a deterministic order so a duplicate `reference` whose
+   * `paymentReference` was repaired to NULL can never be re-claimed while a settled sibling
+   * exists. The credited owner is always the matched transaction's senderId — never the caller.
+   */
+  async settleDeposit(userId: string, reference: string) {
+    // 1. Settled winner first (deterministic, type-scoped).
+    const settled = await this.prisma.transaction.findFirst({
+      where: {
+        type: 'deposit',
+        status: { in: ['success', 'successful'] },
+        OR: [{ paymentReference: reference }, { reference }],
+      },
+      orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
+    });
+
+    if (settled) {
+      if (settled.senderId !== userId) throw new NotFoundException('Transaction not found');
+      // Idempotent repeat of an already-successful deposit: 200, original amount, no re-credit (D-09).
+      return { status: 'success', message: 'Payment already verified', amount: settled.amount };
+    }
+
+    // 2. Claimable pending row second. The fixed orderBy guarantees concurrent callers resolve
+    //    to the SAME row id, so the guarded transition below is the single serialization point.
+    const txn = await this.prisma.transaction.findFirst({
+      where: {
+        type: 'deposit',
+        status: 'pending',
+        OR: [{ paymentReference: reference }, { reference }],
+      },
+      orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
+    });
+
+    if (!txn || txn.senderId !== userId) throw new NotFoundException('Transaction not found');
+
+    // 3. External verification OUTSIDE any DB transaction.
+    const paystack = await this.getPaystack();
+    const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${paystack.secretKey}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || data.status === false) {
+      throw new BadRequestException(data.message || 'Error verifying payment');
+    }
+
+    if (data.data.status !== 'success') {
+      // Non-success Paystack status → nothing credited.
+      return data;
+    }
+
+    const creditedAmount = data.data.amount / 100;
+
+    // 4. Atomic guarded transition + owner credit in ONE transaction (D-06).
+    const credited = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.transaction.updateMany({
+        where: { id: txn.id, status: 'pending' },
+        data: { status: 'success' },
+      });
+
+      if (count !== 1) return false; // someone else already claimed it
+
+      await tx.user.update({
+        where: { id: txn.senderId }, // OWNER (from the matched txn), never the caller
+        data: { balance: { increment: creditedAmount } },
+      });
+
+      return true;
+    }, { timeout: 15000 });
+
+    if (!credited) {
+      return { status: 'success', message: 'Payment already verified', amount: txn.amount };
+    }
+
+    // 5. Side effects AFTER commit (never inside $transaction).
+    await this.notificationsService.create(txn.senderId, {
+      header: 'Deposit credited',
+      info: `Your deposit of ${formatCurrency(creditedAmount)} has been credited.`,
+      type: 'transactiondeposit',
+      transactionId: txn.id,
+    });
+
+    return { status: 'success', message: 'Payment verified and balance updated', amount: creditedAmount };
   }
 
   async createTransferRecipient(dto: any) {

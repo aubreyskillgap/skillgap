@@ -4,6 +4,16 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
-  }
+    "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "<rootDir>/tsconfig.json" }]
+  },
+  "moduleNameMapper": {
+    "^@skillgap/prisma/(.*)$": "<rootDir>/../src/generated/client/$1",
+    "^@skillgap/prisma$": "<rootDir>/../src/generated/client",
+    "^@skillgap/interfaces$": "<rootDir>/../src/common/interfaces/paginated-result.interface.ts",
+    "^src/(.*)$": "<rootDir>/../src/$1",
+    "^expo-server-sdk$": "<rootDir>/helpers/expo-server-sdk.stub.ts"
+  },
+  "setupFiles": ["<rootDir>/setup-e2e.ts"],
+  "testTimeout": 30000,
+  "forceExit": true
 }
