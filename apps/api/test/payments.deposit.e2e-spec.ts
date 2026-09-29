@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createTestApp } from './helpers/test-app';
 import { cleanDatabase, mintToken, mockVerifySuccess, seedUser } from './helpers/db';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { SystemSettingsService } from '../src/modules/system-settings/system-settings.service';
 
 const VERIFY = (reference: string) => `/api/v1/payments/verify/${reference}`;
 
@@ -20,6 +21,9 @@ describe('Payments deposit verification (e2e)', () => {
       update: {},
       create: { id: 'default' },
     });
+    // Warm the in-memory settings cache so the concurrent burst never races the
+    // (non-atomic) Prisma upsert on a cold cache.
+    await app.get(SystemSettingsService).getSettings();
   });
 
   afterAll(async () => {
