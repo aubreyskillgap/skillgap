@@ -21,6 +21,40 @@ export const formatNaira = (amount: number, includeDecimals = true): string => {
 };
 
 /**
+ * WR-06: exact withdrawal fee/net ESTIMATE, computed in integer kobo.
+ *
+ * The server (apps/api/src/modules/payments/payments.service.ts) is
+ * authoritative: it derives fee and net from Prisma.Decimal with
+ * ROUND_HALF_UP, and the withdrawal response carries the real `fee` /
+ * `netAmount`. The screen used to duplicate that formula in binary float via
+ * `Math.round(rawFee * 100) / 100`, which rounds any half-way value DOWN
+ * (2001 at 7.5% is exactly 150.075; the float path produced 150.07), so the
+ * disclosed "You receive" could disagree with the payout.
+ *
+ * Working in integer kobo removes the half-way hazard entirely: there is no
+ * fractional binary value left to round. This matches the server exactly for
+ * any commission rate with at most two decimal places, and the authoritative
+ * server figure is what the success sheet displays.
+ */
+export const estimateWithdrawalFee = (
+  gross: number,
+  rate: number,
+  type: "percentage" | "fixed" | string
+): { fee: number; net: number } => {
+  const grossKobo = Math.round((Number.isFinite(gross) ? gross : 0) * 100);
+  const rateHundredths = Math.round((Number.isFinite(rate) ? rate : 0) * 100);
+
+  // percentage: grossKobo * rate / 10000 kobo, rounded HALF UP.
+  // fixed: rate * 100 kobo.
+  const feeKobo =
+    type === "percentage"
+      ? Math.floor((grossKobo * rateHundredths + 5000) / 10000)
+      : rateHundredths;
+
+  return { fee: feeKobo / 100, net: (grossKobo - feeKobo) / 100 };
+};
+
+/**
  * Formats large numbers into a readable format with suffixes (k, M, B).
  * Useful for high-level summaries.
  */

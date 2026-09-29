@@ -1,5 +1,6 @@
 import { Injectable, InternalServerErrorException, BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@skillgap/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MailService } from '../mail/mail.service';
@@ -333,10 +334,10 @@ export class PaymentsService {
   private async initiatePaystackTransfer(params: {
     recipientCode: string;
     reason?: string;
-    net: number;
+    netKobo: number;
     secretKey?: string;
   }): Promise<{ transfer_code: string }> {
-    const { recipientCode, reason, net, secretKey } = params;
+    const { recipientCode, reason, netKobo, secretKey } = params;
 
     const response = await fetch('https://api.paystack.co/transfer', {
       method: 'POST',
@@ -347,7 +348,7 @@ export class PaymentsService {
       body: JSON.stringify({
         source: 'balance',
         reason: reason || 'Withdrawal from SkillGap',
-        amount: Math.round(net * 100), // Paystack expects integer kobo (the NET, D-01/D-03)
+        amount: netKobo, // Paystack expects integer kobo (the NET, D-01/D-03)
         recipient: recipientCode,
       }),
     });
@@ -358,7 +359,7 @@ export class PaymentsService {
     // CR-06: log the transfer reference only — never the gateway payload (it
     // embeds the recipient's account_number / account_name / bank_name).
     this.logger.log(
-      `Paystack transfer initiated: code=${data.data?.transfer_code} net=${net}`,
+      `Paystack transfer initiated: code=${data.data?.transfer_code} net=${netKobo / 100}`,
     );
 
     return data.data;
@@ -407,17 +408,37 @@ export class PaymentsService {
     if (gross > settings.maxWithdrawal) throw new BadRequestException(`Maximum withdrawal amount is ${formatCurrency(settings.maxWithdrawal)}`);
 
     // Deduct-from-amount fee (D-01/D-02/D-03): the server debits the gross and
-    // transfers net = gross - fee. Round to 2dp and reject a zero/negative
-    // transfer BEFORE any Paystack call.
-    const rawFee = this.systemSettings.calculateCommission(
-      gross,
-      settings.withdrawCommission,
-      settings.withdrawCommissionType,
-    );
-    const fee = Math.round(rawFee * 100) / 100;
-    const net = Math.round((gross - fee) * 100) / 100;
-    if (fee >= gross) throw new BadRequestException('Withdrawal amount is too small after fees');
-    if (net < settings.minWithdrawal) throw new BadRequestException(`Net amount must be at least ${formatCurrency(settings.minWithdrawal)}`);
+    // transfers net = gross - fee.
+    //
+    // WR-06: this arithmetic runs in Decimal, not binary float.
+    // `withdrawCommission` is a Float and `amount * (rate / 100)` is a float
+    // product, so `Math.round(rawFee * 100) / 100` rounds DOWN any product whose
+    // exact expansion lands on a half-way value (`0.145 * 100 ===
+    // 14.499999999999998` -> `0.14`, not `0.15`), and that error is then converted
+    // into the kobo actually sent to Paystack. Decimal + ROUND_HALF_UP is exact
+    // and half-up, matching the disclosure the client is shown.
+    const grossDecimal = new Prisma.Decimal(dto.amount);
+    const rateDecimal = new Prisma.Decimal(settings.withdrawCommission);
+    const rawFeeDecimal =
+      settings.withdrawCommissionType === 'percentage'
+        ? grossDecimal.mul(rateDecimal).div(100)
+        : rateDecimal;
+    const feeDecimal = rawFeeDecimal.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const netDecimal = grossDecimal.minus(feeDecimal);
+
+    // Reject a zero/negative transfer BEFORE any Paystack call.
+    if (feeDecimal.greaterThanOrEqualTo(grossDecimal)) {
+      throw new BadRequestException('Withdrawal amount is too small after fees');
+    }
+    if (netDecimal.lessThan(new Prisma.Decimal(settings.minWithdrawal))) {
+      throw new BadRequestException(`Net amount must be at least ${formatCurrency(settings.minWithdrawal)}`);
+    }
+
+    // JSON numbers at the API edge (D-20); the Decimal columns keep the exact value.
+    const fee = feeDecimal.toNumber();
+    const net = netDecimal.toNumber();
+    // Exact integer kobo, derived from the Decimal rather than `Math.round(net * 100)`.
+    const netKobo = netDecimal.mul(100).toNumber();
 
     // Pre-flight read (CR-04). This is ONLY for a fast, friendly error message —
     // it is NOT the authorization to spend. The authoritative guard is the
@@ -560,7 +581,7 @@ export class PaymentsService {
         transferData = await this.initiatePaystackTransfer({
           recipientCode,
           reason: dto.reason,
-          net,
+          netKobo,
           secretKey: (await this.getPaystack()).secretKey,
         });
       } catch (error) {

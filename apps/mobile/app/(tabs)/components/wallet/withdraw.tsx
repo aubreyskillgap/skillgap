@@ -12,7 +12,7 @@ import {
   Transaction,
 } from "@/services/transaction";
 import { formatMoney } from "@/utitlity/string";
-import { formatNaira } from "@/utitlity/currency";
+import { formatNaira, estimateWithdrawalFee } from "@/utitlity/currency";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { useFocusEffect } from "expo-router";
@@ -103,17 +103,19 @@ const Withdraw = () => {
   const maxWithdrawalAmountFormatted = formatMoney(maxLimit);
   const minWithdrawalAmountFormatted = formatMoney(minLimit);
 
-  // Withdrawal fee/net preview (D-02/D-03/D-04). Mirrors the server-side
-  // calculateCommission formula so the disclosed numbers match the payout.
+  // Withdrawal fee/net preview (D-02/D-03/D-04). WR-06: this is an ESTIMATE
+  // from the possibly-stale `transactionInfo` cache, computed in integer kobo
+  // so it cannot round a half-way fee the way the old float copy-paste did.
+  // The server recomputes it authoritatively and returns the real `fee` /
+  // `netAmount`, which the success sheet displays (WR-07).
   const previewGross = resolve?.amount || 0;
   const withdrawFeeType = transactionInfo?.withdrawFeeType ?? "percentage";
   const withdrawFeeRate = transactionInfo?.withdrawFeePercentage ?? 0;
-  const rawPreviewFee =
-    withdrawFeeType === "fixed"
-      ? withdrawFeeRate
-      : previewGross * (withdrawFeeRate / 100);
-  const previewFee = Math.round(rawPreviewFee * 100) / 100;
-  const previewNet = Math.round((previewGross - previewFee) * 100) / 100;
+  const { fee: previewFee, net: previewNet } = estimateWithdrawalFee(
+    previewGross,
+    withdrawFeeRate,
+    withdrawFeeType
+  );
 
   useFocusEffect(
     useCallback(() => {

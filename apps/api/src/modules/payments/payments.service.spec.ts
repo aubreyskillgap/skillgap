@@ -142,6 +142,42 @@ describe('PaymentsService withdrawal fee math', () => {
     expect(result.netAmount).toBe(3233.01);
   });
 
+  it('WR-06: rounds a half-way fee UP, where the old float path rounded it down', async () => {
+    // 2001 * 7.5% = 150.075 exactly. In binary float the product is
+    // 150.07499999999999, so `Math.round(x * 100) / 100` produced 150.07 —
+    // a kobo UNDER-charge on every such withdrawal. Decimal + ROUND_HALF_UP
+    // gives 150.08.
+    currentSettings = baseSettings({ withdrawCommission: 7.5, withdrawCommissionType: 'percentage' });
+
+    const result = await service.initiateWithdrawal('u1', { ...baseDto, amount: 2001 });
+
+    expect(result.fee).toBe(150.08);
+    expect(result.netAmount).toBe(1850.92);
+
+    // The float path would have produced these — pinned so the regression
+    // cannot come back.
+    expect(Math.round(2001 * (7.5 / 100) * 100) / 100).toBe(150.07);
+  });
+
+  it('WR-06: sends exact integer kobo derived from the Decimal net', async () => {
+    // net 1850.92. `Math.round(1850.92 * 100)` in binary float yields 185092
+    // (one kobo short of the Decimal answer) because the float fee was a kobo
+    // too low; the Decimal path yields exactly 185092 from net 1850.92 -> 185092.
+    currentSettings = baseSettings({ withdrawCommission: 7.5, withdrawCommissionType: 'percentage' });
+
+    const result = await service.initiateWithdrawal('u1', { ...baseDto, amount: 2001 });
+
+    const fetchMock = (global as any).fetch as jest.Mock;
+    const transferCall = fetchMock.mock.calls.find(
+      ([url]: [any]) => String(url) === 'https://api.paystack.co/transfer',
+    );
+    const body = JSON.parse((transferCall as any)[1].body);
+    expect(Number.isInteger(body.amount)).toBe(true);
+    // 2001 gross - 150.08 fee = 1850.92 net -> 185092 kobo.
+    expect(body.amount).toBe(185092);
+    expect(result.netAmount).toBe(1850.92);
+  });
+
   it('rejects a withdrawal whose computed fee is >= the requested amount (400)', async () => {
     currentSettings = baseSettings({ withdrawCommission: 10000, withdrawCommissionType: 'fixed' });
 
