@@ -294,6 +294,37 @@ export class PaymentsService {
     return `WD_${crypto.randomBytes(12).toString('hex').toUpperCase()}`;
   }
 
+  /** WR-05: a client-supplied key is preferred; older clients get a minted one. */
+  private resolveWithdrawalIdempotencyKey(clientKey?: string): string {
+    const key = (clientKey ?? '').trim();
+    if (!key) return this.buildWithdrawalIdempotencyKey();
+    // Keep the stored key in our namespace so a client value can never collide
+    // with an internally-minted `WD_...` key.
+    return `WD_${crypto.createHash('sha256').update(key).digest('hex').slice(0, 32).toUpperCase()}`;
+  }
+
+  /**
+   * WR-05: normalize a persisted withdrawal into the client response shape so a
+   * replayed request returns exactly what the original call returned.
+   */
+  private withdrawalResponse(row: {
+    id: string;
+    reference: string | null;
+    amount: unknown;
+    fee: unknown;
+    netAmount: unknown;
+  }) {
+    return {
+      status: 'success',
+      message: 'Withdrawal initiated',
+      transactionId: row.id,
+      transferCode: row.reference ?? '',
+      amount: Number(row.amount),
+      fee: row.fee === null || row.fee === undefined ? 0 : Number(row.fee),
+      netAmount: row.netAmount === null || row.netAmount === undefined ? 0 : Number(row.netAmount),
+    };
+  }
+
   /**
    * CR-02: the single Paystack transfer call for a withdrawal. Extracted so the
    * gateway is called exactly once, always outside a DB transaction, and never
@@ -431,63 +462,95 @@ export class PaymentsService {
       // bankCode])` P2002 race on a newly saved account) returned a 500 with real
       // money already gone and NO Transaction row for `handleWebhook` to find —
       // unrecoverable through the application.
-      const idempotencyKey = this.buildWithdrawalIdempotencyKey();
+      const idempotencyKey = this.resolveWithdrawalIdempotencyKey(dto.idempotencyKey);
 
-      const pending = await this.prisma.$transaction(async (tx) => {
-        // Save account if requested
-        if (dto.saveAccount && !existingAccount) {
-          await tx.bankAccount.create({
+      // WR-05: a repeated request carrying the same key resolves to the withdrawal
+      // that already exists. The gateway is NEVER called twice for one key.
+      if (dto.idempotencyKey) {
+        const replay = await this.prisma.transaction.findUnique({
+          where: { paymentReference: idempotencyKey },
+          select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
+        });
+        if (replay) {
+          this.logger.log(`WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`);
+          return this.withdrawalResponse(replay);
+        }
+      }
+
+      let pending;
+      try {
+        pending = await this.prisma.$transaction(async (tx) => {
+          // Save account if requested
+          if (dto.saveAccount && !existingAccount) {
+            await tx.bankAccount.create({
+              data: {
+                userId,
+                accountNumber: dto.accountNumber,
+                accountName: accountName,
+                bankCode: dto.bankCode,
+                bankName: dto.bankName || 'Unknown Bank',
+                recipientCode: recipientCode,
+              },
+            });
+          }
+
+          // Deduct balance by the GROSS (D-17).
+          //
+          // CR-04: the conditional UPDATE is the authoritative balance guard. The
+          // pre-flight read above is a read outside the transaction, so two parallel
+          // withdrawals could both observe `balance >= gross` and both decrement,
+          // driving the balance negative while two live Paystack transfers went out.
+          // `updateMany` + `count === 1` makes the guard atomic and lets the loser
+          // fail the whole transaction instead of overspending.
+          const debited = await tx.user.updateMany({
+            where: { id: userId, balance: { gte: gross } },
+            data: { balance: { decrement: gross } },
+          });
+
+          if (debited.count !== 1) {
+            throw new BadRequestException('Insufficient balance');
+          }
+
+          // Record transaction. `reference` stays NULL until the gateway hands back
+          // a transfer_code; `paymentReference` is the durable key that survives a
+          // crash mid-call so the row is never an orphan.
+          return tx.transaction.create({
             data: {
-              userId,
-              accountNumber: dto.accountNumber,
-              accountName: accountName,
-              bankCode: dto.bankCode,
-              bankName: dto.bankName || 'Unknown Bank',
-              recipientCode: recipientCode,
+              senderId: userId,
+              receiverId: userId,
+              amount: gross,
+              fee,
+              netAmount: net,
+              type: 'withdrawal',
+              status: 'pending',
+              reference: null,
+              paymentReference: idempotencyKey,
+              bankName: dto.bankName,
+              metadata: {
+                accountNumber: dto.accountNumber,
+                accountName: accountName,
+                recipientCode: recipientCode,
+              },
             },
           });
+        }, { timeout: 15000 });
+      } catch (error) {
+        // WR-05: two concurrent requests carrying the same idempotency key both
+        // pass the pre-check above; the unique index on `paymentReference` is the
+        // real serialization point. The loser resolves to the winner's row and
+        // returns it without ever calling the gateway.
+        if (dto.idempotencyKey && (error as { code?: string })?.code === 'P2002') {
+          const replay = await this.prisma.transaction.findUnique({
+            where: { paymentReference: idempotencyKey },
+            select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
+          });
+          if (replay) {
+            this.logger.log(`WR-05 concurrent replay for key ${idempotencyKey}: txn ${replay.id}`);
+            return this.withdrawalResponse(replay);
+          }
         }
-
-        // Deduct balance by the GROSS (D-17).
-        //
-        // CR-04: the conditional UPDATE is the authoritative balance guard. The
-        // pre-flight read above is a read outside the transaction, so two parallel
-        // withdrawals could both observe `balance >= gross` and both decrement,
-        // driving the balance negative while two live Paystack transfers went out.
-        // `updateMany` + `count === 1` makes the guard atomic and lets the loser
-        // fail the whole transaction instead of overspending.
-        const debited = await tx.user.updateMany({
-          where: { id: userId, balance: { gte: gross } },
-          data: { balance: { decrement: gross } },
-        });
-
-        if (debited.count !== 1) {
-          throw new BadRequestException('Insufficient balance');
-        }
-
-        // Record transaction. `reference` stays NULL until the gateway hands back
-        // a transfer_code; `paymentReference` is the durable key that survives a
-        // crash mid-call so the row is never an orphan.
-        return tx.transaction.create({
-          data: {
-            senderId: userId,
-            receiverId: userId,
-            amount: gross,
-            fee,
-            netAmount: net,
-            type: 'withdrawal',
-            status: 'pending',
-            reference: null,
-            paymentReference: idempotencyKey,
-            bankName: dto.bankName,
-            metadata: {
-              accountNumber: dto.accountNumber,
-              accountName: accountName,
-              recipientCode: recipientCode,
-            },
-          },
-        });
-      }, { timeout: 15000 });
+        throw error;
+      }
 
       // 3. Gateway call, OUTSIDE any transaction (invariant #4/#6). On failure the
       //    durable row above is compensated and the balance is credited back, so

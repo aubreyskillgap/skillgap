@@ -14,6 +14,8 @@ export const useInitiateWithdrawal = () => {
       saveAccount?: boolean;
       bankName?: string;
       reason?: string;
+      // WR-05: per-confirmation idempotency key (see services/transaction.ts).
+      idempotencyKey?: string;
     }) => Transaction.initiateWithdrawal(data),
     onSuccess: () => {
       // Invalidate user data to refresh balance

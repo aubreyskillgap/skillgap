@@ -223,6 +223,12 @@ const Withdraw = () => {
   const initiateWithdrawal = async () => {
     if (!resolve || !selectedBank) return;
 
+    // WR-05: one idempotency key per confirmation. A retried submit (network
+    // timeout, double tap, react-query mutation retry) replays the SAME key, so
+    // the server resolves it to the withdrawal that already exists instead of
+    // minting a second live Paystack transfer for the same money.
+    const idempotencyKey = `wd-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+
     withdrawalMutation.mutate(
       {
         amount: resolve.amount || 0,
@@ -231,6 +237,7 @@ const Withdraw = () => {
         accountName: resolve.account_name || resolve.accountName || "",
         saveAccount: saveAccount,
         bankName: selectedBank.name,
+        idempotencyKey,
       },
       {
         onSuccess: (result) => {

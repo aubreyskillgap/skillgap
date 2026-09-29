@@ -204,6 +204,12 @@ export class Transaction {
     saveAccount?: boolean;
     bankName?: string;
     reason?: string;
+    /**
+     * WR-05: one key per confirmation attempt. A retried POST carrying the same
+     * key resolves to the withdrawal that already exists instead of minting a
+     * second live Paystack transfer for the same money.
+     */
+    idempotencyKey?: string;
   }) => {
     return API.POST("/payments/withdraw", data).then((response) => {
       if (response.success && response.data) {

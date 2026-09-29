@@ -43,6 +43,7 @@ describe('PaymentsService withdrawal fee math', () => {
   let service: PaymentsService;
   let currentSettings: SettingsShape;
   let tx: any;
+  let prisma: any;
 
   const baseDto = { amount: 10000, bankCode: '058', accountNumber: '0123456789' };
 
@@ -62,7 +63,7 @@ describe('PaymentsService withdrawal fee math', () => {
       },
     };
 
-    const prisma = {
+    prisma = {
       user: {
         findUnique: jest.fn(async () => ({
           id: 'u1',
@@ -75,7 +76,7 @@ describe('PaymentsService withdrawal fee math', () => {
       },
       // CR-02: binding the durable row to the gateway transfer_code happens after
       // the transfer, outside any transaction.
-      transaction: { update: jest.fn(async () => ({ id: 'txn-1' })) },
+      transaction: { update: jest.fn(async () => ({ id: 'txn-1' })), findUnique: jest.fn(async () => null) },
       $transaction: jest.fn(async (cb: any) => cb(tx)),
     };
 
@@ -299,5 +300,83 @@ describe('PaymentsService withdrawal fee math', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(tx.transaction.create).not.toHaveBeenCalled();
+  });
+
+  it('WR-05: a replayed idempotency key returns the original withdrawal and never calls Paystack', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 2, withdrawCommissionType: 'percentage' });
+
+    prisma.transaction.findUnique = jest.fn(async () => ({
+      id: 'txn-existing',
+      reference: 'TRF_EXISTING_1',
+      amount: 10000,
+      fee: 200,
+      netAmount: 9800,
+    }));
+
+    const result = await service.initiateWithdrawal('u1', { ...baseDto, idempotencyKey: 'client-key-1' });
+
+    expect(result).toEqual({
+      status: 'success',
+      message: 'Withdrawal initiated',
+      transactionId: 'txn-existing',
+      transferCode: 'TRF_EXISTING_1',
+      amount: 10000,
+      fee: 200,
+      netAmount: 9800,
+    });
+    // No second debit, no second transfer.
+    expect(tx.transaction.create).not.toHaveBeenCalled();
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
+    expect((global as any).fetch).not.toHaveBeenCalled();
+  });
+
+  it('WR-05: the same client key maps to the same stored paymentReference across requests', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    await service.initiateWithdrawal('u1', { ...baseDto, amount: 1000, idempotencyKey: 'stable-key' });
+    const first = tx.transaction.create.mock.calls[0][0].data.paymentReference;
+
+    prisma.transaction.findUnique = jest.fn(async () => null);
+    tx.transaction.create = jest.fn(async ({ data }: any) => ({ id: 'txn-2', ...data }));
+    await service.initiateWithdrawal('u1', { ...baseDto, amount: 1000, idempotencyKey: 'stable-key' });
+    const second = tx.transaction.create.mock.calls[0][0].data.paymentReference;
+
+    expect(first).toBe(second);
+    expect(first).toMatch(/^WD_[0-9A-F]{32}$/);
+  });
+
+  it('WR-05: a P2002 race on the unique key resolves to the winning row instead of erroring', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    const p2002: any = new Error('Unique constraint failed');
+    p2002.code = 'P2002';
+    prisma.$transaction = jest.fn(async () => { throw p2002; });
+    prisma.transaction.findUnique = jest.fn(async () => ({
+      id: 'txn-winner',
+      reference: 'TRF_WINNER_1',
+      amount: 1000,
+      fee: 0,
+      netAmount: 1000,
+    }));
+
+    const result = await service.initiateWithdrawal('u1', { ...baseDto, amount: 1000, idempotencyKey: 'race-key' });
+
+    expect(result.transactionId).toBe('txn-winner');
+    expect(result.transferCode).toBe('TRF_WINNER_1');
+    expect((global as any).fetch).not.toHaveBeenCalled();
+  });
+
+  it('WR-05: omitting the key still works (older clients) and mints a unique key each time', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    await service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 });
+    const first = tx.transaction.create.mock.calls[0][0].data.paymentReference;
+
+    await service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 });
+    const second = tx.transaction.create.mock.calls[1][0].data.paymentReference;
+
+    expect(first).toMatch(/^WD_[0-9A-F]{24}$/);
+    expect(second).toMatch(/^WD_[0-9A-F]{24}$/);
+    expect(first).not.toBe(second);
   });
 });
