@@ -27,6 +27,13 @@ interface TransactionPreviewProps {
   type: "withdraw" | "transfer";
   amount: number;
   details: IPreviewDetail[];
+  /**
+   * WR-07: the authoritative figures from the server response, shown on the
+   * success sheet. The pre-confirmation `details` are a client-side estimate
+   * built from a possibly-stale settings cache, so the real transferred
+   * amounts have to be displayed from the response instead.
+   */
+  settlementDetails?: IPreviewDetail[];
   onConfirm: () => void;
   isLoading: boolean;
   transactionStatus: any; // Using any to match existing logic which might return result objects or string
@@ -38,6 +45,7 @@ const TransactionPreview = ({
   type,
   amount,
   details,
+  settlementDetails,
   onConfirm,
   isLoading,
   transactionStatus,
@@ -287,6 +295,55 @@ const TransactionPreview = ({
                       ? "Your transaction was not successful"
                       : `Your ${type.toLowerCase()} was successful`}
                   </Text>
+                  {/* WR-07: show the server's authoritative fee/net, not the
+                      client-side preview estimate. */}
+                  {transactionStatus !== "Failed" &&
+                    !!settlementDetails &&
+                    settlementDetails.length > 0 && (
+                      <View
+                        style={{
+                          width: "100%",
+                          backgroundColor: isDark ? "#1D1F20" : "#FFFFFF",
+                          borderRadius: 16,
+                          padding: 16,
+                          marginBottom: 32,
+                          borderColor: isDark ? "#27292B" : "#F5F5F7",
+                          borderWidth: isDark ? 0 : 1,
+                        }}
+                      >
+                        {settlementDetails.map((item, index) => (
+                          <View
+                            key={index}
+                            style={{
+                              flexDirection: "row",
+                              justifyContent: "space-between",
+                              marginBottom: index === settlementDetails.length - 1 ? 0 : 10,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                color: "#8F8F8F",
+                                fontSize: 13,
+                              }}
+                            >
+                              {item.label}
+                            </Text>
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                color: isDark ? "#FFFFFF" : "#020B12",
+                                fontSize: 13,
+                                fontWeight: "600",
+                                textAlign: "right",
+                                maxWidth: wp("55%"),
+                              }}
+                            >
+                              {item.value}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
                   <TouchableOpacity
                     onPress={onDone}
                     style={{

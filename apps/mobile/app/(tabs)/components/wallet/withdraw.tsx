@@ -117,6 +117,11 @@ const Withdraw = () => {
     withdrawFeeType
   );
 
+  // WR-07: mirror the server's D-03 guards so the confirmation sheet can never
+  // disclose a fee that swallows the gross or a net below the minimum (which
+  // the server would reject with a 400 anyway).
+  const previewInvalid = previewFee >= previewGross || previewNet < minLimit;
+
   useFocusEffect(
     useCallback(() => {
       reset({
@@ -218,12 +223,40 @@ const Withdraw = () => {
       resolveBank();
       return;
     }
+
+    // WR-07: apply the same D-03 guards the server does, BEFORE showing the
+    // confirmation sheet, so the user is never shown a negative "You receive"
+    // or a net below the minimum for a fee rate the server would reject.
+    const estimate = estimateWithdrawalFee(
+      data.amount,
+      transactionInfo?.withdrawFeePercentage ?? 0,
+      transactionInfo?.withdrawFeeType ?? "percentage"
+    );
+    if (estimate.fee >= data.amount) {
+      setError("amount", { message: "This amount is too small after fees" });
+      return;
+    }
+    if (estimate.net < (transactionInfo?.minWithdrawalAmount ?? minLimit)) {
+      setError("amount", {
+        message: `Net amount must be at least ${formatNaira(
+          transactionInfo?.minWithdrawalAmount ?? minLimit
+        )}`,
+      });
+      return;
+    }
+
     setResolve({ ...resolve, amount: data.amount });
     setShowPreview(true);
   };
 
   const initiateWithdrawal = async () => {
     if (!resolve || !selectedBank) return;
+    // Defensive: the fee settings can change between the preview and the
+    // confirm. Never fire a withdrawal the preview itself would reject.
+    if (previewInvalid) {
+      setError("amount", { message: "Fee settings changed. Please review the amount" });
+      return;
+    }
 
     // WR-05: one idempotency key per confirmation. A retried submit (network
     // timeout, double tap, react-query mutation retry) replays the SAME key, so
@@ -247,7 +280,14 @@ const Withdraw = () => {
             setTransaction("Failed");
             return;
           }
-          setTransaction(result);
+          // WR-07: the server recomputes fee/net authoritatively. Keep them on
+          // the response so the success sheet can show what was ACTUALLY
+          // charged and sent, rather than the client-side preview estimate.
+          setTransaction({
+            ...result,
+            fee: result.fee ?? 0,
+            netAmount: result.netAmount ?? 0,
+          });
           refetchSaved();
         },
         onError: (error: any) => {
@@ -289,6 +329,15 @@ const Withdraw = () => {
           onConfirm={initiateWithdrawal}
           onDone={handleTransactionDone}
           onBack={() => setShowPreview(false)}
+          settlementDetails={
+            transaction && transaction !== "Failed"
+              ? [
+                  { label: "Amount", value: formatNaira(transaction.amount || 0) },
+                  { label: "Fee", value: formatNaira(transaction.fee ?? 0) },
+                  { label: "You receive", value: formatNaira(transaction.netAmount ?? 0) },
+                ]
+              : undefined
+          }
           details={[
             {
               label: "Account Name",
@@ -303,8 +352,8 @@ const Withdraw = () => {
               label: "Amount",
               value: formatNaira(resolve.amount || 0),
             },
-            { label: "Fee", value: formatNaira(previewFee) },
-            { label: "You receive", value: formatNaira(previewNet) },
+            { label: "Fee (estimated)", value: formatNaira(previewFee) },
+            { label: "You receive (estimated)", value: formatNaira(previewNet) },
           ]}
         />
       ) : (
