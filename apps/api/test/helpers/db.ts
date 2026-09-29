@@ -41,6 +41,17 @@ export async function seedUser(prisma: PrismaService, options: SeedUserOptions =
 export function mintToken(
   payload: { sub: string; email: string } & Partial<{ sid: string; roles: string[]; permissions: string[] }>,
 ): string {
+  // WR-11: no fallback. test/setup-e2e.ts makes JWT_ACCESS_SECRET a hard
+  // precondition, so a missing secret is a loud failure rather than a token
+  // silently signed with a well-known value.
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (!secret) {
+    throw new Error(
+      'JWT_ACCESS_SECRET is not set, refusing to mint a token with a fallback secret. ' +
+        'test/setup-e2e.ts makes this a precondition.',
+    );
+  }
+
   const jwt = new JwtService({});
   return jwt.sign(
     {
@@ -51,7 +62,7 @@ export function mintToken(
       permissions: payload.permissions ?? [],
     },
     {
-      secret: process.env.JWT_ACCESS_SECRET || 'test-access-secret',
+      secret,
       expiresIn: '1d',
     },
   );

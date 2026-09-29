@@ -26,5 +26,16 @@ assertDisposableTestDatabase(process.env.DATABASE_URL_TEST, 'DATABASE_URL_TEST')
 // override an already-set process.env value, so this wins over .env.
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
 
-// Deterministic JWT secret shared by the harness token minter and JwtStrategy.
-process.env.JWT_ACCESS_SECRET = 'test-access-secret';
+// WR-11: the signing secret is an explicit precondition, never a fallback.
+// skillgap-auth-rbac is unambiguous: "never add a JWT fallback secret". An
+// unconditional override here meant a silently-unset secret produced tokens
+// signed with a well-known value -- which, in the shared-environment scenario
+// WR-09 guards against, is exactly what authenticates -- and the harness
+// could not detect a misconfigured JwtStrategy secret, because every minted
+// token would still verify against the fallback.
+if (!process.env.JWT_ACCESS_SECRET) {
+  throw new Error(
+    'JWT_ACCESS_SECRET must be set to run e2e specs. Any test-only value is fine ' +
+      '(e.g. JWT_ACCESS_SECRET=e2e-only-secret), but it must be set deliberately.',
+  );
+}
