@@ -277,13 +277,29 @@ export class PaymentsService {
 
   async initiateWithdrawal(userId: string, dto: any) {
     const settings = await this.systemSettings.getSettings();
-    if (dto.amount < settings.minWithdrawal) throw new BadRequestException(`Minimum withdrawal amount is ${formatCurrency(settings.minWithdrawal)}`);
-    if (dto.amount > settings.maxWithdrawal) throw new BadRequestException(`Maximum withdrawal amount is ${formatCurrency(settings.maxWithdrawal)}`);
+
+    // Min/max limits are enforced on the GROSS requested amount (D-17/D-18).
+    const gross = dto.amount;
+    if (gross < settings.minWithdrawal) throw new BadRequestException(`Minimum withdrawal amount is ${formatCurrency(settings.minWithdrawal)}`);
+    if (gross > settings.maxWithdrawal) throw new BadRequestException(`Maximum withdrawal amount is ${formatCurrency(settings.maxWithdrawal)}`);
+
+    // Deduct-from-amount fee (D-01/D-02/D-03): the server debits the gross and
+    // transfers net = gross - fee. Round to 2dp and reject a zero/negative
+    // transfer BEFORE any Paystack call.
+    const rawFee = this.systemSettings.calculateCommission(
+      gross,
+      settings.withdrawCommission,
+      settings.withdrawCommissionType,
+    );
+    const fee = Math.round(rawFee * 100) / 100;
+    const net = Math.round((gross - fee) * 100) / 100;
+    if (fee >= gross) throw new BadRequestException('Withdrawal amount is too small after fees');
+    if (net < settings.minWithdrawal) throw new BadRequestException(`Net amount must be at least ${formatCurrency(settings.minWithdrawal)}`);
 
     // Check user balance
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new BadRequestException('User not found');
-    if (user.balance < dto.amount) throw new BadRequestException('Insufficient balance');
+    if (user.balance < gross) throw new BadRequestException('Insufficient balance');
 
     try {
       // 1. Resolve or find recipient
@@ -335,7 +351,7 @@ export class PaymentsService {
         body: JSON.stringify({
           source: 'balance',
           reason: dto.reason || 'Withdrawal from SkillGap',
-          amount: dto.amount * 100, // Paystack expects kobo
+          amount: Math.round(net * 100), // Paystack expects integer kobo (the NET, D-01/D-03)
           recipient: recipientCode,
         }),
       });
@@ -362,10 +378,10 @@ export class PaymentsService {
           });
         }
 
-        // Deduct balance
+        // Deduct balance by the GROSS (D-17)
         await tx.user.update({
           where: { id: userId },
-          data: { balance: { decrement: dto.amount } },
+          data: { balance: { decrement: gross } },
         });
 
         // Record transaction
@@ -373,10 +389,13 @@ export class PaymentsService {
           data: {
             senderId: userId,
             receiverId: userId,
-            amount: dto.amount,
+            amount: gross,
+            fee,
+            netAmount: net,
             type: 'withdrawal',
             status: 'pending',
             reference: transferData.transfer_code,
+            paymentReference: transferData.transfer_code, // idempotency key (D-07)
             bankName: dto.bankName,
             metadata: {
               accountNumber: dto.accountNumber,
@@ -392,6 +411,9 @@ export class PaymentsService {
           message: 'Withdrawal initiated',
           transactionId: transaction.id,
           transferCode: transferData.transfer_code,
+          amount: gross, // NEW: gross (number) — additive (D-04/D-17/D-20)
+          fee, // NEW: 2dp number
+          netAmount: net, // NEW: 2dp number
         };
       }, { timeout: 15000 });
 
