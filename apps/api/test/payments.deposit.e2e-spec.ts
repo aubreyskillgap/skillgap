@@ -161,4 +161,59 @@ describe('Payments deposit verification (e2e)', () => {
     });
     expect(pendingCount).toBe(1);
   });
+
+  it('deposit owner: foreign and unknown references 404 while the owner is credited once', async () => {
+    const ownerA = await seedUser(prisma, { balance: 0 });
+    const ownerB = await seedUser(prisma, { balance: 0 });
+    const tokenA = mintToken({ sub: ownerA.id, email: ownerA.email });
+    const tokenB = mintToken({ sub: ownerB.id, email: ownerB.email });
+    const reference = 'DEP-OWNER-1';
+
+    await prisma.transaction.create({
+      data: {
+        senderId: ownerA.id,
+        receiverId: ownerA.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: reference,
+      },
+    });
+
+    mockVerifySuccess(reference, 500000);
+
+    // Foreign caller sees 404, indistinguishable from unknown (no enumeration, D-11).
+    const foreign = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${tokenB}`);
+    expect(foreign.status).toBe(404);
+
+    const unknown = await request(app.getHttpServer())
+      .get(VERIFY('DEP-DOES-NOT-EXIST'))
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(unknown.status).toBe(404);
+    expect(foreign.body.message).toBe(unknown.body.message);
+
+    const aAfterForeign = await prisma.user.findUnique({ where: { id: ownerA.id } });
+    const bAfterForeign = await prisma.user.findUnique({ where: { id: ownerB.id } });
+    expect(aAfterForeign!.balance).toBeCloseTo(0, 5);
+    expect(bAfterForeign!.balance).toBeCloseTo(0, 5);
+
+    // The owner credits exactly once (never the caller).
+    const ownerRes = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(ownerRes.status).toBe(200);
+
+    const aAfterOwner = await prisma.user.findUnique({ where: { id: ownerA.id } });
+    const bAfterOwner = await prisma.user.findUnique({ where: { id: ownerB.id } });
+    expect(aAfterOwner!.balance).toBeCloseTo(5000, 5);
+    expect(bAfterOwner!.balance).toBeCloseTo(0, 5);
+
+    const successCount = await prisma.transaction.count({
+      where: { paymentReference: reference, status: 'success' },
+    });
+    expect(successCount).toBe(1);
+  });
 });
