@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import * as crypto from 'crypto';
 import { CommissionType } from '@skillgap/prisma';
 import { createTestApp } from './helpers/test-app';
 import { cleanDatabase, mintToken, mockPaystackFetch, seedUser } from './helpers/db';
@@ -176,3 +177,124 @@ describe('withdrawal limits', () => {
     expect(transferBody.amount).toBe(980000);
   });
 });
+
+/**
+ * FIX-01 / D-05 refund on transfer.failed / transfer.reversed (OQ-3).
+ * A replayed webhook (Paystack retries up to 72h) must refund the full gross
+ * exactly once. The route is @Public() but signature-checked, so the test signs
+ * the raw body with the same secret the app reads from settings.
+ */
+describe('withdrawal refund', () => {
+  const PAYSTACK_SECRET = 'test-paystack-secret';
+  const WEBHOOK = '/api/v1/payments/webhook';
+
+  let app: INestApplication;
+  let prisma: PrismaService;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+    // Deterministic (unencrypted, colon-free) secret for signing the webhook.
+    await prisma.systemSettings.upsert({
+      where: { id: 'default' },
+      update: { paystackSecretKey: PAYSTACK_SECRET },
+      create: { id: 'default', paystackSecretKey: PAYSTACK_SECRET },
+    });
+    await app.get(SystemSettingsService).getSettings();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanDatabase(prisma);
+  });
+
+  function signedRequest(event: string, transferCode: string) {
+    const payload = { event, data: { transfer_code: transferCode, status: 'failed' } };
+    const rawBody = JSON.stringify(payload);
+    const signature = crypto.createHmac('sha512', PAYSTACK_SECRET).update(rawBody).digest('hex');
+    return { rawBody, signature };
+  }
+
+  it('withdrawal refund: a replayed transfer.failed refunds the full gross exactly once', async () => {
+    const owner = await seedUser(prisma, { balance: 0 }); // balance already debited at initiate
+    const reference = 'TRF-REFUND-1';
+    const gross = 1000;
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: gross,
+        fee: 20,
+        netAmount: 980,
+        type: 'withdrawal',
+        status: 'pending',
+        reference,
+      },
+    });
+
+    const { rawBody, signature } = signedRequest('transfer.failed', reference);
+
+    const post = () =>
+      request(app.getHttpServer())
+        .post(WEBHOOK)
+        .set('x-paystack-signature', signature)
+        .set('Content-Type', 'application/json')
+        .send(rawBody);
+
+    const first = await post();
+    expect(first.status).toBe(201);
+    expect(first.body.data.received).toBe(true);
+
+    const afterFirst = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterFirst!.balance).toBeCloseTo(gross, 5);
+
+    // Replay the identical webhook — the guarded transition must not refund again.
+    const second = await post();
+    expect(second.status).toBe(201);
+
+    const afterSecond = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterSecond!.balance).toBeCloseTo(gross, 5); // refunded exactly once
+
+    const txn = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(txn!.status).toBe('failed');
+  });
+
+  it('withdrawal refund: type-scoped lookup ignores a deposit reference (C2-02)', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const reference = 'DEP-NOT-A-WITHDRAWAL';
+
+    // A deposit row sharing the reference must never be refunded as a withdrawal.
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: reference,
+      },
+    });
+
+    const { rawBody, signature } = signedRequest('transfer.failed', reference);
+
+    const res = await request(app.getHttpServer())
+      .post(WEBHOOK)
+      .set('x-paystack-signature', signature)
+      .set('Content-Type', 'application/json')
+      .send(rawBody);
+
+    expect(res.status).toBe(201);
+
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(0, 5);
+
+    const txn = await prisma.transaction.findFirst({ where: { reference } });
+    expect(txn!.status).toBe('pending'); // untouched
+  });
+});
+

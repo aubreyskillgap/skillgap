@@ -602,7 +602,7 @@ export class PaymentsService {
     if (event === 'transfer.success') {
       const transferCode = data.transfer_code;
       const transaction = await this.prisma.transaction.findFirst({
-        where: { reference: transferCode },
+        where: { reference: transferCode, type: 'withdrawal' }, // C2-02: never resolve a deposit as a withdrawal
       });
 
       if (transaction && transaction.status === 'pending') {
@@ -639,24 +639,31 @@ export class PaymentsService {
     } else if (event === 'transfer.failed' || event === 'transfer.reversed') {
       const transferCode = data.transfer_code;
       const transaction = await this.prisma.transaction.findFirst({
-        where: { reference: transferCode },
+        where: { reference: transferCode, type: 'withdrawal' }, // C2-02: type-scope every reference resolution
       });
 
-      if (transaction && transaction.status === 'pending') {
+      if (transaction) {
         const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
 
-        // Refund balance
-        await this.prisma.$transaction(async (tx) => {
-          await tx.transaction.update({
-            where: { id: transaction.id },
+        // Guarded full-gross refund (D-05, OQ-3): the single conditional UPDATE is the
+        // serialization point, so a replayed webhook (Paystack retries up to 72h)
+        // cannot refund the same withdrawal twice.
+        const refunded = await this.prisma.$transaction(async (tx) => {
+          const { count } = await tx.transaction.updateMany({
+            where: { id: transaction.id, status: 'pending' },
             data: { status: 'failed' },
           });
+          if (count !== 1) return false; // already refunded (or the row is not pending)
           await tx.user.update({
             where: { id: transaction.senderId },
-            data: { balance: { increment: transaction.amount } },
+            data: { balance: { increment: transaction.amount } }, // full gross (D-05/D-17)
           });
+          return true;
         }, { timeout: 15000 });
 
+        if (!refunded) return { received: true }; // replay: the refund already happened
+
+        // Side effects strictly AFTER the commit.
         await this.notificationsService.create(transaction.senderId, {
           header: 'Withdrawal failed',
           info: `Your withdrawal of ${formatCurrency(transaction.amount)} failed and has been refunded to your balance.`,
