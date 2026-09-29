@@ -15,6 +15,8 @@ export interface ITransaction {
   status?: string;
   type: string;
   paymentReference?: string | null;
+  fee?: number | null;
+  netAmount?: number | null;
   bankName?: string;
   accountName?: string;
   accountNumber?: string;
@@ -39,6 +41,8 @@ export interface ITransactionInfo {
   maxWithdrawalAmount: number;
   minTransfer: number;
   maxTransfer: number;
+  withdrawFeePercentage: number;
+  withdrawFeeType: "percentage" | "fixed";
   maintenanceMessage?: string;
 }
 
@@ -245,7 +249,7 @@ export class Transaction {
           minAmount: 1000,
           minStake: 1000,
           minDepositAmount: 100,
-          maxDepositAmount: 1000000,
+          maxDepositAmount: 10000000,
           minTransfer: 100,
           maxTransfer: 500000,
           currency: "₦",
@@ -255,6 +259,8 @@ export class Transaction {
           refereePercentage: 2.0,
           minWithdrawalAmount: 1000,
           maxWithdrawalAmount: 500000,
+          withdrawFeePercentage: 0,
+          withdrawFeeType: "percentage",
         } as ITransactionInfo;
       })
       .catch((err) => {
@@ -263,7 +269,7 @@ export class Transaction {
           minAmount: 1000,
           minStake: 1000,
           minDepositAmount: 100,
-          maxDepositAmount: 1000000,
+          maxDepositAmount: 10000000,
           minTransfer: 100,
           maxTransfer: 500000,
           currency: "₦",
@@ -273,6 +279,8 @@ export class Transaction {
           refereePercentage: 2.0,
           minWithdrawalAmount: 1000,
           maxWithdrawalAmount: 500000,
+          withdrawFeePercentage: 0,
+          withdrawFeeType: "percentage",
         } as ITransactionInfo;
       });
   };
