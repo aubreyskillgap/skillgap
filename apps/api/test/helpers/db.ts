@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { assertDisposableTestDatabase } from './assert-test-database';
 
 export interface SeedUserOptions {
   id?: string;
@@ -58,8 +59,14 @@ export function mintToken(
 
 /**
  * FK-safe cleanup: children before parents.
+ *
+ * WR-09: this is the destructive operation, so the disposable-database guard
+ * lives HERE as well as in setup-e2e.ts. If a spec ever calls cleanDatabase
+ * through a path that bypasses the setup file, it still cannot truncate
+ * production tables.
  */
 export async function cleanDatabase(prisma: PrismaService) {
+  assertDisposableTestDatabase();
   await prisma.notification.deleteMany();
   await prisma.transaction.deleteMany();
   await prisma.bankAccount.deleteMany();
