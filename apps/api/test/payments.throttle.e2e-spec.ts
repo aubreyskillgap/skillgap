@@ -1,4 +1,4 @@
-﻿import { INestApplication } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import * as crypto from 'crypto';
 import { createTestApp } from './helpers/test-app';
@@ -100,5 +100,20 @@ describeDb('Payments route hardening (WR-12, WR-13)', () => {
     // well-formed acknowledgement of an unknown transfer.
     expect(statuses).not.toContain(429);
     expect(statuses.every((s) => s === 201)).toBe(true);
+  });
+
+  it('WR-13: GET /payments/success no longer serves a canned success claim', async () => {
+    // It used to render "Deposit Successful" plus an attacker-supplied amount
+    // with no gateway call and no auth check -- a ready-made phishing page on
+    // the platform's own domain, and a canned success claim a user would
+    // believe over an actually failed deposit. Nothing referenced it: the
+    // Paystack callbackUrl resolves to settings.paystackCallbackUrl,
+    // PAYSTACK_CALLBACK_URL, or https://skillgap.co/payment-callback.
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/payments/success')
+      .query({ amount: '5000000' });
+
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain('Deposit Successful');
   });
 });

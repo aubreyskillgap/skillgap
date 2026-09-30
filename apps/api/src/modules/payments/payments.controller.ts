@@ -165,20 +165,4 @@ export class PaymentsController {
     // 2. Process payload
     return this.paymentsService.handleWebhook(payload);
   }
-
-  @Get('success')
-  @Public()
-  @MaintenanceExempt()
-  paymentSuccess(@Query('amount') amount: string) {
-    const formattedAmount = (parseFloat(amount) / 100).toFixed(2);
-    return `
-      <html>
-        <body>
-          <h1>Deposit Successful</h1>
-          <p>Amount: ${formattedAmount}</p>
-          <button onclick="window.location.href='myapp://redirect'">Done</button>
-        </body>
-      </html>
-    `;
-  }
 }
