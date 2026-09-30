@@ -387,6 +387,47 @@ export class PaymentsService {
   }
 
   /**
+   * WR-04: resolve an idempotency key to a replayable withdrawal.
+   *
+   * Only a `pending` or `success` row is a genuine "already initiated" replay
+   * that may be returned as success. A compensated `failed` (or `reversed`) row
+   * must NEVER be reported as success, or a refunded withdrawal reads as a
+   * completed one. When the key owns a terminal row — this caller's or another
+   * account's — surface a conflict instead of fabricating success or minting a
+   * second transfer under the same key.
+   */
+  private async resolveIdempotentWithdrawalReplay(idempotencyKey: string, userId: string) {
+    const replay = await this.prisma.transaction.findFirst({
+      where: {
+        paymentReference: idempotencyKey,
+        senderId: userId,
+        status: { in: ['pending', 'success'] },
+      },
+      select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
+    });
+    if (replay) {
+      this.logger.log(`WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`);
+      return this.withdrawalResponse(replay);
+    }
+
+    // The scoped lookup above cannot see a terminal row (failed/reversed) or
+    // another account's row. Probe the global namespace explicitly so neither is
+    // silently re-created under the same key.
+    const existing = await this.prisma.transaction.findUnique({
+      where: { paymentReference: idempotencyKey },
+      select: { id: true, senderId: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        existing.senderId === userId
+          ? 'This withdrawal attempt was already finalised and did not succeed. Please start a new withdrawal.'
+          : 'Idempotency key is already in use',
+      );
+    }
+    return null;
+  }
+
+  /**
    * CR-02: the single Paystack transfer call for a withdrawal. Extracted so the
    * gateway is called exactly once, always outside a DB transaction, and never
    * with its response logged (CR-06).
@@ -532,25 +573,11 @@ export class PaymentsService {
       // success for a withdrawal that did not happen).
       const idempotencyKey = this.resolveWithdrawalIdempotencyKey(dto.idempotencyKey);
       if (dto.idempotencyKey) {
-        const replay = await this.prisma.transaction.findFirst({
-          where: { paymentReference: idempotencyKey, senderId: userId },
-          select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
-        });
-        if (replay) {
-          this.logger.log(`WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`);
-          return this.withdrawalResponse(replay);
-        }
-
-        // A key owned by another account must not silently succeed. The scoped
-        // lookup above cannot see it, and returning it would leak another
-        // account's withdrawal, so probe the global namespace explicitly.
-        const foreign = await this.prisma.transaction.findUnique({
-          where: { paymentReference: idempotencyKey },
-          select: { id: true },
-        });
-        if (foreign) {
-          throw new ConflictException('Idempotency key is already in use');
-        }
+        // WR-04: only a pending/success row is a genuine in-flight replay; a
+        // terminal row (or a foreign key) is surfaced as a conflict rather than
+        // returned as success.
+        const replay = await this.resolveIdempotentWithdrawalReplay(idempotencyKey, userId);
+        if (replay) return replay;
       }
 
       // 1. Resolve or find recipient
@@ -652,23 +679,10 @@ export class PaymentsService {
         // real serialization point. The loser resolves to the winner's row and
         // returns it without ever calling the gateway.
         if (dto.idempotencyKey && (error as { code?: string })?.code === 'P2002') {
-          // WR-03: scope the winner lookup to the caller for the same reason as
-          // the pre-check -- the key is globally unique, so an unscoped lookup
-          // would return another account's withdrawal.
-          const replay = await this.prisma.transaction.findFirst({
-            where: { paymentReference: idempotencyKey, senderId: userId },
-            select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
-          });
-          if (replay) {
-            this.logger.log(`WR-05 concurrent replay for key ${idempotencyKey}: txn ${replay.id}`);
-            return this.withdrawalResponse(replay);
-          }
-          // Owned by another account: never surface as a 500, and never return it.
-          const foreign = await this.prisma.transaction.findUnique({
-            where: { paymentReference: idempotencyKey },
-            select: { id: true },
-          });
-          if (foreign) throw new ConflictException('Idempotency key is already in use');
+          // WR-03/WR-04: resolve the winner through the same status-aware helper
+          // -- a terminal row is a conflict, never a fabricated success.
+          const replay = await this.resolveIdempotentWithdrawalReplay(idempotencyKey, userId);
+          if (replay) return replay;
         }
         throw error;
       }

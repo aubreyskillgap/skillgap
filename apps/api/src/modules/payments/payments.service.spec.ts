@@ -472,6 +472,48 @@ describe('PaymentsService withdrawal fee math', () => {
     expect((global as any).fetch).not.toHaveBeenCalled();
   });
 
+  it('WR-04: a terminal (failed) row is surfaced as a conflict, never a fabricated success', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    // The status-filtered replay lookup misses (the row is `failed`), but the
+    // global probe sees this caller's terminal row.
+    prisma.transaction.findFirst = jest.fn(async () => null);
+    prisma.transaction.findUnique = jest.fn(async () => ({ id: 'txn-failed', senderId: 'u1' }));
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000, idempotencyKey: 'failed-key' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    // No success response, no second debit, no second transfer.
+    expect(tx.transaction.create).not.toHaveBeenCalled();
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
+    expect((global as any).fetch).not.toHaveBeenCalled();
+  });
+
+  it('WR-04: a pending row still replays as an in-flight success', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    prisma.transaction.findFirst = jest.fn(async () => ({
+      id: 'txn-pending',
+      reference: null,
+      amount: 1000,
+      fee: 0,
+      netAmount: 1000,
+      status: 'pending',
+    }));
+
+    const result = await service.initiateWithdrawal('u1', {
+      ...baseDto,
+      amount: 1000,
+      idempotencyKey: 'pending-key',
+    });
+
+    expect(result.transactionId).toBe('txn-pending');
+    expect(result.status).toBe('success');
+    expect(tx.transaction.create).not.toHaveBeenCalled();
+    expect((global as any).fetch).not.toHaveBeenCalled();
+  });
+
   it('WR-03: a client key already owned by another account is rejected with 409', async () => {
     currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
 
