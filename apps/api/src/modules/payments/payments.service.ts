@@ -788,11 +788,21 @@ export class PaymentsService {
   }
 
   async initiateInternalTransfer(senderId: string, dto: InternalTransferDto) {
-    const settings = await this.systemSettings.getSettings();
-    if (dto.amount < settings.minTransfer) throw new BadRequestException(`Minimum transfer amount is ${formatCurrency(settings.minTransfer)}`);
-    if (dto.amount > settings.maxTransfer) throw new BadRequestException(`Maximum transfer amount is ${formatCurrency(settings.maxTransfer)}`);
+    // WR-05: money is never Float. The DTO enforces 2dp for HTTP callers; this
+    // service-level guard (exact, via Decimal) also stops a direct caller from
+    // writing a fractional-kobo ledger row. The normalized number is what the
+    // balance updates and the ledger row use.
+    const amountDecimal = new Prisma.Decimal(dto.amount);
+    if (!amountDecimal.mul(100).isInteger()) {
+      throw new BadRequestException('Transfer amount must be at most 2 decimal places');
+    }
+    const amount = amountDecimal.toNumber();
 
-    const { recipientId, amount, note } = dto;
+    const settings = await this.systemSettings.getSettings();
+    if (amount < settings.minTransfer) throw new BadRequestException(`Minimum transfer amount is ${formatCurrency(settings.minTransfer)}`);
+    if (amount > settings.maxTransfer) throw new BadRequestException(`Maximum transfer amount is ${formatCurrency(settings.maxTransfer)}`);
+
+    const { recipientId, note } = dto;
 
     if (senderId === recipientId) {
       throw new BadRequestException('You cannot transfer money to yourself');

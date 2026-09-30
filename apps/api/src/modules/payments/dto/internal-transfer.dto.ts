@@ -5,8 +5,11 @@ export class InternalTransferDto {
   @IsNotEmpty()
   recipientId: string;
 
-  @IsNumber()
-  @Min(1, { message: 'Inavlid amount' })
+  // WR-05: money is 2dp everywhere. `initialize-payment` and
+  // `initiate-withdrawal` already enforce this; the internal transfer must too,
+  // or a fractional-kobo ledger row can be written.
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1, { message: 'Invalid amount' })
   amount: number;
 
   @IsString()
