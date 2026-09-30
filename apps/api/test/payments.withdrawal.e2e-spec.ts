@@ -401,6 +401,55 @@ describeDb('withdrawal refund', () => {
     const txn = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
     expect(txn!.status).toBe('failed'); // terminal status preserved
   });
+
+  /**
+   * WR-01: a transfer that reached `success` cannot subsequently *fail* -- it
+   * can only be reversed. The shared `['pending', 'success']` guard let a
+   * duplicated/out-of-order `transfer.failed` (Paystack retries for 72h) credit
+   * the full gross back and rewrite a settled payout as `failed`.
+   */
+  it('WR-01: transfer.failed AFTER transfer.success does not refund or regress the payout', async () => {
+    const owner = await seedUser(prisma, { balance: 0 }); // debited at initiate
+    const reference = 'TRF-FAILED-AFTER-SUCCESS';
+    const gross = 1000;
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: gross,
+        fee: 20,
+        netAmount: 980,
+        type: 'withdrawal',
+        status: 'pending',
+        reference,
+      },
+    });
+
+    const post = (event: string) => {
+      const { rawBody, signature } = signedRequest(event, reference);
+      return request(app.getHttpServer())
+        .post(WEBHOOK)
+        .set('x-paystack-signature', signature)
+        .set('Content-Type', 'application/json')
+        .send(rawBody);
+    };
+
+    // Paystack reports the transfer delivered...
+    expect((await post('transfer.success')).status).toBe(201);
+    const settled = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(settled!.status).toBe('success');
+
+    // ...then a duplicate/out-of-order `transfer.failed` arrives. It must NOT
+    // credit an unbacked balance or regress the settled row.
+    expect((await post('transfer.failed')).status).toBe(201);
+
+    const afterFailed = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterFailed!.balance).toBeCloseTo(0, 5); // no refund
+
+    const still = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(still!.status).toBe('success'); // not rewritten as failed
+  });
 });
 
 /**

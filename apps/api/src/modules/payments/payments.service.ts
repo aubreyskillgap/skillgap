@@ -951,9 +951,19 @@ export class PaymentsService {
         // forever. Widen the guard to cover the success -> reversed edge and
         // refund the full gross, keeping this single conditional UPDATE as the
         // serialization point so a replay still cannot refund twice.
+        //
+        // WR-01: only a REVERSAL may refund a `success` row. A transfer that
+        // reached `success` cannot subsequently *fail* -- it can only be
+        // reversed. Widening both events to `['pending', 'success']` meant a
+        // `transfer.failed` delivered after `transfer.success` (duplicate or
+        // out-of-order delivery, which this function's own comment says is real
+        // because Paystack retries for 72h) matched the guard, credited the full
+        // gross back, and rewrote a settled payout as `failed` -- an unbacked
+        // balance. Keep `failed` claimable only from `pending`.
+        const refundableStatuses = isReversal ? ['pending', 'success'] : ['pending'];
         const refunded = await this.prisma.$transaction(async (tx) => {
           const { count } = await tx.transaction.updateMany({
-            where: { id: transaction.id, status: { in: ['pending', 'success'] } },
+            where: { id: transaction.id, status: { in: refundableStatuses } },
             data: { status: terminalStatus },
           });
           if (count !== 1) return false; // already refunded / already terminal
