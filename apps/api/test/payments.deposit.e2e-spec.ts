@@ -284,4 +284,50 @@ describeDb('Payments deposit verification (e2e)', () => {
     expect(rows[0]).toEqual({ senderId: foreignOwner.id, status: 'pending' });
     expect(rows[1]).toEqual({ senderId: caller.id, status: 'success' });
   });
+
+  it('deposit amount: a gateway figure that disagrees with the ledger credits nothing (WR-02)', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+    const reference = 'DEP-MISMATCH-1';
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 5000, // the ledger gross: ₦5,000
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: reference,
+      },
+    });
+
+    // Paystack reports ₦50,000 for a reference the ledger recorded as ₦5,000.
+    mockVerifySuccess(reference, 5000000);
+
+    const res = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toContain('Amount mismatch');
+
+    // Nothing moved: the balance is untouched and the row is still claimable, so
+    // the operator can reconcile and the user can retry once the ledger agrees.
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(0, 5);
+
+    const txn = await prisma.transaction.findFirst({ where: { reference } });
+    expect(txn!.status).toBe('pending');
+
+    // A repeat after reconciliation settles normally — the mismatch is not sticky.
+    mockVerifySuccess(reference, 500000);
+    const retry = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${token}`);
+    expect(retry.status).toBe(200);
+
+    const afterRetry = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(afterRetry!.balance).toBeCloseTo(5000, 5);
+  });
 });

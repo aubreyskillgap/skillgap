@@ -1,4 +1,11 @@
-import { Injectable, InternalServerErrorException, BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  BadRequestException,
+  ConflictException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@skillgap/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -86,7 +93,16 @@ export class PaymentsService {
     try {
       return await this.settleDeposit(userId, reference);
     } catch (error) {
-      if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
+      // WR-02: an amount mismatch is a deliberate, informative 409 -- it must
+      // reach the caller rather than be flattened into a generic 500, or the
+      // ledger/gateway desync becomes invisible and unreportable.
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException ||
+        error instanceof ConflictException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('An error occurred during payment verification');
     }
   }
@@ -161,7 +177,28 @@ export class PaymentsService {
       return data;
     }
 
-    const creditedAmount = data.data.amount / 100;
+    // WR-02: the gateway figure and the recorded figure must agree before any
+    // balance moves. `txn.amount` is what the ledger records, what history
+    // displays, and what a later refund would reverse; crediting Paystack's
+    // number instead left User.balance permanently desynchronised from the
+    // transaction ledger with no reconciliation job to repair it (D-15's audit
+    // is one-time and manual). Any divergence — partial capture, a manually
+    // adjusted row, a stale duplicate reference pairing a ₦50,000 reference with
+    // a ₦5,000 row — now stops the credit instead of silently banking the
+    // difference.
+    //
+    // The comparison runs in integer kobo, so no float rounding can turn a real
+    // divergence into a match. `creditedAmount` is the ledger gross converted
+    // through Decimal rather than the binary float `data.data.amount / 100`
+    // produced, which is what was written into the balance column.
+    const ledgerKobo = Math.round(new Prisma.Decimal(txn.amount).mul(100).toNumber());
+    if (data.data.amount !== ledgerKobo) {
+      throw new ConflictException(
+        `Amount mismatch for ${reference}: ledger ${txn.amount}, gateway ${data.data.amount / 100}`,
+      );
+    }
+
+    const creditedAmount = new Prisma.Decimal(txn.amount).toNumber();
 
     // 4. Atomic guarded transition + owner credit in ONE transaction (D-06).
     const credited = await this.prisma.$transaction(async (tx) => {
