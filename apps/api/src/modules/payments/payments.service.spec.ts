@@ -311,6 +311,24 @@ describe('PaymentsService withdrawal fee math', () => {
     });
   });
 
+  it('WR-02: an indeterminate transport failure does NOT refund the debit', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    // fetch rejects before any response -- the request may already be queued at
+    // Paystack, so the outcome is unknown and the debit must stay put.
+    (global as any).fetch = jest.fn(async () => {
+      throw new TypeError('fetch failed');
+    });
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 }),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
+
+    // No refund and no balance credit: the row stays pending for reconciliation.
+    expect(tx.transaction.updateMany).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
   it('CR-01: a failed transfer_code bind does NOT refund the live transfer', async () => {
     currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
 

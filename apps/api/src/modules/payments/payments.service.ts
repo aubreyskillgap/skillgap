@@ -408,6 +408,10 @@ export class PaymentsService {
         amount: netKobo, // Paystack expects integer kobo (the NET, D-01/D-03)
         recipient: recipientCode,
       }),
+      // WR-02: bound the call. Without a timeout a hung socket holds the request
+      // -- and the already-debited funds -- for as long as the OS keeps the
+      // connection open.
+      signal: AbortSignal.timeout(15_000),
     });
 
     const data = await response.json();
@@ -642,7 +646,20 @@ export class PaymentsService {
           secretKey: (await this.getPaystack()).secretKey,
         });
       } catch (error) {
-        await this.compensateWithdrawal(pending.id, userId, gross, 'gateway_call_failed');
+        // WR-02: only a CONFIRMED rejection (Paystack answered `!response.ok`)
+        // proves the transfer did not happen, and only then is refunding safe.
+        // A transport error (DNS failure, TLS reset, socket hangup) or a
+        // non-JSON 502/504 body from an intermediary is INDETERMINATE: the
+        // request may already have reached Paystack and been queued. Refunding
+        // there creates money, so leave the durable row pending and let
+        // reconciliation (paymentReference lookup / amount window) decide.
+        if (error instanceof BadRequestException) {
+          await this.compensateWithdrawal(pending.id, userId, gross, 'gateway_rejected');
+        } else {
+          this.logger.error(
+            `WR-02 indeterminate transfer outcome for txn ${pending.id}: ${error.message}`,
+          );
+        }
         throw error;
       }
 
