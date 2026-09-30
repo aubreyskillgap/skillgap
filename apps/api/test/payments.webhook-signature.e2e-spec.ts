@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
 import * as crypto from 'crypto';
 import { createTestApp } from './helpers/test-app';
@@ -117,27 +118,47 @@ describeDb('Paystack webhook signature verification (WR-08)', () => {
     // WR-08: the old `|| ''` fallback meant createHmac('sha512', '') was a
     // perfectly valid key, so anyone guessing the deployment was unconfigured
     // could forge the signature. With no secret the route must refuse outright.
-    await setSecret(null);
-    const owner = await seedUser(prisma, { balance: 0 });
-    const reference = 'TRF-WR08-NOSECRET';
-    await prisma.transaction.create({
-      data: {
-        senderId: owner.id,
-        receiverId: owner.id,
-        amount: 1000,
-        fee: 20,
-        netAmount: 980,
-        type: 'withdrawal',
-        status: 'pending',
-        reference,
-      },
-    });
+    //
+    // CR-02: `setSecret(null)` only empties the DB setting -- the controller
+    // then falls back to `PAYSTACK_SECRET_KEY` from the environment, which
+    // setup-e2e.ts loads from apps/api/.env. The old test therefore reached the
+    // signature-mismatch branch (401) on any machine with a Paystack key
+    // configured -- i.e. it passed only where the unconfigured case cannot
+    // happen. Isolate the env var for this case so the "no secret" branch is
+    // genuinely exercised.
+    const config = app.get(ConfigService);
+    const realGet = config.get.bind(config);
+    const spy = jest
+      .spyOn(config, 'get')
+      .mockImplementation((key: string) =>
+        key === 'PAYSTACK_SECRET_KEY' ? undefined : (realGet(key) as never),
+      );
 
-    const res = await post(payload(reference), sign('', JSON.stringify(payload(reference))));
-    expect(res.status).toBe(500); // misconfiguration, not a signature verdict
+    try {
+      await setSecret(null);
+      const owner = await seedUser(prisma, { balance: 0 });
+      const reference = 'TRF-WR08-NOSECRET';
+      await prisma.transaction.create({
+        data: {
+          senderId: owner.id,
+          receiverId: owner.id,
+          amount: 1000,
+          fee: 20,
+          netAmount: 980,
+          type: 'withdrawal',
+          status: 'pending',
+          reference,
+        },
+      });
 
-    const txn = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
-    expect(txn!.status).toBe('pending');
+      const res = await post(payload(reference), sign('', JSON.stringify(payload(reference))));
+      expect(res.status).toBe(500); // misconfiguration, not a signature verdict
+
+      const txn = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+      expect(txn!.status).toBe('pending');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('rejects missing, empty, malformed, and truncated signatures with 401', async () => {
