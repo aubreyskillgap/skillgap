@@ -663,13 +663,28 @@ export class PaymentsService {
           },
         });
       } catch (error) {
-        // The transfer is live but unbound. Flag the row for manual reconciliation
-        // and credit the gross back — a 'failed' row is terminal for the refund
-        // guard, so a late transfer.failed/reversed webhook can never double-refund.
+        // CR-01: the transfer is LIVE at Paystack -- the ONLY thing that failed is
+        // the local write that copies the transfer_code into `reference`. Refunding
+        // here pays the user twice (their remaining balance AND the bank transfer)
+        // and, because the bind is what populates `reference`, leaves the payout
+        // unresolvable by the inevitable `transfer.success` webhook. Persist the
+        // code so the webhook can still find the row, and leave the row pending
+        // (claimable/reconcilable) instead of flipping it to a terminal `failed`
+        // that would also block manual repair. Never credit on an assumed failure.
+        await this.prisma.transaction
+          .update({
+            where: { id: pending.id },
+            data: { reference: transferData.transfer_code, status: 'pending' },
+          })
+          .catch((bindErr) =>
+            this.logger.error(
+              `CR-01 UNRECONCILED live transfer ${transferData.transfer_code} ` +
+                `(txn ${pending.id}) - operator MUST reverse manually: ${bindErr.message}`,
+            ),
+          );
         this.logger.error(
-          `CR-02 orphan transfer ${transferData.transfer_code} (txn ${pending.id}): ${error.message}`,
+          `CR-01 orphan transfer ${transferData.transfer_code} (txn ${pending.id}): ${error.message}`,
         );
-        await this.compensateWithdrawal(pending.id, userId, gross, 'transfer_code_bind_failed');
         throw error;
       }
 

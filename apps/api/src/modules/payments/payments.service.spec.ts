@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -308,6 +308,33 @@ describe('PaymentsService withdrawal fee math', () => {
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { balance: { increment: 1000 } },
+    });
+  });
+
+  it('CR-01: a failed transfer_code bind does NOT refund the live transfer', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    // The bind write fails once; the recovery re-write succeeds.
+    const bindError = new Error('bind failed');
+    prisma.transaction.update = jest
+      .fn()
+      .mockRejectedValueOnce(bindError)
+      .mockResolvedValueOnce({ id: 'txn-1' });
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 }),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
+
+    // Paystack already moved the money: the gross must NOT be credited back.
+    expect(tx.transaction.updateMany).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+
+    // The recovery write persists the transfer_code so the webhook can still
+    // resolve the row, and leaves it claimable (status pending).
+    expect(prisma.transaction.update).toHaveBeenCalledTimes(2);
+    expect(prisma.transaction.update.mock.calls[1][0]).toEqual({
+      where: { id: 'txn-1' },
+      data: { reference: 'TRF_TEST_1', status: 'pending' },
     });
   });
 
