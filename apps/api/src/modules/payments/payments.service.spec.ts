@@ -316,6 +316,26 @@ describe('PaymentsService withdrawal fee math', () => {
     });
   });
 
+  it('WR-09: a 200 with no transfer_code is rejected instead of binding undefined', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    (global as any).fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: true, data: {} }),
+    }));
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 }),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
+
+    // No bind write with `reference: undefined`, and no refund (the outcome is
+    // indeterminate -- the transfer may be live).
+    expect(prisma.transaction.update).not.toHaveBeenCalled();
+    expect(tx.transaction.updateMany).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
   it('WR-02: an indeterminate transport failure does NOT refund the debit', async () => {
     currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
 

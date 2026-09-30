@@ -420,10 +420,19 @@ export class PaymentsService {
     const data = await response.json();
     if (!response.ok) throw new BadRequestException(data.message);
 
+    // WR-09: a 200 with a null/empty `data` would make the bind write
+    // `reference: undefined` -- a Prisma no-op -- so `reference` stays NULL and
+    // the client receives `transferCode: undefined`. That is the same unbound
+    // state as CR-01, reached without any error while the money is live. Refuse
+    // to proceed; the outcome is indeterminate, so no refund is attempted.
+    if (!data?.data?.transfer_code) {
+      throw new InternalServerErrorException('Paystack returned no transfer_code');
+    }
+
     // CR-06: log the transfer reference only — never the gateway payload (it
     // embeds the recipient's account_number / account_name / bank_name).
     this.logger.log(
-      `Paystack transfer initiated: code=${data.data?.transfer_code} net=${netKobo / 100}`,
+      `Paystack transfer initiated: code=${data.data.transfer_code} net=${netKobo / 100}`,
     );
 
     return data.data;
