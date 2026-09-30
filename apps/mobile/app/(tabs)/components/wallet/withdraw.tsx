@@ -64,6 +64,9 @@ const Withdraw = () => {
   const [transaction, setTransaction] = useState<
     ITransaction | "Failed" | null
   >(null);
+  // WR-04: one idempotency key per confirmation, owned by component state so a
+  // retried submit replays the SAME key instead of minting a fresh one per call.
+  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
 
   const {
     control,
@@ -246,23 +249,27 @@ const Withdraw = () => {
     }
 
     setResolve({ ...resolve, amount: data.amount });
+    // WR-04: mint exactly ONE key when the confirmation is opened and keep it
+    // in state. Every retry of the confirm action reuses this key, so the server
+    // resolves it to the withdrawal that already exists instead of minting a
+    // second live Paystack transfer for the same money.
+    setIdempotencyKey(`wd-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
     setShowPreview(true);
   };
 
   const initiateWithdrawal = async () => {
     if (!resolve || !selectedBank) return;
+    // WR-04: belt-and-braces against a double tap while a request is in flight.
+    if (withdrawalMutation.isPending) return;
     // Defensive: the fee settings can change between the preview and the
     // confirm. Never fire a withdrawal the preview itself would reject.
     if (previewInvalid) {
       setError("amount", { message: "Fee settings changed. Please review the amount" });
       return;
     }
-
-    // WR-05: one idempotency key per confirmation. A retried submit (network
-    // timeout, double tap, react-query mutation retry) replays the SAME key, so
-    // the server resolves it to the withdrawal that already exists instead of
-    // minting a second live Paystack transfer for the same money.
-    const idempotencyKey = `wd-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    // WR-04: the key is owned by this confirmation; there is nothing to submit
+    // before the confirmation sets one.
+    if (!idempotencyKey) return;
 
     withdrawalMutation.mutate(
       {
@@ -276,6 +283,8 @@ const Withdraw = () => {
       },
       {
         onSuccess: (result) => {
+          // WR-04: the confirmation is settled; the next one gets a new key.
+          setIdempotencyKey(null);
           if (!result) {
             setTransaction("Failed");
             return;
@@ -297,6 +306,9 @@ const Withdraw = () => {
           } else if (error.message) {
              console.log("Withdrawal Mutation Error Message:", error.message);
           }
+          // WR-04: clear the settled key too; a re-opened confirmation mints a
+          // fresh one.
+          setIdempotencyKey(null);
           setTransaction("Failed");
         },
       }
