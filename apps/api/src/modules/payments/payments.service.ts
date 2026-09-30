@@ -14,6 +14,7 @@ import { MailService } from '../mail/mail.service';
 import { formatCurrency } from '../../common/utils/currency';
 import { InitializePaymentDto, InternalTransferDto } from './dto';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import * as crypto from 'crypto';
 
 /**
@@ -453,8 +454,9 @@ export class PaymentsService {
     reason?: string;
     netKobo: number;
     secretKey?: string;
+    reference?: string;
   }): Promise<{ transfer_code: string }> {
-    const { recipientCode, reason, netKobo, secretKey } = params;
+    const { recipientCode, reason, netKobo, secretKey, reference } = params;
 
     const response = await fetch('https://api.paystack.co/transfer', {
       method: 'POST',
@@ -467,6 +469,12 @@ export class PaymentsService {
         reason: reason || 'Withdrawal from SkillGap',
         amount: netKobo, // Paystack expects integer kobo (the NET, D-01/D-03)
         recipient: recipientCode,
+        // WR-03: persist a stable, caller-controlled reference so an
+        // indeterminate outcome (lost response / timeout / no transfer_code) is
+        // still resolvable -- Paystack echoes it back on the `transfer.*`
+        // webhook and accepts it on `/transfer/verify`. Without it the row stays
+        // `pending` with `reference = NULL` and no webhook can ever find it.
+        ...(reference ? { reference } : {}),
       }),
       // WR-02: bound the call. Without a timeout a hung socket holds the request
       // -- and the already-debited funds -- for as long as the OS keeps the
@@ -504,23 +512,28 @@ export class PaymentsService {
   }
 
   /**
-   * CR-02: compensate a withdrawal whose gateway leg never completed.
+   * The single guarded refund transition shared by the webhook, the failed
+   * gateway compensation, and the WR-03 reconciler.
    *
-   * Same guarded shape as the webhook refund: the single conditional UPDATE is the
-   * serialization point, so this can neither double-credit the gross nor race a
-   * late `transfer.failed` / `transfer.reversed` webhook (which will match 0 rows
-   * once the row is `failed`).
+   * The conditional UPDATE is the serialization point: it can neither
+   * double-credit the gross nor race a late `transfer.failed` / `transfer.reversed`
+   * webhook (which matches 0 rows once the row is terminal). `failed` is only
+   * claimable from `pending`; a `reversed` clawback may also refund a `success`
+   * row (CR-03).
    */
-  private async compensateWithdrawal(
+  private async applyGuardedRefund(
     transactionId: string,
     userId: string,
     gross: number,
-    reason: string,
-  ) {
-    const refunded = await this.prisma.$transaction(async (tx) => {
+    terminalStatus: 'failed' | 'reversed',
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.transaction.updateMany({
-        where: { id: transactionId, status: 'pending' },
-        data: { status: 'failed' },
+        where: {
+          id: transactionId,
+          status: terminalStatus === 'reversed' ? { in: ['pending', 'success'] } : 'pending',
+        },
+        data: { status: terminalStatus },
       });
       if (count !== 1) return false;
       await tx.user.update({
@@ -529,6 +542,18 @@ export class PaymentsService {
       });
       return true;
     }, { timeout: 15000 });
+  }
+
+  /**
+   * CR-02: compensate a withdrawal whose gateway leg never completed.
+   */
+  private async compensateWithdrawal(
+    transactionId: string,
+    userId: string,
+    gross: number,
+    reason: string,
+  ) {
+    const refunded = await this.applyGuardedRefund(transactionId, userId, gross, 'failed');
 
     if (!refunded) {
       this.logger.warn(`CR-02 compensation skipped for ${transactionId} (${reason}): already settled`);
@@ -721,6 +746,9 @@ export class PaymentsService {
           reason: dto.reason,
           netKobo,
           secretKey: (await this.getPaystack()).secretKey,
+          // WR-03: send the durable idempotency key as the gateway reference so a
+          // stalled/indeterminate transfer is still resolvable by webhook/verify.
+          reference: idempotencyKey,
         });
       } catch (error) {
         // WR-02: only a CONFIRMED rejection (a 4xx from Paystack) proves the
@@ -981,6 +1009,29 @@ export class PaymentsService {
     }
   }
 
+  /**
+   * WR-03: resolve the withdrawal a Paystack transfer event refers to.
+   *
+   * Paystack reports the gateway `transfer_code`, which is bound to the row as
+   * `reference` on the normal path. When initiation was indeterminate the row was
+   * left `pending` with no `transfer_code` captured, but the stable idempotency
+   * key was sent to Paystack as the transfer `reference` and persisted as
+   * `paymentReference`; Paystack echoes it back, so resolving on it keeps the row
+   * reachable instead of stranding the funds. `type: 'withdrawal'` is applied to
+   * every candidate (C2-02: a deposit must never be resolved as a withdrawal).
+   */
+  private async resolveTransferWebhookTransaction(data: any) {
+    const transferCode = data?.transfer_code;
+    const gatewayReference = data?.reference;
+    const or: Prisma.TransactionWhereInput[] = [];
+    if (transferCode) or.push({ reference: transferCode });
+    if (gatewayReference) or.push({ paymentReference: gatewayReference });
+    if (or.length === 0) return null;
+    return this.prisma.transaction.findFirst({
+      where: { type: 'withdrawal', OR: or },
+    });
+  }
+
   async handleWebhook(payload: any) {
     const event = payload.event;
     const data = payload.data;
@@ -989,9 +1040,7 @@ export class PaymentsService {
 
     if (event === 'transfer.success') {
       const transferCode = data.transfer_code;
-      const transaction = await this.prisma.transaction.findFirst({
-        where: { reference: transferCode, type: 'withdrawal' }, // C2-02: never resolve a deposit as a withdrawal
-      });
+      const transaction = await this.resolveTransferWebhookTransaction(data);
 
       if (transaction && transaction.status === 'pending') {
         const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
@@ -1040,9 +1089,7 @@ export class PaymentsService {
       }
     } else if (event === 'transfer.failed' || event === 'transfer.reversed') {
       const transferCode = data.transfer_code;
-      const transaction = await this.prisma.transaction.findFirst({
-        where: { reference: transferCode, type: 'withdrawal' }, // C2-02: type-scope every reference resolution
-      });
+      const transaction = await this.resolveTransferWebhookTransaction(data);
 
       if (transaction) {
         const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
@@ -1067,19 +1114,12 @@ export class PaymentsService {
         // because Paystack retries for 72h) matched the guard, credited the full
         // gross back, and rewrote a settled payout as `failed` -- an unbacked
         // balance. Keep `failed` claimable only from `pending`.
-        const refundableStatuses = isReversal ? ['pending', 'success'] : ['pending'];
-        const refunded = await this.prisma.$transaction(async (tx) => {
-          const { count } = await tx.transaction.updateMany({
-            where: { id: transaction.id, status: { in: refundableStatuses } },
-            data: { status: terminalStatus },
-          });
-          if (count !== 1) return false; // already refunded / already terminal
-          await tx.user.update({
-            where: { id: transaction.senderId },
-            data: { balance: { increment: transaction.amount } }, // full gross (D-05/D-17)
-          });
-          return true;
-        }, { timeout: 15000 });
+        const refunded = await this.applyGuardedRefund(
+          transaction.id,
+          transaction.senderId,
+          Number(transaction.amount),
+          terminalStatus,
+        );
 
         if (!refunded) return { received: true }; // replay: the refund already happened
 
@@ -1120,6 +1160,107 @@ export class PaymentsService {
     }
 
     return { received: true };
+  }
+
+  /**
+   * WR-03: reconcile withdrawals an indeterminate initiation left `pending` with
+   * no `transfer_code` captured (`reference = NULL`). No `transfer.*` webhook may
+   * ever arrive for such a row, so the debit would otherwise be stranded with no
+   * application path to resolve it.
+   *
+   * For each old row we ask Paystack `GET /transfer/verify/<stableRef>` — the
+   * stable reference is the idempotency key sent with the transfer (see
+   * `initiatePaystackTransfer`). A confirmed success moves nothing (the gross was
+   * debited at initiation); a failed/reversed transfer is refunded through the
+   * same guarded transition the webhook uses; a 404 means Paystack has no transfer
+   * for our reference, so the debit is safely refunded.
+   *
+   * Bounded (age cutoff) and per-row fault-isolated so one bad row cannot stall the
+   * rest. Exposed for the scheduler and for an operator/runbook.
+   */
+  @Cron(CronExpression.EVERY_10_MINUTES)
+  async reconcileStrandedWithdrawals(maxAgeMinutes = 15): Promise<number> {
+    const cutoff = new Date(Date.now() - maxAgeMinutes * 60 * 1000);
+    const stranded = await this.prisma.transaction.findMany({
+      where: {
+        type: 'withdrawal',
+        status: 'pending',
+        reference: null,
+        paymentReference: { not: null },
+        timestamp: { lt: cutoff },
+      },
+      select: { id: true, senderId: true, amount: true, paymentReference: true },
+    });
+
+    if (stranded.length === 0) return 0;
+
+    const paystack = await this.getPaystack();
+    let resolved = 0;
+    for (const row of stranded) {
+      try {
+        if (await this.reconcileStrandedWithdrawal(row, paystack.secretKey)) resolved += 1;
+      } catch (error) {
+        this.logger.error(`WR-03 reconciliation failed for txn ${row.id}: ${error.message}`);
+      }
+    }
+    return resolved;
+  }
+
+  private async reconcileStrandedWithdrawal(
+    row: { id: string; senderId: string; amount: unknown; paymentReference: string | null },
+    secretKey?: string,
+  ): Promise<boolean> {
+    const reference = row.paymentReference;
+    if (!reference) return false;
+
+    let response: Awaited<ReturnType<typeof fetch>>;
+    try {
+      response = await fetch(`https://api.paystack.co/transfer/verify/${reference}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${secretKey}` },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (error) {
+      // Transport failure: still indeterminate, try again on the next run.
+      this.logger.error(`WR-03 verify ${reference} indeterminate: ${error.message}`);
+      return false;
+    }
+
+    let data: any = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+
+    // 404: Paystack has no transfer for our stable reference, so the request never
+    // created one. The debit is safe to refund.
+    if (response.status === 404) {
+      return this.applyGuardedRefund(row.id, row.senderId, Number(row.amount), 'failed');
+    }
+    if (!response.ok || !data) {
+      this.logger.error(`WR-03 verify ${reference} indeterminate (status ${response.status})`);
+      return false;
+    }
+
+    const status = data?.data?.status;
+    if (status === 'success') {
+      const { count } = await this.prisma.transaction.updateMany({
+        where: { id: row.id, status: 'pending' },
+        data: { status: 'success' },
+      });
+      return count === 1;
+    }
+    if (status === 'failed' || status === 'reversed') {
+      return this.applyGuardedRefund(
+        row.id,
+        row.senderId,
+        Number(row.amount),
+        status === 'reversed' ? 'reversed' : 'failed',
+      );
+    }
+    // queued / pending / otp / processing -> still in flight, leave for next run.
+    return false;
   }
 
   async finalizeWithdrawal(userId: string, dto: any) {

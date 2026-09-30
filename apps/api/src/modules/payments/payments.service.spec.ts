@@ -374,6 +374,72 @@ describe('PaymentsService withdrawal fee math', () => {
     expect(tx.user.update).not.toHaveBeenCalled();
   });
 
+  it('WR-03: the Paystack transfer carries the durable idempotency key as its reference', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    await service.initiateWithdrawal('u1', { ...baseDto, amount: 1000, idempotencyKey: 'stable-key' });
+
+    const created = tx.transaction.create.mock.calls[0][0].data;
+    const fetchMock = (global as any).fetch as jest.Mock;
+    const transferCall = fetchMock.mock.calls.find(
+      ([url]: [any]) => String(url) === 'https://api.paystack.co/transfer',
+    );
+    expect(transferCall).toBeDefined();
+    const body = JSON.parse((transferCall as any)[1].body);
+    // The stable reference is what a later webhook/verify can resolve on even when
+    // no transfer_code was captured.
+    expect(body.reference).toBe(created.paymentReference);
+  });
+
+  it('WR-03: reconcileStrandedWithdrawals refunds a stranded row when Paystack has no transfer (404)', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    prisma.transaction.findMany = jest.fn(async () => [
+      { id: 'txn-stranded', senderId: 'u1', amount: 1000, paymentReference: 'WD_STRANDED' },
+    ]);
+    (global as any).fetch = jest.fn(async () => ({
+      ok: false,
+      status: 404,
+      json: async () => ({ status: false, message: 'Transfer not found' }),
+    }));
+
+    const resolved = await service.reconcileStrandedWithdrawals(0);
+
+    expect(resolved).toBe(1);
+    // Guarded refund: claimed the pending row and credited the gross back.
+    expect(tx.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'txn-stranded', status: 'pending' },
+      data: { status: 'failed' },
+    });
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { balance: { increment: 1000 } },
+    });
+  });
+
+  it('WR-03: reconcileStrandedWithdrawals marks a confirmed success without moving money', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    prisma.transaction.findMany = jest.fn(async () => [
+      { id: 'txn-live', senderId: 'u1', amount: 1000, paymentReference: 'WD_LIVE' },
+    ]);
+    prisma.transaction.updateMany = jest.fn(async () => ({ count: 1 }));
+    (global as any).fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: true, data: { status: 'success', transfer_code: 'TRF_LIVE' } }),
+    }));
+
+    const resolved = await service.reconcileStrandedWithdrawals(0);
+
+    expect(resolved).toBe(1);
+    expect(prisma.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'txn-live', status: 'pending' },
+      data: { status: 'success' },
+    });
+    expect(tx.user.update).not.toHaveBeenCalled(); // success moves no money
+  });
+
   it('CR-01: a failed transfer_code bind does NOT refund the live transfer', async () => {
     currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
 

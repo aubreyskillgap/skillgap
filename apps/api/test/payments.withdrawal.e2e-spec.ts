@@ -316,6 +316,54 @@ describeDb('withdrawal refund', () => {
   });
 
   /**
+   * WR-03: an indeterminate initiation leaves the row `pending` with no
+   * `transfer_code` captured. The stable idempotency key is sent to Paystack as
+   * the transfer reference and echoed back, so a webhook can still resolve the
+   * stalled row instead of stranding the debit.
+   */
+  it('WR-03: a transfer.success webhook resolves a stalled row by its stable reference', async () => {
+    const owner = await seedUser(prisma, { balance: 0 }); // debited at initiation
+    const stableRef = 'WD_STALLED_REF_1';
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: 1000,
+        fee: 20,
+        netAmount: 980,
+        type: 'withdrawal',
+        status: 'pending',
+        reference: null,
+        paymentReference: stableRef,
+      },
+    });
+
+    const payload = {
+      event: 'transfer.success',
+      data: { transfer_code: 'TRF_NEVER_CAPTURED', reference: stableRef, status: 'success' },
+    };
+    const rawBody = JSON.stringify(payload);
+    const signature = crypto.createHmac('sha512', PAYSTACK_SECRET).update(rawBody).digest('hex');
+
+    const res = await request(app.getHttpServer())
+      .post(WEBHOOK)
+      .set('x-paystack-signature', signature)
+      .set('Content-Type', 'application/json')
+      .send(rawBody);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.received).toBe(true);
+
+    const txn = await prisma.transaction.findFirst({ where: { paymentReference: stableRef } });
+    expect(txn!.status).toBe('success');
+
+    // Success moves no money: the gross was debited at initiation.
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(0, 5);
+  });
+
+  /**
    * CR-03: Paystack can claw back a transfer it already reported as successful,
    * and `transfer.reversed` is the LAST event anyone sees for that transfer. The
    * previous `status: 'pending'` guard matched 0 rows, acknowledged the webhook
