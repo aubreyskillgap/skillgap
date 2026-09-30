@@ -99,20 +99,30 @@ export class PaymentsService {
    * is always resolved first with a deterministic order so a duplicate `reference` whose
    * `paymentReference` was repaired to NULL can never be re-claimed while a settled sibling
    * exists. The credited owner is always the matched transaction's senderId — never the caller.
+   *
+   * WR-01: ownership is part of BOTH queries, not a check applied to the chosen row afterwards.
+   * `paymentReference` is globally unique while `reference` is not, so a foreign row can own
+   * `paymentReference = reference` while the caller's own legitimate row matches only on
+   * `reference` (its key nulled by the backfill repair, or it predates the backfill). Sorting
+   * by [timestamp asc, id asc] then let the foreign row win the findFirst, and the
+   * after-the-fact ownership check turned that into a permanent 404 — the caller's money stayed
+   * pending and settleDeposit could never be reached again. Fails closed, so not a theft
+   * vector, but a permanent denial of settlement.
    */
   async settleDeposit(userId: string, reference: string) {
-    // 1. Settled winner first (deterministic, type-scoped).
+    // 1. Settled winner first (deterministic, type-scoped, owner-scoped).
     const settled = await this.prisma.transaction.findFirst({
       where: {
         type: 'deposit',
         status: { in: ['success', 'successful'] },
+        // WR-01: a foreign row must never be selected at all.
+        senderId: userId,
         OR: [{ paymentReference: reference }, { reference }],
       },
       orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
     });
 
     if (settled) {
-      if (settled.senderId !== userId) throw new NotFoundException('Transaction not found');
       // Idempotent repeat of an already-successful deposit: 200, original amount, no re-credit (D-09).
       return { status: 'success', message: 'Payment already verified', amount: settled.amount };
     }
@@ -123,12 +133,13 @@ export class PaymentsService {
       where: {
         type: 'deposit',
         status: 'pending',
+        senderId: userId, // WR-01
         OR: [{ paymentReference: reference }, { reference }],
       },
       orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
     });
 
-    if (!txn || txn.senderId !== userId) throw new NotFoundException('Transaction not found');
+    if (!txn) throw new NotFoundException('Transaction not found');
 
     // 3. External verification OUTSIDE any DB transaction.
     const paystack = await this.getPaystack();

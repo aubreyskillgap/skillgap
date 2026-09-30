@@ -221,4 +221,67 @@ describeDb('Payments deposit verification (e2e)', () => {
     });
     expect(successCount).toBe(1);
   });
+
+  it('deposit reference fallback: a foreign row holding paymentReference cannot shadow the caller (WR-01)', async () => {
+    const caller = await seedUser(prisma, { balance: 0 });
+    const foreignOwner = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: caller.id, email: caller.email });
+    const reference = 'DEP-SHADOW-1';
+
+    // The caller's own legitimate row: `reference` is set but `paymentReference`
+    // is NULL because the 01-04 backfill repair nulled a duplicate. It therefore
+    // matches ONLY on the fallback clause.
+    await prisma.transaction.create({
+      data: {
+        senderId: caller.id,
+        receiverId: caller.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference,
+        paymentReference: null,
+      },
+    });
+
+    // A FOREIGN pending row owns the globally-unique paymentReference and sorts
+    // FIRST on [timestamp asc, id asc]. With no senderId predicate this row wins
+    // the findFirst and the after-the-fact ownership check answers 404 forever,
+    // stranding a deposit the caller actually paid for.
+    await prisma.transaction.create({
+      data: {
+        senderId: foreignOwner.id,
+        receiverId: foreignOwner.id,
+        amount: 5000,
+        type: 'deposit',
+        status: 'pending',
+        reference: 'DEP-SHADOW-FOREIGN',
+        paymentReference: reference,
+        timestamp: new Date('2020-01-01T00:00:00.000Z'),
+      },
+    });
+
+    mockVerifySuccess(reference, 500000);
+
+    const res = await request(app.getHttpServer())
+      .get(VERIFY(reference))
+      .set('Authorization', `Bearer ${token}`);
+
+    // The caller's own row settles; the foreign row is neither settled nor credited.
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe('success');
+
+    const callerAfter = await prisma.user.findUnique({ where: { id: caller.id } });
+    const foreignAfter = await prisma.user.findUnique({ where: { id: foreignOwner.id } });
+    expect(callerAfter!.balance).toBeCloseTo(5000, 5);
+    expect(foreignAfter!.balance).toBeCloseTo(0, 5);
+
+    const rows = await prisma.transaction.findMany({
+      where: { OR: [{ paymentReference: reference }, { reference }] },
+      select: { senderId: true, status: true },
+      orderBy: { timestamp: 'asc' },
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual({ senderId: foreignOwner.id, status: 'pending' });
+    expect(rows[1]).toEqual({ senderId: caller.id, status: 'success' });
+  });
 });
