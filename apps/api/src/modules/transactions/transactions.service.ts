@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@skillgap/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { paginate } from 'src/common/utils/paginator';
@@ -18,15 +19,81 @@ function toNumberOrNull(value: unknown): number | null {
  * existing numeric `amount` and breaks client arithmetic. Apply this to every
  * transaction-facing response so `fee`/`netAmount` are always numbers (or `null`
  * for rows that carry no fee). It is a pure, unit-testable mapper.
+ *
+ * The input is constrained to `object` rather than to a shape carrying
+ * `fee`/`netAmount`: the generated client's inferred payload for a `select`
+ * that only names relations omits the scalar fields, so a weak-type constraint
+ * here rejected the very rows this mapper exists to convert. The cast below is
+ * local and total — it only widens the view of two fields.
  */
-export function serializeTransaction<T extends { fee?: unknown; netAmount?: unknown }>(
+export function serializeTransaction<T extends object>(
   transaction: T,
 ): T & { fee: number | null; netAmount: number | null } {
+  const row = transaction as { fee?: unknown; netAmount?: unknown };
   return {
     ...transaction,
-    fee: toNumberOrNull(transaction.fee),
-    netAmount: toNumberOrNull(transaction.netAmount),
+    fee: toNumberOrNull(row.fee),
+    netAmount: toNumberOrNull(row.netAmount),
   };
+}
+
+/**
+ * CR-05: explicit party projection for every transaction read path.
+ *
+ * `include: { sender: true, receiver: true }` materialises the ENTIRE `User`
+ * row into the response — `password` (the hash), `pin` (the transaction PIN),
+ * `phone`, `email` and `balance` — for both parties of every transaction. No
+ * client reads any of those fields off a transaction, so the projection is
+ * narrowed to the identity fields the UI actually renders.
+ *
+ * Relation selections are nested under `select` in the `prisma-client`
+ * generator, and `satisfies` (rather than `as const`) keeps the literal `true`
+ * types Prisma needs while still checking against the generated client.
+ */
+const PARTY_SELECT = {
+  select: {
+    id: true,
+    username: true,
+    firstname: true,
+    lastname: true,
+    image: true,
+  },
+} satisfies Prisma.UserDefaultArgs;
+
+/**
+ * The full transaction projection.
+ *
+ * Every scalar is listed EXPLICITLY. A `select` that names only relations does
+ * NOT imply the scalar fields in the `prisma-client` generator — verified
+ * against the generated client, which returns just `{ sender, receiver }` and
+ * drops `id`, `amount`, `fee`, `netAmount`, `status` and the rest. Relying on
+ * the implicit scalars would have emptied every transaction row.
+ *
+ * `notifications` is deliberately absent: the previous `include` did not fetch
+ * it either, so this preserves the response shape while narrowing the parties.
+ */
+const TRANSACTION_SELECT = {
+  id: true,
+  senderId: true,
+  receiverId: true,
+  amount: true,
+  bankName: true,
+  status: true,
+  type: true,
+  reference: true,
+  paymentReference: true,
+  fee: true,
+  netAmount: true,
+  timestamp: true,
+  metadata: true,
+  sender: PARTY_SELECT,
+  receiver: PARTY_SELECT,
+} satisfies Prisma.TransactionSelect;
+
+/** Owner-or-manager scope for a single-transaction read. */
+export interface TransactionReadScope {
+  requesterId: string;
+  canManage: boolean;
 }
 
 @Injectable()
@@ -36,7 +103,7 @@ export class TransactionsService {
   async getAllTransactions(pagination: PaginationDto) {
     const result = await paginate<any>(this.prisma, 'transaction', {
       orderBy: { timestamp: 'desc' },
-      include: { sender: true, receiver: true },
+      select: TRANSACTION_SELECT,
     }, pagination);
     return { ...result, data: result.data.map((t) => serializeTransaction(t)) };
   }
@@ -90,7 +157,7 @@ export class TransactionsService {
     const result = await paginate<any>(this.prisma, 'transaction', {
       where,
       orderBy: { timestamp: 'desc' },
-      include: { sender: true, receiver: true },
+      select: TRANSACTION_SELECT,
     }, pagination);
     return { ...result, data: result.data.map((t) => serializeTransaction(t)) };
   }
@@ -148,15 +215,26 @@ export class TransactionsService {
         OR: [{ senderId: userId }, { receiverId: userId }],
       },
       orderBy: { timestamp: 'desc' },
-      include: { sender: true, receiver: true },
+      select: TRANSACTION_SELECT,
     });
     return transactions.map((t) => serializeTransaction(t));
   }
 
-  async getTransactionById(id: string) {
-    const transaction = await this.prisma.transaction.findUnique({
-      where: { id },
-      include: { sender: true, receiver: true },
+  /**
+   * CR-05: the ownership predicate is part of the query itself, not a check
+   * performed before it, so a foreign id matches zero rows and is reported as
+   * 404 — indistinguishable from a missing one, with no enumeration and no
+   * read-then-authorize window.
+   */
+  async getTransactionById(id: string, scope?: TransactionReadScope) {
+    const transaction = await this.prisma.transaction.findFirst({
+      where: {
+        id,
+        ...(scope && !scope.canManage
+          ? { OR: [{ senderId: scope.requesterId }, { receiverId: scope.requesterId }] }
+          : {}),
+      },
+      select: TRANSACTION_SELECT,
     });
 
     if (!transaction) throw new NotFoundException('Transaction not found');
