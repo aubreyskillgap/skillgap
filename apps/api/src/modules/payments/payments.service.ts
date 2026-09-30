@@ -58,7 +58,10 @@ export class PaymentsService {
         },
         body: JSON.stringify({
           email,
-          amount: amount * 100, // Paystack amount is in kobo
+          // WR-05: convert through Decimal so the gateway is charged the same
+          // integer kobo that `settleDeposit` will later compare against the
+          // ledger row. `amount * 100` on a binary float can be a kobo off.
+          amount: Math.round(new Prisma.Decimal(amount).mul(100).toNumber()),
           callback_url: paystack.callbackUrl,
         }),
       });

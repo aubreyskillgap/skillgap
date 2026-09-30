@@ -285,6 +285,21 @@ describeDb('Payments deposit verification (e2e)', () => {
     expect(rows[1]).toEqual({ senderId: caller.id, status: 'success' });
   });
 
+  it('WR-05: a deposit amount with more than 2 decimal places is rejected by validation', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+
+    // 1000.555 would be sent to Paystack as 100055 kobo (truncated) while the
+    // ledger expects 100056, so settleDeposit would 409 forever. Reject it at
+    // the DTO instead of stranding a paid deposit.
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/payments/initialize')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ email: owner.email, amount: 1000.555 });
+
+    expect(res.status).toBe(400);
+  });
+
   it('deposit amount: a gateway figure that disagrees with the ledger credits nothing (WR-02)', async () => {
     const owner = await seedUser(prisma, { balance: 0 });
     const token = mintToken({ sub: owner.id, email: owner.email });
