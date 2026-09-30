@@ -219,6 +219,23 @@ describeDb('withdrawal refund', () => {
     return { rawBody, signature };
   }
 
+  it('WR-06: a withdrawal amount with more than 2 decimal places is rejected by validation', async () => {
+    const owner = await seedUser(prisma, { balance: 50000 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+
+    // 1000.555 would derive a fractional kobo net that cannot match the rounded
+    // Decimal(14,2) ledger row. Reject it at the DTO.
+    const res = await request(app.getHttpServer())
+      .post(WITHDRAW)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...withdrawalDto(1000), amount: 1000.555 });
+
+    expect(res.status).toBe(400);
+
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(50000, 5); // nothing debited
+  });
+
   it('withdrawal refund: a replayed transfer.failed refunds the full gross exactly once', async () => {
     const owner = await seedUser(prisma, { balance: 0 }); // balance already debited at initiate
     const reference = 'TRF-REFUND-1';

@@ -1,7 +1,10 @@
 import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class InitiateWithdrawalDto {
-  @IsNumber()
+  // WR-06: money is Decimal(14,2). More than 2dp produces a fractional kobo
+  // transfer that can never match the rounded ledger row, so reject it at the
+  // DTO the same way the deposit path does.
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   amount: number;
 
