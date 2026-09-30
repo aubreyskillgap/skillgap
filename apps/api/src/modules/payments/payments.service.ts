@@ -126,34 +126,43 @@ export class PaymentsService {
    * vector, but a permanent denial of settlement.
    */
   async settleDeposit(userId: string, reference: string) {
-    // 1. Settled winner first (deterministic, type-scoped, owner-scoped).
-    const settled = await this.prisma.transaction.findFirst({
+    // 1. ONE atomic read of every candidate row, then settled-wins priority applied
+    //    in-process.
+    //
+    //    This used to be two queries -- "find the settled row", then "find the
+    //    pending row" -- and that pair had a window between them. A concurrent
+    //    verifier could settle the row after our settled-read missed and before our
+    //    pending-read ran, so we observed "not settled" and then "not pending" and
+    //    answered 404 Transaction not found for a deposit that was, at that very
+    //    moment, sitting credited in the user's balance. The caller retried through
+    //    a real 404 while the money was already banked.
+    //
+    //    A single read closes the window: any interleaving is either fully before
+    //    the read (we see the settled row) or fully after it (we see the pending row
+    //    and lose the guarded updateMany below, which is the intended serialization
+    //    point). Selection stays deterministic -- oldest row first, settled preferred
+    //    over pending -- so the duplicate-row repair scenarios (C3-01) keep resolving
+    //    to the same winner instead of depending on statement ordering.
+    const candidates = await this.prisma.transaction.findMany({
       where: {
         type: 'deposit',
-        status: { in: ['success', 'successful'] },
-        // WR-01: a foreign row must never be selected at all.
-        senderId: userId,
+        senderId: userId, // WR-01: a foreign row must never be selected at all.
         OR: [{ paymentReference: reference }, { reference }],
       },
       orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
     });
 
+    // Idempotent repeat of an already-successful deposit: 200, original amount, no re-credit (D-09).
+    const settled = candidates.find(
+      (row) => row.status === 'success' || row.status === 'successful',
+    );
     if (settled) {
-      // Idempotent repeat of an already-successful deposit: 200, original amount, no re-credit (D-09).
       return { status: 'success', message: 'Payment already verified', amount: settled.amount };
     }
 
-    // 2. Claimable pending row second. The fixed orderBy guarantees concurrent callers resolve
+    // 2. Claimable pending row. The fixed orderBy guarantees concurrent callers resolve
     //    to the SAME row id, so the guarded transition below is the single serialization point.
-    const txn = await this.prisma.transaction.findFirst({
-      where: {
-        type: 'deposit',
-        status: 'pending',
-        senderId: userId, // WR-01
-        OR: [{ paymentReference: reference }, { reference }],
-      },
-      orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
-    });
+    const txn = candidates.find((row) => row.status === 'pending');
 
     if (!txn) throw new NotFoundException('Transaction not found');
 
