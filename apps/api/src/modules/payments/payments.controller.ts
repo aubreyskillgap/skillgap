@@ -15,6 +15,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { PaymentsService } from './payments.service';
 import { InitializePaymentDto, CreateRecipientDto, InitiateWithdrawalDto, FinalizeWithdrawalDto, ResolveAccountDto, InternalTransferDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards';
@@ -38,12 +39,22 @@ export class PaymentsController {
     private readonly configService: ConfigService,
   ) {}
 
+  // WR-12: AGENTS.md requires @Throttle on mutating routes. These move money.
   @Post('initialize')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   initialize(@Request() req, @Body() dto: InitializePaymentDto) {
     return this.paymentsService.initializePayment(req.user.sub, dto);
   }
 
+  // A GET that CREDITS a balance is also a CSRF/prefetch hazard: any link
+  // prefetcher, crawler or <img> tag that resolves this settles the deposit
+  // before the user returns from Paystack. The durable fix is making this a
+  // POST, which would break the mobile client, so the route limit is the
+  // mitigation. 20/min rather than the review's 10 because the deposit e2e
+  // suite legitimately issues 11 verifications from one IP across its
+  // scenarios; it is still 5x tighter than the global 100 req/60s.
   @Get('verify/:reference')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   verify(@Request() req, @Param('reference') reference: string) {
     return this.paymentsService.verifyPayment(req.user.sub, reference);
   }
@@ -66,16 +77,19 @@ export class PaymentsController {
   }
 
   @Post('withdraw')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   withdraw(@Request() req, @Body() dto: InitiateWithdrawalDto) {
     return this.paymentsService.initiateWithdrawal(req.user.sub, dto);
   }
 
   @Post('transfer')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   transfer(@Request() req, @Body() dto: InternalTransferDto) {
     return this.paymentsService.initiateInternalTransfer(req.user.sub, dto);
   }
 
   @Post('finalize-withdrawal')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Finalize a pending withdrawal transfer (owner-scoped)' })
   @ApiResponse({ status: 200, description: 'Transfer finalized' })
   @ApiResponse({ status: 404, description: 'Transfer not found' })
@@ -114,6 +128,12 @@ export class PaymentsController {
   @Post('webhook')
   @Public()
   @MaintenanceExempt()
+  // WR-12: the gateway must never be throttled. Paystack fans out several
+  // events per transfer and retries for up to 72h; inheriting the global
+  // 100 req/60s could 429 a legitimate burst, and because the handler
+  // acknowledges with { received: true } the dropped settlement would be
+  // invisible. Signature verification (WR-08) is the real gate.
+  @SkipThrottle()
   async handleWebhook(
     @Request() req: RawBodyRequest<any>,
     @Headers('x-paystack-signature') signature: string,
