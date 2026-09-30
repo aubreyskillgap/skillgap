@@ -1,4 +1,20 @@
-import { Controller, Post, Get, Body, Param, UseGuards, Request, Query, Delete, Headers, RawBodyRequest } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+  Query,
+  Delete,
+  Headers,
+  RawBodyRequest,
+  BadRequestException,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PaymentsService } from './payments.service';
 import { InitializePaymentDto, CreateRecipientDto, InitiateWithdrawalDto, FinalizeWithdrawalDto, ResolveAccountDto, InternalTransferDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards';
@@ -12,7 +28,15 @@ import * as crypto from 'crypto';
 @Controller('payments')
 @UseGuards(JwtAuthGuard)
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService, private readonly systemSettings: SystemSettingsService) {}
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    private readonly systemSettings: SystemSettingsService,
+    // WR-08: getPaystack() in the service reads PAYSTACK_SECRET_KEY through
+    // ConfigService while this controller read process.env directly, so the two
+    // could resolve DIFFERENT secrets and a validly-signed webhook would be
+    // rejected (or worse, an invalidly-signed one accepted). One source now.
+    private readonly configService: ConfigService,
+  ) {}
 
   @Post('initialize')
   initialize(@Request() req, @Body() dto: InitializePaymentDto) {
@@ -93,19 +117,29 @@ export class PaymentsController {
   async handleWebhook(
     @Request() req: RawBodyRequest<any>,
     @Headers('x-paystack-signature') signature: string,
-    @Body() payload: any
+    @Body() payload: any,
   ) {
     const settings = await this.systemSettings.getSettings();
-    const secretKey = settings.paystackSecretKey || process.env.PAYSTACK_SECRET_KEY || '';
+    const secretKey =
+      settings.paystackSecretKey || this.configService.get<string>('PAYSTACK_SECRET_KEY');
 
-    // 1. Verify Paystack signature
-    const hash = crypto
-      .createHmac('sha512', secretKey)
-      .update(req.rawBody)
-      .digest('hex');
+    // WR-08: Fail closed if Paystack secret is missing; do not HMAC with an empty
+    // string (which would silently make the signature check forgeable in an
+    // unconfigured deployment). Also enforce that the raw body exists -- the
+    // harness sets rawBody: true and main.ts does the same; without it,
+    // req.rawBody is undefined and .update(undefined) throws a TypeError.
+    if (!secretKey) {
+      throw new InternalServerErrorException('Paystack secret is not configured');
+    }
+    if (!req.rawBody) {
+      throw new BadRequestException('Missing raw body');
+    }
 
-    if (hash !== signature) {
-      return { status: 'invalid signature' };
+    // 1. Verify Paystack signature using a constant-time comparison.
+    const expected = crypto.createHmac('sha512', secretKey).update(req.rawBody).digest();
+    const provided = Buffer.from(signature ?? '', 'hex');
+    if (provided.length !== expected.length || !crypto.timingSafeEqual(expected, provided)) {
+      throw new UnauthorizedException('Invalid signature');
     }
 
     // 2. Process payload
