@@ -4,6 +4,26 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EventsGateway } from '../events/events.gateway';
 import { paginate, PaginatedResult } from '../../common/utils/paginator';
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
+import { serializeTransaction } from '../transactions/transactions.service';
+
+/**
+ * WR-03: coerce an embedded transaction's `fee`/`netAmount` to numbers.
+ *
+ * `Prisma.Decimal#toJSON()` yields a STRING, so any path that returns or emits a
+ * raw transaction delivers `"fee": "200"` / `"netAmount": "9800"`. The withdrawal
+ * flow creates notifications through all three of these methods, making them the
+ * PRIMARY delivery channel for the new fee fields, and a stringified number
+ * silently misbehaves on the client (`9800 + "0"` concatenates to `"98000"`).
+ *
+ * The transactions mapper is reused rather than reimplemented so the coercion
+ * cannot drift from the one applied to the transaction read endpoints. A
+ * notification without a transaction (the common case) passes through untouched.
+ */
+function serializeNotification<N extends { transaction?: unknown }>(notification: N): N {
+  const transaction = (notification as { transaction?: unknown }).transaction;
+  if (!transaction || typeof transaction !== 'object') return notification;
+  return { ...notification, transaction: serializeTransaction(transaction as object) };
+}
 
 @Injectable()
 export class NotificationsService {
@@ -17,7 +37,7 @@ export class NotificationsService {
   }
 
   async create(userId: string, dto: CreateNotificationDto) {
-    const notification = await this.prisma.notification.create({
+    const created = await this.prisma.notification.create({
       data: {
         userId,
         ...dto,
@@ -34,6 +54,10 @@ export class NotificationsService {
         transaction: true,
       },
     });
+
+    // WR-03: map BEFORE the emit and before the return, so the socket payload
+    // and the REST payload agree and both are numeric.
+    const notification = serializeNotification(created);
 
     // Emit via WebSocket to active app instances
     this.eventsGateway.emitToUser(userId, 'notification:new', notification);
@@ -69,7 +93,7 @@ export class NotificationsService {
   async findAll(userId: string, options: { page: number; limit: number }): Promise<PaginatedResult<any>> {
     const { page, limit } = options;
 
-    return paginate(
+    const result = await paginate(
       this.prisma,
       'notification',
       {
@@ -89,10 +113,13 @@ export class NotificationsService {
       },
       { page, perPage: limit },
     );
+
+    // WR-03
+    return { ...result, data: result.data.map((n) => serializeNotification(n)) };
   }
 
   async findAllGlobal() {
-    return this.prisma.notification.findMany({
+    const rows = await this.prisma.notification.findMany({
       include: {
         contest: {
           include: {
@@ -106,6 +133,9 @@ export class NotificationsService {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    // WR-03
+    return rows.map((n) => serializeNotification(n));
   }
 
   async markAsRead(id: string) {

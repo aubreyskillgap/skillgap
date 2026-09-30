@@ -17,11 +17,19 @@ import { MailService } from '../../src/modules/mail/mail.service';
  * with external side-effecting providers overridden and the Redis WebSocket
  * adapter intentionally omitted. Without this the routes 404 and bodies are
  * unwrapped (Pitfall 9).
+ *
+ * `options.notificationsService` replaces the default stub for specs that need
+ * to exercise the real notification read paths. The default stub is deliberately
+ * minimal -- it exists only to stop the Expo push send and the socket emit in
+ * `create` -- so `findAll`/`findAllGlobal` are absent from it and any route that
+ * uses them answers 500 under the default harness.
  */
-export async function createTestApp(): Promise<INestApplication> {
+export async function createTestApp(
+  options: { notificationsService?: Record<string, unknown> } = {},
+): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(NotificationsService)
-    .useValue({ create: jest.fn() })
+    .useValue(options.notificationsService ?? { create: jest.fn() })
     .overrideProvider(MailService)
     .useValue({ queueMail: jest.fn() })
     .compile();
