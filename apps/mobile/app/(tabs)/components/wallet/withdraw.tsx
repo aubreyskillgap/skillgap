@@ -135,6 +135,8 @@ const Withdraw = () => {
       setResolve(null);
       setShowPreview(false);
       setTransaction(null);
+      // WR-01: a fresh visit starts a new withdrawal; drop any retained key.
+      setIdempotencyKey(null);
     }, [reset])
   );
 
@@ -283,12 +285,15 @@ const Withdraw = () => {
       },
       {
         onSuccess: (result) => {
-          // WR-04: the confirmation is settled; the next one gets a new key.
-          setIdempotencyKey(null);
           if (!result) {
+            // Defensive: no payload means the withdrawal cannot be confirmed.
+            // Keep the key so a retry replays the same request instead of
+            // minting a second one.
             setTransaction("Failed");
             return;
           }
+          // WR-04: the confirmation is settled; the next one gets a new key.
+          setIdempotencyKey(null);
           // WR-07: the server recomputes fee/net authoritatively. Keep them on
           // the response so the success sheet can show what was ACTUALLY
           // charged and sent, rather than the client-side preview estimate.
@@ -306,9 +311,13 @@ const Withdraw = () => {
           } else if (error.message) {
              console.log("Withdrawal Mutation Error Message:", error.message);
           }
-          // WR-04: clear the settled key too; a re-opened confirmation mints a
-          // fresh one.
-          setIdempotencyKey(null);
+          // WR-01: RETAIN the key. A transport error or an indeterminate gateway
+          // failure may already have created the withdrawal server-side, so
+          // clearing the key here made the Confirm button a silent no-op (the
+          // `if (!idempotencyKey) return` guard swallowed the tap) and re-minting
+          // risked a double submit. Retrying with the SAME key replays the
+          // original request and cannot move money twice. `onBack` and screen
+          // focus clear the key to deliberately start a fresh withdrawal.
           setTransaction("Failed");
         },
       }
@@ -317,6 +326,10 @@ const Withdraw = () => {
 
   const handleTransactionDone = () => {
     if (transaction === null || transaction === "Failed") {
+      // WR-01: acknowledging a failure keeps the confirmation open with its
+      // retained idempotency key, so tapping Confirm again replays the same
+      // request (no dead button, no double submit). Leaving via `onBack` clears
+      // the key to start a fresh withdrawal.
       setTransaction(null);
       return;
     }
@@ -340,7 +353,12 @@ const Withdraw = () => {
           transactionStatus={transaction}
           onConfirm={initiateWithdrawal}
           onDone={handleTransactionDone}
-          onBack={() => setShowPreview(false)}
+          onBack={() => {
+            // WR-01: abandoning the confirmation clears the key so the next
+            // preview mints a fresh one instead of replaying this attempt.
+            setIdempotencyKey(null);
+            setShowPreview(false);
+          }}
           settlementDetails={
             transaction && transaction !== "Failed"
               ? [
