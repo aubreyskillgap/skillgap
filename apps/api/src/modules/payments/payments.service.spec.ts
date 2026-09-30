@@ -354,6 +354,26 @@ describe('PaymentsService withdrawal fee math', () => {
     expect(tx.user.update).not.toHaveBeenCalled();
   });
 
+  it('WR-02: a JSON 5xx from Paystack is indeterminate and does NOT refund the debit', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    // A JSON-bodied 5xx: Paystack may have accepted/queued the transfer before
+    // its own internal error, so the outcome is indeterminate. Refunding here
+    // would let a later `transfer.success` become an unbacked credit.
+    (global as any).fetch = jest.fn(async () => ({
+      ok: false,
+      status: 502,
+      json: async () => ({ status: false, message: 'Bad gateway' }),
+    }));
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(tx.transaction.updateMany).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
   it('CR-01: a failed transfer_code bind does NOT refund the live transfer', async () => {
     currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
 

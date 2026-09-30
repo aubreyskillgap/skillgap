@@ -16,6 +16,22 @@ import { InitializePaymentDto, InternalTransferDto } from './dto';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 import * as crypto from 'crypto';
 
+/**
+ * WR-02: a Paystack transfer response that is not 2xx. Only a 4xx is a *confirmed*
+ * rejection (the transfer was refused and did not happen). A 5xx is
+ * INDETERMINATE — Paystack may have accepted and queued the transfer before its
+ * own failure — so the debit must not be refunded, or a later `transfer.success`
+ * becomes an unbacked credit.
+ */
+class GatewayRejectionError extends BadRequestException {
+  constructor(
+    message: string,
+    readonly indeterminate: boolean,
+  ) {
+    super(message);
+  }
+}
+
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -459,7 +475,15 @@ export class PaymentsService {
     });
 
     const data = await response.json();
-    if (!response.ok) throw new BadRequestException(data.message);
+    // WR-02: classify by status. A 4xx is a confirmed rejection; a 5xx is
+    // indeterminate (the transfer may already be queued), so the caller must not
+    // refund it.
+    if (!response.ok) {
+      throw new GatewayRejectionError(
+        data?.message || 'Paystack rejected the transfer',
+        response.status >= 500,
+      );
+    }
 
     // WR-09: a 200 with a null/empty `data` would make the bind write
     // `reference: undefined` -- a Prisma no-op -- so `reference` stays NULL and
@@ -699,14 +723,15 @@ export class PaymentsService {
           secretKey: (await this.getPaystack()).secretKey,
         });
       } catch (error) {
-        // WR-02: only a CONFIRMED rejection (Paystack answered `!response.ok`)
-        // proves the transfer did not happen, and only then is refunding safe.
-        // A transport error (DNS failure, TLS reset, socket hangup) or a
-        // non-JSON 502/504 body from an intermediary is INDETERMINATE: the
-        // request may already have reached Paystack and been queued. Refunding
-        // there creates money, so leave the durable row pending and let
-        // reconciliation (paymentReference lookup / amount window) decide.
-        if (error instanceof BadRequestException) {
+        // WR-02: only a CONFIRMED rejection (a 4xx from Paystack) proves the
+        // transfer did not happen, and only then is refunding safe. A 5xx is
+        // indeterminate, and a transport error (DNS failure, TLS reset, socket
+        // hangup) or a non-JSON 502/504 body from an intermediary is likewise
+        // indeterminate: the request may already have reached Paystack and been
+        // queued. Refunding there creates money, so leave the durable row pending
+        // and let reconciliation (paymentReference lookup / transfer verify)
+        // decide.
+        if (error instanceof GatewayRejectionError && !error.indeterminate) {
           await this.compensateWithdrawal(pending.id, userId, gross, 'gateway_rejected');
         } else {
           this.logger.error(
