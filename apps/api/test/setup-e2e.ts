@@ -31,17 +31,21 @@ if (!process.env.DATABASE_URL_TEST) {
   // override an already-set process.env value, so this wins over .env.
   process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
 
-  // WR-11: the signing secret is an explicit precondition, never a fallback.
-  // skillgap-auth-rbac is unambiguous: "never add a JWT fallback secret". An
-  // unconditional override here meant a silently-unset secret produced tokens
-  // signed with a well-known value -- which, in the shared-environment
-  // scenario WR-09 guards against, is exactly what authenticates -- and the
-  // harness could not detect a misconfigured JwtStrategy secret, because every
-  // minted token would still verify against the fallback.
+  // WR-11 / CR-03: the signing secrets are explicit preconditions, never
+  // fallbacks. skillgap-auth-rbac is unambiguous: "never add a JWT fallback
+  // secret". Both the access and refresh strategies now fail closed when their
+  // secret is unset (CR-03), so the harness must provide both or AppModule
+  // cannot boot. Any test-only value is fine, but it must be deliberate.
   if (!process.env.JWT_ACCESS_SECRET) {
     throw new Error(
       'JWT_ACCESS_SECRET must be set to run e2e specs. Any test-only value is fine ' +
         '(e.g. JWT_ACCESS_SECRET=e2e-only-secret), but it must be set deliberately.',
+    );
+  }
+  if (!process.env.JWT_REFRESH_SECRET) {
+    throw new Error(
+      'JWT_REFRESH_SECRET must be set to run e2e specs. Any test-only value is fine ' +
+        '(e.g. JWT_REFRESH_SECRET=e2e-only-refresh), but it must be set deliberately.',
     );
   }
 }

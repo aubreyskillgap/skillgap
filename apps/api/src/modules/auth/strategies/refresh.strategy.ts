@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { JwtRefreshPayload } from '../types';
+import { requireConfig } from '../../../common/utils/require-config';
 
 @Injectable()
 export class RefreshTokenStrategy extends PassportStrategy(
@@ -13,7 +14,8 @@ export class RefreshTokenStrategy extends PassportStrategy(
   constructor(config: ConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      secretOrKey: config.get<string>('JWT_REFRESH_SECRET') || 'rt-secret',
+      // CR-03: no fallback. A hardcoded secret is a public authentication bypass.
+      secretOrKey: requireConfig(config, 'JWT_REFRESH_SECRET'),
       passReqToCallback: true,
     });
   }

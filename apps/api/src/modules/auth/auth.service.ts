@@ -18,6 +18,7 @@ import { SessionEntity } from '../users/entities/session.entity';
 import { paginate, PaginatedResult } from 'src/common/utils/paginator';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { RolesService } from '../roles/roles.service';
+import { requireConfig } from 'src/common/utils/require-config';
 
 import { MediaService } from '../media/media.service';
 import { MailService } from '../mail/mail.service';
@@ -393,7 +394,9 @@ export class AuthService {
       this.jwtService.signAsync(
         { sub: userId, sid: sessionId, email, username, roles, permissions },
         {
-          secret: this.config.get<string>('JWT_ACCESS_SECRET') || 'at-secret',
+          // CR-03: no fallback. Signing with a repo-public literal is an
+          // authentication bypass; fail closed if the secret is unset.
+          secret: requireConfig(this.config, 'JWT_ACCESS_SECRET'),
           // expiresIn: '7d',
           expiresIn: '1d',
         },
@@ -401,7 +404,8 @@ export class AuthService {
       this.jwtService.signAsync(
         { sub: userId, sid: sessionId, email, username, roles, permissions },
         {
-          secret: this.config.get<string>('JWT_REFRESH_SECRET') || 'rt-secret',
+          // CR-03: no fallback. See above.
+          secret: requireConfig(this.config, 'JWT_REFRESH_SECRET'),
           expiresIn: '7d',
         },
       ),
