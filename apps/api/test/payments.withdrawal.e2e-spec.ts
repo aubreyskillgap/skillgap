@@ -579,3 +579,83 @@ describeDb('withdrawal success transition (WR-04)', () => {
   });
 });
 
+/**
+ * WR-08 / WR-03: database-backed coverage for the withdrawal money paths.
+ *
+ * The deposit side already fires two parallel verifications against Postgres
+ * (payments.deposit.e2e-spec.ts). The withdrawal side had none: concurrency and
+ * idempotency were only exercised through mocks, and the P2002 mock threw before
+ * the transaction callback so the debit was never applied and never rolled back.
+ * This block boots its own app so the route's 5/min throttle starts fresh and
+ * every request here stays under the limit.
+ */
+describeDb('withdrawal concurrency & idempotency (WR-08, WR-03)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let settingsService: SystemSettingsService;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+    settingsService = app.get(SystemSettingsService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanDatabase(prisma);
+    // 0% fee so gross === net and the arithmetic stays trivial.
+    await settingsService.updateSettings({
+      withdrawCommission: 0,
+      withdrawCommissionType: CommissionType.percentage,
+      minWithdrawal: 1000,
+      maxWithdrawal: 500000,
+    });
+    mockHappyPaystack();
+  });
+
+  it('WR-03: a client idempotency key owned by another account is rejected with 409', async () => {
+    const ownerA = await seedUser(prisma, { balance: 50000 });
+    const ownerB = await seedUser(prisma, { balance: 50000 });
+    const tokenB = mintToken({ sub: ownerB.id, email: ownerB.email });
+
+    // A's earlier withdrawal owns the key. Replicate the server's namespacing
+    // (WD_ + sha256(clientKey).slice(0,32).toUpperCase()).
+    const namespaced = `WD_${crypto
+      .createHash('sha256')
+      .update('shared-client-key')
+      .digest('hex')
+      .slice(0, 32)
+      .toUpperCase()}`;
+    await prisma.transaction.create({
+      data: {
+        senderId: ownerA.id,
+        receiverId: ownerA.id,
+        amount: 10000,
+        type: 'withdrawal',
+        status: 'success',
+        reference: 'TRF_A_OWNER_1',
+        paymentReference: namespaced,
+      },
+    });
+
+    mockHappyPaystack();
+
+    const res = await request(app.getHttpServer())
+      .post(WITHDRAW)
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ ...withdrawalDto(10000), idempotencyKey: 'shared-client-key' });
+
+    // The foreign withdrawal is never returned; the caller is not debited and
+    // no transfer is minted under someone else's key.
+    expect(res.status).toBe(409);
+    const bAfter = await prisma.user.findUnique({ where: { id: ownerB.id } });
+    expect(bAfter!.balance).toBeCloseTo(50000, 5);
+
+    const bRows = await prisma.transaction.count({ where: { senderId: ownerB.id } });
+    expect(bRows).toBe(0);
+  });
+});
+

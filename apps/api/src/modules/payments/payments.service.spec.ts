@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { BadRequestException, ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -75,8 +75,13 @@ describe('PaymentsService withdrawal fee math', () => {
         findFirst: jest.fn(async () => ({ recipientCode: 'RCP_1', accountName: 'Test User' })),
       },
       // CR-02: binding the durable row to the gateway transfer_code happens after
-      // the transfer, outside any transaction.
-      transaction: { update: jest.fn(async () => ({ id: 'txn-1' })), findUnique: jest.fn(async () => null) },
+      // the transfer, outside any transaction. WR-03: the idempotency replay is
+      // now an owner-scoped findFirst plus a global findUnique foreign-key probe.
+      transaction: {
+        update: jest.fn(async () => ({ id: 'txn-1' })),
+        findFirst: jest.fn(async () => null),
+        findUnique: jest.fn(async () => null),
+      },
       $transaction: jest.fn(async (cb: any) => cb(tx)),
     };
 
@@ -386,7 +391,7 @@ describe('PaymentsService withdrawal fee math', () => {
   it('WR-05: a replayed idempotency key returns the original withdrawal and never calls Paystack', async () => {
     currentSettings = baseSettings({ withdrawCommission: 2, withdrawCommissionType: 'percentage' });
 
-    prisma.transaction.findUnique = jest.fn(async () => ({
+    prisma.transaction.findFirst = jest.fn(async () => ({
       id: 'txn-existing',
       reference: 'TRF_EXISTING_1',
       amount: 10000,
@@ -432,7 +437,7 @@ describe('PaymentsService withdrawal fee math', () => {
     const p2002: any = new Error('Unique constraint failed');
     p2002.code = 'P2002';
     prisma.$transaction = jest.fn(async () => { throw p2002; });
-    prisma.transaction.findUnique = jest.fn(async () => ({
+    prisma.transaction.findFirst = jest.fn(async () => ({
       id: 'txn-winner',
       reference: 'TRF_WINNER_1',
       amount: 1000,
@@ -444,6 +449,25 @@ describe('PaymentsService withdrawal fee math', () => {
 
     expect(result.transactionId).toBe('txn-winner');
     expect(result.transferCode).toBe('TRF_WINNER_1');
+    expect((global as any).fetch).not.toHaveBeenCalled();
+  });
+
+  it('WR-03: a client key already owned by another account is rejected with 409', async () => {
+    currentSettings = baseSettings({ withdrawCommission: 0, withdrawCommissionType: 'percentage' });
+
+    // No replay for THIS caller, but the key exists in the global namespace,
+    // owned by someone else. Returning it would leak another account's
+    // withdrawal; silently proceeding would double-spend the key.
+    prisma.transaction.findFirst = jest.fn(async () => null);
+    prisma.transaction.findUnique = jest.fn(async () => ({ id: 'txn-foreign' }));
+
+    await expect(
+      service.initiateWithdrawal('u1', { ...baseDto, amount: 1000, idempotencyKey: 'shared-key' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    // The foreign row is never returned and nothing is debited.
+    expect(tx.transaction.create).not.toHaveBeenCalled();
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
     expect((global as any).fetch).not.toHaveBeenCalled();
   });
 

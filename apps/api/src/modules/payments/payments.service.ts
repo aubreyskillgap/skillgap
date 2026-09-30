@@ -509,6 +509,38 @@ export class PaymentsService {
     if (user.balance < gross) throw new BadRequestException('Insufficient balance');
 
     try {
+      // WR-05/WR-03: resolve the client key and detect a replay BEFORE any
+      // gateway effect. This check used to run after createTransferRecipient, so
+      // a replay carrying a new bank account provisioned a duplicate Paystack
+      // recipient first. It was also unscoped: `paymentReference` is globally
+      // unique, so when a second user submitted a client key the first user had
+      // already used, the lookup resolved to the FIRST user's withdrawal and
+      // returned their transactionId, transferCode, amount, fee and netAmount --
+      // while no debit or transfer was ever created for the caller (a reported
+      // success for a withdrawal that did not happen).
+      const idempotencyKey = this.resolveWithdrawalIdempotencyKey(dto.idempotencyKey);
+      if (dto.idempotencyKey) {
+        const replay = await this.prisma.transaction.findFirst({
+          where: { paymentReference: idempotencyKey, senderId: userId },
+          select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
+        });
+        if (replay) {
+          this.logger.log(`WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`);
+          return this.withdrawalResponse(replay);
+        }
+
+        // A key owned by another account must not silently succeed. The scoped
+        // lookup above cannot see it, and returning it would leak another
+        // account's withdrawal, so probe the global namespace explicitly.
+        const foreign = await this.prisma.transaction.findUnique({
+          where: { paymentReference: idempotencyKey },
+          select: { id: true },
+        });
+        if (foreign) {
+          throw new ConflictException('Idempotency key is already in use');
+        }
+      }
+
       // 1. Resolve or find recipient
       let recipientCode = '';
       let accountName = dto.accountName;
@@ -544,20 +576,6 @@ export class PaymentsService {
       // bankCode])` P2002 race on a newly saved account) returned a 500 with real
       // money already gone and NO Transaction row for `handleWebhook` to find —
       // unrecoverable through the application.
-      const idempotencyKey = this.resolveWithdrawalIdempotencyKey(dto.idempotencyKey);
-
-      // WR-05: a repeated request carrying the same key resolves to the withdrawal
-      // that already exists. The gateway is NEVER called twice for one key.
-      if (dto.idempotencyKey) {
-        const replay = await this.prisma.transaction.findUnique({
-          where: { paymentReference: idempotencyKey },
-          select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
-        });
-        if (replay) {
-          this.logger.log(`WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`);
-          return this.withdrawalResponse(replay);
-        }
-      }
 
       let pending;
       try {
@@ -622,14 +640,23 @@ export class PaymentsService {
         // real serialization point. The loser resolves to the winner's row and
         // returns it without ever calling the gateway.
         if (dto.idempotencyKey && (error as { code?: string })?.code === 'P2002') {
-          const replay = await this.prisma.transaction.findUnique({
-            where: { paymentReference: idempotencyKey },
+          // WR-03: scope the winner lookup to the caller for the same reason as
+          // the pre-check -- the key is globally unique, so an unscoped lookup
+          // would return another account's withdrawal.
+          const replay = await this.prisma.transaction.findFirst({
+            where: { paymentReference: idempotencyKey, senderId: userId },
             select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
           });
           if (replay) {
             this.logger.log(`WR-05 concurrent replay for key ${idempotencyKey}: txn ${replay.id}`);
             return this.withdrawalResponse(replay);
           }
+          // Owned by another account: never surface as a 500, and never return it.
+          const foreign = await this.prisma.transaction.findUnique({
+            where: { paymentReference: idempotencyKey },
+            select: { id: true },
+          });
+          if (foreign) throw new ConflictException('Idempotency key is already in use');
         }
         throw error;
       }
@@ -742,7 +769,9 @@ export class PaymentsService {
       return result;
     } catch (error) {
       this.logger.error(`Withdrawal error: ${error.message}`, error.stack);
-      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error initiating withdrawal');
+      throw error instanceof BadRequestException || error instanceof ConflictException
+        ? error
+        : new InternalServerErrorException('Error initiating withdrawal');
     }
   }
 
