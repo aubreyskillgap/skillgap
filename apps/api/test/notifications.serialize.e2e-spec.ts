@@ -26,6 +26,8 @@ describeDb('Notifications transaction serialization (e2e)', () => {
         create: jest.fn(),
         findAll: (...args: unknown[]) => instance!.findAll(...(args as [string, never])),
         findAllGlobal: (...args: unknown[]) => instance!.findAllGlobal(...(args as [])),
+        markAsRead: (...args: unknown[]) => instance!.markAsRead(...(args as [string, string])),
+        remove: (...args: unknown[]) => instance!.remove(...(args as [string, string])),
       },
     });
     prisma = app.get(PrismaService);
@@ -94,10 +96,18 @@ describeDb('Notifications transaction serialization (e2e)', () => {
     expect(mineRow.transaction.fee).not.toBe('200');
     expect(mineRow.transaction.netAmount).not.toBe('9800');
 
-    // Path 3: findAllGlobal() -> GET /notifications/all (admin)
-    const all = await request(app.getHttpServer())
+    // Path 3: findAllGlobal() -> GET /notifications/all is admin-only (WR-07).
+    // A non-admin must NOT be able to read every user's notification stream.
+    const denied = await request(app.getHttpServer())
       .get('/api/v1/notifications/all')
       .set('Authorization', `Bearer ${token}`);
+    expect(denied.status).toBe(403);
+
+    const admin = await seedUser(prisma, { balance: 0 });
+    const adminToken = mintToken({ sub: admin.id, email: admin.email, roles: ['admin'] });
+    const all = await request(app.getHttpServer())
+      .get('/api/v1/notifications/all')
+      .set('Authorization', `Bearer ${adminToken}`);
 
     expect(all.status).toBe(200);
     expect(all.body.data).toHaveLength(1);
@@ -126,5 +136,36 @@ describeDb('Notifications transaction serialization (e2e)', () => {
     expect(mine.body.data.data).toHaveLength(1);
     expect(mine.body.data.data[0].transaction).toBeNull();
     expect(mine.body.data.data[0].header).toBe('Contest started');
+  });
+
+  it('WR-07: a stranger cannot mark-read or delete another user notification', async () => {
+    const owner = await seedUser(prisma, { balance: 0 });
+    const stranger = await seedUser(prisma, { balance: 0 });
+    const token = mintToken({ sub: stranger.id, email: stranger.email });
+
+    const created = await prisma.notification.create({
+      data: {
+        userId: owner.id,
+        header: 'Private',
+        info: 'Owner only',
+        type: 'transactiondeposit',
+      },
+    });
+
+    // Foreign ids are indistinguishable from unknown (404), not 403.
+    const mark = await request(app.getHttpServer())
+      .patch(`/api/v1/notifications/${created.id}/read`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(mark.status).toBe(404);
+
+    const del = await request(app.getHttpServer())
+      .delete(`/api/v1/notifications/${created.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(del.status).toBe(404);
+
+    // The row is untouched: neither marked read nor deleted.
+    const still = await prisma.notification.findUnique({ where: { id: created.id } });
+    expect(still).not.toBeNull();
+    expect(still!.isRead).toBe(false);
   });
 });

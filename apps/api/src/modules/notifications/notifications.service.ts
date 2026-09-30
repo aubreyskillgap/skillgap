@@ -138,9 +138,10 @@ export class NotificationsService {
     return rows.map((n) => serializeNotification(n));
   }
 
-  async markAsRead(id: string) {
-    const notification = await this.prisma.notification.findUnique({
-      where: { id },
+  // WR-07: owner-scoped. A foreign or unknown id is a 404 (no enumeration).
+  async markAsRead(id: string, userId: string) {
+    const notification = await this.prisma.notification.findFirst({
+      where: { id, userId },
     });
 
     if (!notification) {
@@ -153,9 +154,17 @@ export class NotificationsService {
     });
   }
 
-  async remove(id: string) {
-    return this.prisma.notification.delete({
-      where: { id },
+  // WR-07: owner-scoped delete. `delete` cannot carry a composite `where`, so
+  // `deleteMany` is used and a zero count is a 404.
+  async remove(id: string, userId: string) {
+    const { count } = await this.prisma.notification.deleteMany({
+      where: { id, userId },
     });
+
+    if (count !== 1) {
+      throw new NotFoundException('Notification not found');
+    }
+
+    return { id, deleted: true };
   }
 }
