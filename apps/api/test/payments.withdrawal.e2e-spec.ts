@@ -616,6 +616,78 @@ describeDb('withdrawal concurrency & idempotency (WR-08, WR-03)', () => {
     mockHappyPaystack();
   });
 
+  const saveRecipient = (userId: string, recipientCode: string) =>
+    prisma.bankAccount.create({
+      data: {
+        userId,
+        accountNumber: '0123456789',
+        accountName: 'Test User',
+        bankCode: '058',
+        bankName: 'Test Bank',
+        recipientCode,
+      },
+    });
+
+  it('WR-08: two parallel withdrawals cannot overdraw the balance', async () => {
+    const owner = await seedUser(prisma, { balance: 5000 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+    await saveRecipient(owner.id, 'RCP_CONC_1');
+
+    // gross 5000 against a 5000 balance: exactly one can win the atomic guard.
+    const send = () =>
+      request(app.getHttpServer())
+        .post(WITHDRAW)
+        .set('Authorization', `Bearer ${token}`)
+        .send(withdrawalDto(5000));
+
+    const [a, b] = await Promise.all([send(), send()]);
+    expect([a.status, b.status].sort()).toEqual([201, 400]);
+
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(0, 5); // never negative
+
+    const rows = await prisma.transaction.count({
+      where: { senderId: owner.id, type: 'withdrawal' },
+    });
+    expect(rows).toBe(1); // the loser's debit rolled back
+  });
+
+  it('WR-08: an idempotency-key replay creates one row and one transfer', async () => {
+    const owner = await seedUser(prisma, { balance: 50000 });
+    const token = mintToken({ sub: owner.id, email: owner.email });
+    await saveRecipient(owner.id, 'RCP_REPLAY_1');
+
+    const fetchMock = mockHappyPaystack();
+    const body = { ...withdrawalDto(10000), idempotencyKey: 'replay-key-1' };
+
+    const first = await request(app.getHttpServer())
+      .post(WITHDRAW)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+    const second = await request(app.getHttpServer())
+      .post(WITHDRAW)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    // The replay returns the original withdrawal, not a new one.
+    expect(second.body.data.transactionId).toBe(first.body.data.transactionId);
+
+    const rows = await prisma.transaction.count({
+      where: { senderId: owner.id, type: 'withdrawal' },
+    });
+    expect(rows).toBe(1);
+
+    const transfers = fetchMock.mock.calls.filter(
+      ([url]) => String(url) === 'https://api.paystack.co/transfer',
+    );
+    expect(transfers).toHaveLength(1);
+
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(40000, 5); // debited exactly once
+  });
+
   it('WR-03: a client idempotency key owned by another account is rejected with 409', async () => {
     const ownerA = await seedUser(prisma, { balance: 50000 });
     const ownerB = await seedUser(prisma, { balance: 50000 });
