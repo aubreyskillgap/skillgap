@@ -403,3 +403,130 @@ describeDb('withdrawal refund', () => {
   });
 });
 
+/**
+ * WR-04: the transfer.success transition must be a guarded conditional UPDATE.
+ *
+ * Both this webhook branch and finalizeWithdrawal resolved the row with
+ * `status: 'pending'` and then wrote with an unconditional `update({ where: { id } })`,
+ * so a sequential replay was already blocked by the lookup but two CONCURRENT
+ * deliveries both read 'pending' before either wrote -- and both then sent the
+ * in-app notification and the transaction-alert email. Paystack retries
+ * webhooks for up to 72h, so that interleaving is routine, not theoretical.
+ *
+ * Observable stubs are injected so the fan-out itself can be counted.
+ */
+describeDb('withdrawal success transition (WR-04)', () => {
+  const PAYSTACK_SECRET = 'test-paystack-secret-wr04';
+  const WEBHOOK = '/api/v1/payments/webhook';
+
+  let app: INestApplication;
+  let prisma: PrismaService;
+  const queueMail = jest.fn();
+  const notify = jest.fn();
+
+  beforeAll(async () => {
+    app = await createTestApp({
+      notificationsService: { create: notify },
+      mailService: { queueMail },
+    });
+    prisma = app.get(PrismaService);
+    await prisma.systemSettings.upsert({
+      where: { id: 'default' },
+      update: { paystackSecretKey: PAYSTACK_SECRET },
+      create: { id: 'default', paystackSecretKey: PAYSTACK_SECRET },
+    });
+    await app.get(SystemSettingsService).getSettings();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanDatabase(prisma);
+    queueMail.mockClear();
+    notify.mockClear();
+  });
+
+  /**
+   * Force the interleaving the guard exists for.
+   *
+   * Two concurrent HTTP requests do NOT reliably race here -- the event loop
+   * and the Prisma connection pool tend to let request 1 finish its
+   * read-modify-write before request 2's read lands, so the buggy version passes
+   * an unguarded test. Holding the first two `findFirst` results open forces
+   * both deliveries to observe `status: 'pending'` before either writes, which
+   * is exactly the window Paystack's 72h retry window makes routine.
+   */
+  function holdBothReaders() {
+    const delegate = prisma.transaction as unknown as { findFirst: (...a: unknown[]) => Promise<unknown> };
+    const original = delegate.findFirst.bind(delegate);
+    let held = 0;
+    jest
+      .spyOn(delegate, 'findFirst')
+      .mockImplementation(async (...args: unknown[]) => {
+        const row = await original(...args);
+        if (held < 2) {
+          held += 1;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return row;
+      });
+  }
+
+  it('concurrent transfer.success deliveries notify and email exactly once', async () => {
+    const owner = await seedUser(prisma, { balance: 0 }); // already debited at initiate
+    const reference = 'TRF-RACE-1';
+    const gross = 1000;
+
+    await prisma.transaction.create({
+      data: {
+        senderId: owner.id,
+        receiverId: owner.id,
+        amount: gross,
+        fee: 20,
+        netAmount: 980,
+        type: 'withdrawal',
+        status: 'pending',
+        reference,
+      },
+    });
+
+    holdBothReaders();
+
+    const post = () => {
+      const rawBody = JSON.stringify({
+        event: 'transfer.success',
+        data: { transfer_code: reference, status: 'success' },
+      });
+      const signature = crypto.createHmac('sha512', PAYSTACK_SECRET).update(rawBody).digest('hex');
+      return request(app.getHttpServer())
+        .post(WEBHOOK)
+        .set('x-paystack-signature', signature)
+        .set('Content-Type', 'application/json')
+        .send(rawBody);
+    };
+
+    // Two deliveries racing for the same transition, as Paystack's 72h retry
+    // window makes routine.
+    const responses = await Promise.all([post(), post()]);
+    for (const r of responses) expect(r.status).toBe(201);
+
+    // Exactly-once fan-out is the assertion: the loser of the conditional
+    // UPDATE acknowledges and sends nothing.
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0][1]).toMatchObject({ header: 'Withdrawal successful' });
+    expect(queueMail).toHaveBeenCalledTimes(1);
+    expect(queueMail.mock.calls[0][0].subject).toBe('Withdrawal Alert: Successful');
+
+    const txn = await prisma.transaction.findFirst({ where: { reference, type: 'withdrawal' } });
+    expect(txn!.status).toBe('success');
+
+    // The gross was debited at initiation; success moves no money.
+    const after = await prisma.user.findUnique({ where: { id: owner.id } });
+    expect(after!.balance).toBeCloseTo(0, 5);
+
+    jest.restoreAllMocks();
+  });
+});
+

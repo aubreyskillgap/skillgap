@@ -864,11 +864,25 @@ export class PaymentsService {
 
       if (transaction && transaction.status === 'pending') {
         const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
-        
-        await this.prisma.transaction.update({
-          where: { id: transaction.id },
+
+        // WR-04: the conditional UPDATE is the serialization point, not the
+        // status read above it. Paystack retries webhooks for up to 72h and two
+        // deliveries can interleave: both read 'pending', both wrote, and both
+        // sent the in-app notification and the transaction-alert email, so the
+        // user got duplicate "Withdrawal successful" emails. No money moved
+        // twice (the gross was debited at initiation), but this is exactly the
+        // "never check a flag outside the transaction that mutates it" defect,
+        // and its inconsistency with the hardened transfer.failed branch below
+        // is what would make the next reader trust the unguarded path.
+        const { count } = await this.prisma.transaction.updateMany({
+          where: { id: transaction.id, status: 'pending' },
           data: { status: 'success' },
         });
+
+        // Replay: another delivery already claimed this transition and already
+        // fanned out the notification and mail. Acknowledge so Paystack stops
+        // retrying, and send nothing.
+        if (count !== 1) return { received: true };
 
         await this.notificationsService.create(transaction.senderId, {
           header: 'Withdrawal successful',
@@ -997,10 +1011,16 @@ export class PaymentsService {
         // Update transaction only (balance was deducted at initiation)
         const user = await this.prisma.user.findUnique({ where: { id: txn.senderId } });
 
-        await this.prisma.transaction.update({
-          where: { id: txn.id },
+        // WR-04: identical check-then-act to the webhook success branch -- two
+        // concurrent OTP confirmations both read 'pending', both wrote, and both
+        // sent the completion notification and email. The conditional UPDATE is
+        // the serialization point; the loser acknowledges without fanning out.
+        const { count } = await this.prisma.transaction.updateMany({
+          where: { id: txn.id, status: 'pending' },
           data: { status: 'success' },
         });
+
+        if (count !== 1) return data; // replay: already finalized by the winner
 
         // Send Notifications outside of potential future transaction contexts
         await this.notificationsService.create(txn.senderId, {

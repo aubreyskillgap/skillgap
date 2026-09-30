@@ -18,20 +18,25 @@ import { MailService } from '../../src/modules/mail/mail.service';
  * adapter intentionally omitted. Without this the routes 404 and bodies are
  * unwrapped (Pitfall 9).
  *
- * `options.notificationsService` replaces the default stub for specs that need
- * to exercise the real notification read paths. The default stub is deliberately
- * minimal -- it exists only to stop the Expo push send and the socket emit in
- * `create` -- so `findAll`/`findAllGlobal` are absent from it and any route that
- * uses them answers 500 under the default harness.
+ * `options.notificationsService` / `options.mailService` replace the default
+ * stubs for specs that need to observe what the real read paths or the outbound
+ * notification/mail fan-out did. The defaults are deliberately minimal -- they
+ * exist only to stop the Expo send and the socket emit in `create`, and the
+ * real queue in `queueMail` -- so `findAll`/`findAllGlobal` are absent from the
+ * default notification stub and any route using them answers 500 under the
+ * default harness.
  */
 export async function createTestApp(
-  options: { notificationsService?: Record<string, unknown> } = {},
+  options: {
+    notificationsService?: Record<string, unknown>;
+    mailService?: Record<string, unknown>;
+  } = {},
 ): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(NotificationsService)
     .useValue(options.notificationsService ?? { create: jest.fn() })
     .overrideProvider(MailService)
-    .useValue({ queueMail: jest.fn() })
+    .useValue(options.mailService ?? { queueMail: jest.fn() })
     .compile();
 
   const app = moduleRef.createNestApplication({ rawBody: true });
