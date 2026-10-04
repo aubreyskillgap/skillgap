@@ -1177,7 +1177,9 @@ export class ContestsService {
       throw new BadRequestException('Contest cannot be started at this stage');
     }
 
-    if (contest.participants.length < 2) {
+    // CNT-01 / D-14 / D-16: count accepted members only. Pending invitees are
+    // retained as the invite record but do not satisfy the start threshold.
+    if (contest.participants.filter((p) => p.status === 'accepted').length < 2) {
       throw new BadRequestException('Cannot start a contest with less than 2 participants');
     }
 
