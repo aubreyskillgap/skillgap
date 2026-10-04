@@ -1304,7 +1304,7 @@ export class ContestsService {
         if (winningTeam) {
           const memberPayout = winnerPayout / winningTeam.participants.length;
           for (const participant of winningTeam.participants) {
-            await tx.user.update({
+            await client.user.update({
               where: { id: participant.userId },
               data: { balance: { increment: memberPayout } },
             });
@@ -1312,7 +1312,7 @@ export class ContestsService {
         }
       } else {
         // Individual payout
-        await tx.user.update({
+        await client.user.update({
           where: { id: winnerId },
           data: {
             balance: { increment: winnerPayout },
@@ -1323,12 +1323,12 @@ export class ContestsService {
 
       // 1b. Pay referee if exists and accepted
       if (contest.refereeId && contest.refereeStatus === 'accepted' && refereeCommission > 0) {
-        await tx.user.update({
+        await client.user.update({
           where: { id: contest.refereeId },
           data: { balance: { increment: refereeCommission } },
         });
 
-        await tx.transaction.create({
+        await client.transaction.create({
           data: {
             senderId: contest.hostId,
             receiverId: contest.refereeId,
@@ -1342,7 +1342,7 @@ export class ContestsService {
 
       // 2. Increment loser's losses
       if (!contest.isTeamBased && loserId) {
-        await tx.user.update({
+        await client.user.update({
           where: { id: loserId },
           data: { losses: { increment: 1 } },
         });
@@ -1358,7 +1358,7 @@ export class ContestsService {
         if (participant.status === 'accepted') {
           const isWinner = participant.userId === winnerId || (winnerTeamId && participant.teamId === winnerTeamId);
           
-          await tx.transaction.create({
+          await client.transaction.create({
             data: {
               senderId: contest.hostId,
               receiverId: participant.userId,
@@ -1379,7 +1379,7 @@ export class ContestsService {
 
       // 4. Create earning record (platform commission)
       const day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-      await tx.earning.create({
+      await client.earning.create({
         data: {
           amount: platformCommission,
           day: day,
@@ -1387,7 +1387,7 @@ export class ContestsService {
       });
 
       // 5. Update all participants to completed
-      await tx.contestParticipant.updateMany({
+      await client.contestParticipant.updateMany({
         where: { contestId, status: 'accepted' },
         data: { stakeHeld: 0 },
       });
