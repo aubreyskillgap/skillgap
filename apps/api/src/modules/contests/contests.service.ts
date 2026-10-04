@@ -28,6 +28,31 @@ export class ContestsService {
     private systemSettingsService: SystemSettingsService,
   ) {}
 
+  /**
+   * CNT-01 / D-16: serialize accepted participants only.
+   *
+   * Pending `ContestParticipant` rows are retained as the persisted invite
+   * record — they drive `acceptContest` authorization and the invite
+   * notification loop — but must never be reported as players. This read-time
+   * filter makes `participants.length` the real accepted-member count for both
+   * new and historical contests without deleting or mutating any row.
+   *
+   * The field stays an array (no envelope/type change); only its content
+   * narrows to accepted members. Objects without a `participants` array pass
+   * through untouched.
+   */
+  private withAcceptedParticipants<
+    T extends { participants?: Array<{ status: string }> | null },
+  >(contest: T): T {
+    if (!contest || !Array.isArray(contest.participants)) {
+      return contest;
+    }
+    return {
+      ...contest,
+      participants: contest.participants.filter((p) => p.status === 'accepted'),
+    } as T;
+  }
+
 
   /**
    * Create a new contest with escrow mechanism.
@@ -323,7 +348,7 @@ export class ContestsService {
         });
       }
 
-      return contest;
+      return this.withAcceptedParticipants(contest);
     });
   }
 
@@ -417,7 +442,7 @@ export class ContestsService {
        updateData.opponent = { disconnect: true };
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const updatedContest = await this.prisma.$transaction(async (tx) => {
       // 1. Handle stake change (refund old, deduct new)
       if (stake !== undefined && stake !== contest.stake) {
         // Enforce minimum stake
@@ -490,6 +515,8 @@ export class ContestsService {
         },
       });
     }, { timeout: 15000 });
+
+    return this.withAcceptedParticipants(updatedContest);
   }
 
   /**
@@ -655,7 +682,7 @@ export class ContestsService {
         },
       });
 
-      return contest;
+      return this.withAcceptedParticipants(contest);
     });
   }
 
@@ -960,7 +987,7 @@ export class ContestsService {
       }
     }
 
-    return contest;
+    return this.withAcceptedParticipants(contest);
   }
 
   async getUserContests(
@@ -1001,10 +1028,17 @@ export class ContestsService {
       orderBy: { createdAt: 'desc' as const },
     };
 
-    return paginate(this.prisma, 'contest', query, {
+    const result = await paginate(this.prisma, 'contest', query, {
       page: pagination.page,
       perPage: pagination.limit,
     });
+
+    // CNT-01 / D-16: serialize accepted members only for each item, preserving
+    // `meta`/`links` so historical pending rows are filtered at read time.
+    return {
+      ...result,
+      data: result.data.map((contest) => this.withAcceptedParticipants(contest)),
+    };
   }
 
   async getPublicContests(pagination: {
