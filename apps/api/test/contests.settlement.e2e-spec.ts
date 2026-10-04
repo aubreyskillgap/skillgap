@@ -5,10 +5,13 @@ import { cleanDatabase, mintToken } from './helpers/db';
 import { seedContestSettings, seedPlayer, seedActiveContest } from './helpers/contest-fixtures';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SystemSettingsService } from '../src/modules/system-settings/system-settings.service';
+import { formatCurrency } from '../src/common/utils/currency';
 import { describeDb } from './helpers/describe-db';
 
 const STAKE = 1000;
-const PLATFORM_COMMISSION_PERCENT = 3;
+// Deliberately NOT 3%: the old hardcoded `* 0.97` estimate equals a 3% payout,
+// so a 5% rate is what makes the actual-payout receipt test discriminate.
+const PLATFORM_COMMISSION_PERCENT = 5;
 
 /**
  * FIX-03 + FIX-04 integration coverage: manual settlement, concurrent once-only
@@ -18,12 +21,16 @@ const PLATFORM_COMMISSION_PERCENT = 3;
 describeDb('Contest settlement (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let notificationsService: { create: jest.Mock };
+  let mailService: { queueMail: jest.Mock };
 
   beforeAll(async () => {
-    app = await createTestApp();
+    notificationsService = { create: jest.fn() };
+    mailService = { queueMail: jest.fn() };
+    app = await createTestApp({ notificationsService, mailService });
     prisma = app.get(PrismaService);
-    // Deterministic commissions: 3% platform, no referee portion, so the
-    // expected winner payout is exactly escrowTotal minus 3%.
+    // Deterministic commissions: 5% platform, no referee portion, so the
+    // expected winner payout is exactly escrowTotal minus 5%.
     await seedContestSettings(prisma, app.get(SystemSettingsService), {
       platformCommission: PLATFORM_COMMISSION_PERCENT,
       platformCommissionType: 'percentage',
@@ -38,6 +45,8 @@ describeDb('Contest settlement (e2e)', () => {
 
   beforeEach(async () => {
     await cleanDatabase(prisma);
+    notificationsService.create.mockReset();
+    mailService.queueMail.mockReset();
   });
 
   const settle = (contestId: string, token: string, winnerId: string) =>
@@ -148,5 +157,58 @@ describeDb('Contest settlement (e2e)', () => {
     expect(participants).toHaveLength(2);
     expect(participants.map((p) => p.userId)).not.toContain(invitee.id);
     expect(participants.every((p) => p.status === 'accepted')).toBe(true);
+  });
+
+  it('winner receipt reports the actually-credited payout (FIX-03 D-07)', async () => {
+    const host = await seedPlayer(prisma, { balance: 0 });
+    const opponent = await seedPlayer(prisma, { balance: 0 });
+    const contest = await seedActiveContest(prisma, {
+      hostId: host.id,
+      opponentId: opponent.id,
+      stake: STAKE,
+    });
+    const token = mintToken({ sub: host.id, email: host.email });
+
+    const res = await settle(contest.id, token, host.id);
+    expect(res.status).toBe(201);
+
+    const winner = await prisma.user.findUnique({ where: { id: host.id } });
+    const credited = winner!.balance;
+    expect(credited).toBeCloseTo(expectedWinnerPayout(STAKE * 2), 5);
+
+    // The mailed receipt must equal what was credited — not `escrow * 0.97`.
+    const winnerMail = mailService.queueMail.mock.calls
+      .map((call) => call[0] as { to: string; context: { payout: string } })
+      .find((mail) => mail.to === host.email);
+    expect(winnerMail).toBeDefined();
+    const reported = Number(winnerMail!.context.payout.replace(/[^\d.]/g, ''));
+    expect(reported).toBeCloseTo(credited, 5);
+
+    // The in-app notification reports the same figure.
+    const winnerNotification = notificationsService.create.mock.calls
+      .map((call) => ({ userId: call[0] as string, payload: call[1] as { info: string } }))
+      .find((call) => call.userId === host.id);
+    expect(winnerNotification).toBeDefined();
+    expect(winnerNotification!.payload.info).toContain(formatCurrency(credited));
+  });
+
+  it('a transient notification failure cannot 500 a committed settlement (FIX-03 D-08)', async () => {
+    const host = await seedPlayer(prisma, { balance: 0 });
+    const opponent = await seedPlayer(prisma, { balance: 0 });
+    const contest = await seedActiveContest(prisma, {
+      hostId: host.id,
+      opponentId: opponent.id,
+      stake: STAKE,
+    });
+    const token = mintToken({ sub: host.id, email: host.email });
+
+    notificationsService.create.mockRejectedValueOnce(new Error('expo unavailable'));
+
+    const res = await settle(contest.id, token, host.id);
+    expect(res.status).toBe(201);
+
+    const winner = await prisma.user.findUnique({ where: { id: host.id } });
+    expect(winner!.balance).toBeCloseTo(expectedWinnerPayout(STAKE * 2), 5);
+    expect(winner!.wins).toBe(1);
   });
 });
