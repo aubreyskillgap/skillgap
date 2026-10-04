@@ -58,13 +58,25 @@ export class VotingService {
 
     // Record the vote
     const result = await this.prisma.$transaction(async (tx) => {
-      await tx.contestVote.create({
-        data: {
-          contestId,
-          voterId,
-          selectedWinnerId,
-        },
-      });
+      // The `@@unique([contestId, voterId])` DB constraint is the true
+      // concurrency guard; the pre-check above is only a fast path. Wrap ONLY
+      // this create so the resulting P2002 maps to a handled 409 and no
+      // unrelated unique violation is mislabelled (D-10/D-11). Because this is
+      // the first statement, a duplicate rolls the whole vote tx back.
+      try {
+        await tx.contestVote.create({
+          data: {
+            contestId,
+            voterId,
+            selectedWinnerId,
+          },
+        });
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'P2002') {
+          throw new ConflictException('You have already voted');
+        }
+        throw error;
+      }
 
       // Update contest state if first vote
       let updateData: any = {};
