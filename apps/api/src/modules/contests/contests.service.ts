@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ForbiddenException, ConflictException, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateContestDto, SettleContestDto, AcceptContestDto, DeclineContestDto, UpdateContestDto } from './dto';
@@ -15,6 +15,8 @@ import { SystemSettingsService } from '../system-settings/system-settings.servic
 
 @Injectable()
 export class ContestsService {
+  private readonly logger = new Logger(ContestsService.name);
+
   constructor(
     private prisma: PrismaService,
     private notificationsService: NotificationsService,
@@ -1277,6 +1279,10 @@ export class ContestsService {
    * Can be called by settleContest, VotingService, or Referee settlement.
    */
   async executePayout(contestId: string, winnerId: string, winnerTeamId?: string, tx?: Prisma.TransactionClient) {
+    // D-07: captured inside the transaction, before step 6 zeroes escrowTotal,
+    // and reported by the post-commit receipt. The public return shape is
+    // unchanged (callers still receive the payout contest object).
+    let winnerPayoutOut = 0;
     const performPayout = async (client: Prisma.TransactionClient) => {
       const contest = await client.contest.findUnique({
         where: { id: contestId },
@@ -1309,6 +1315,7 @@ export class ContestsService {
       const refereeCommission = contest.refereeId ? this.systemSettingsService.calculateCommission(contest.escrowTotal, settings.refereeCommission, settings.refereeCommissionType) : 0;
       const totalCommission = platformCommission + refereeCommission;
       const winnerPayout = contest.escrowTotal - totalCommission;
+      winnerPayoutOut = winnerPayout;
 
       const loserId = winnerId === contest.hostId ? contest.opponentId : contest.hostId;
 
@@ -1432,79 +1439,89 @@ export class ContestsService {
 
     const payoutContest = tx ? await performPayout(tx) : await this.prisma.$transaction(performPayout, { timeout: 15000 });
 
-    // Notify winner and loser
     const winner = payoutContest.winner;
     const loser = winner?.id === payoutContest.hostId ? payoutContest.opponent : payoutContest.host;
 
-    if (winner) {
-      const totalEscrow = payoutContest.stake * (payoutContest.participants.length || 2);
-      const payout = totalEscrow * 0.97;
+    // Post-commit side effects (D-08). Best-effort only: a transient
+    // notification, mail, or gateway failure must never turn an already-committed
+    // settlement into an error. On the standalone settleContest path this runs
+    // after commit; on tx-supplied paths (vote/dispute) performPayout(tx) is
+    // awaited inside the caller's transaction, so it still runs before the
+    // enclosing commit — an acknowledged residual (M-2-03), not a post-commit
+    // guarantee on those paths.
+    try {
+      if (winner) {
+        await this.notificationsService.create(winner.id, {
+          header: 'You Won!',
+          info: `Congratulations! You won the contest against @${loser?.username || 'Opponent'} and earned ${formatCurrency(winnerPayoutOut)}.`,
+          type: 'contest_won',
+        });
 
-      await this.notificationsService.create(winner.id, {
-        header: 'You Won!',
-        info: `Congratulations! You won the contest against @${loser?.username || 'Opponent'} and earned ${formatCurrency(payout)}.`,
-        type: 'contest_won',
-      });
-
-      await this.mailService.queueMail({
-        to: winner.email,
-        subject: 'Victory! You won the contest on SkillGap',
-        templateName: 'contest-result',
-        context: {
-          firstname: winner.firstname,
-          isWinner: true,
-          opponentUsername: loser?.username || 'Opponent',
-          payout: payout.toLocaleString(),
-          currentYear: new Date().getFullYear(),
-        },
-      });
-    }
-
-    if (loser) {
-      await this.notificationsService.create(loser.id, {
-        header: 'Contest Ended',
-        info: `The contest against @${winner?.username || 'Opponent'} has ended. Better luck next time!`,
-        type: 'contest_lost',
-      });
-
-      await this.mailService.queueMail({
-        to: loser.email,
-        subject: 'Contest Results - SkillGap',
-        templateName: 'contest-result',
-        context: {
-          firstname: loser.firstname,
-          isWinner: false,
-          opponentUsername: winner?.username || 'Opponent',
-          currentYear: new Date().getFullYear(),
-        },
-      });
-    }
-
-    // BROADCAST REAL-TIME UPDATES
-    // 1. Global leaderboard update
-    this.eventsGateway.server.emit('leaderboard:update');
-
-    // 2. Individual balance updates
-    if (winner) {
-      const updatedWinner = await this.prisma.user.findUnique({ where: { id: winner.id }, select: { balance: true } });
-      if (updatedWinner) {
-        this.eventsGateway.emitToUser(winner.id, 'balance:update', { balance: updatedWinner.balance });
+        await this.mailService.queueMail({
+          to: winner.email,
+          subject: 'Victory! You won the contest on SkillGap',
+          templateName: 'contest-result',
+          context: {
+            firstname: winner.firstname,
+            isWinner: true,
+            opponentUsername: loser?.username || 'Opponent',
+            payout: winnerPayoutOut.toLocaleString(),
+            currentYear: new Date().getFullYear(),
+          },
+        });
       }
-    }
 
-    if (loser) {
-      const updatedLoser = await this.prisma.user.findUnique({ where: { id: loser.id }, select: { balance: true } });
-      if (updatedLoser) {
-        this.eventsGateway.emitToUser(loser.id, 'balance:update', { balance: updatedLoser.balance });
+      if (loser) {
+        await this.notificationsService.create(loser.id, {
+          header: 'Contest Ended',
+          info: `The contest against @${winner?.username || 'Opponent'} has ended. Better luck next time!`,
+          type: 'contest_lost',
+        });
+
+        await this.mailService.queueMail({
+          to: loser.email,
+          subject: 'Contest Results - SkillGap',
+          templateName: 'contest-result',
+          context: {
+            firstname: loser.firstname,
+            isWinner: false,
+            opponentUsername: winner?.username || 'Opponent',
+            currentYear: new Date().getFullYear(),
+          },
+        });
       }
-    }
 
-    // 3. Emit event for rewards system
-    this.eventEmitter.emit('contest.settled', {
-      contestId: payoutContest.id,
-      winnerId: winner?.id,
-      loserId: loser?.id,
-    });
+      // BROADCAST REAL-TIME UPDATES
+      // 1. Global leaderboard update
+      this.eventsGateway.server.emit('leaderboard:update');
+
+      // 2. Individual balance updates
+      if (winner) {
+        const updatedWinner = await this.prisma.user.findUnique({ where: { id: winner.id }, select: { balance: true } });
+        if (updatedWinner) {
+          this.eventsGateway.emitToUser(winner.id, 'balance:update', { balance: updatedWinner.balance });
+        }
+      }
+
+      if (loser) {
+        const updatedLoser = await this.prisma.user.findUnique({ where: { id: loser.id }, select: { balance: true } });
+        if (updatedLoser) {
+          this.eventsGateway.emitToUser(loser.id, 'balance:update', { balance: updatedLoser.balance });
+        }
+      }
+
+      // 3. Emit event for rewards system
+      this.eventEmitter.emit('contest.settled', {
+        contestId: payoutContest.id,
+        winnerId: winner?.id,
+        loserId: loser?.id,
+      });
+    } catch (err) {
+      // Identifiers only — never payloads or secrets.
+      this.logger.error(
+        `Post-commit settlement side effects failed for contest ${payoutContest.id}: ${(err as Error).message}`,
+      );
+    }
 
     return payoutContest;
   }
