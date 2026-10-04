@@ -191,4 +191,56 @@ describeDb('Contest voting (e2e)', () => {
       expect(after!.state).toBe('voting');
     }
   });
+
+  /**
+   * Test C — the losing duplicate request has no side effects. The failed
+   * `contestVote.create` is the first statement in the vote transaction, so the
+   * losing transaction rolls back entirely: no dispute, no independent state
+   * flip, no payout. The winning self-vote never settles (RULE 1 does not fire),
+   * so no `settle_<id>` transaction row may exist.
+   */
+  it('the losing duplicate request has no side effects (dispute/state/payout — Test C)', async () => {
+    const host = await seedPlayer(prisma, { balance: 0 });
+    const opponent = await seedPlayer(prisma, { balance: 0 });
+    const token = mintToken({ sub: host.id, email: host.email });
+
+    const MAX_ATTEMPTS = 5;
+
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const contest = await seedActiveContest(prisma, {
+        hostId: host.id,
+        opponentId: opponent.id,
+        stake: STAKE,
+      });
+
+      const responses = await Promise.all([
+        vote(contest.id, token, host.id),
+        vote(contest.id, token, host.id),
+      ]);
+
+      // No request may surface an unhandled 500 — every response is one 2xx and
+      // one handled 409.
+      for (const response of responses) {
+        expect([201, 409]).toContain(response.status);
+      }
+      expect(responses.filter((r) => r.status >= 200 && r.status < 300)).toHaveLength(1);
+      expect(responses.filter((r) => r.status === 409)).toHaveLength(1);
+
+      const after = await prisma.contest.findUnique({ where: { id: contest.id } });
+      expect(after!.settled).toBe(false);
+      expect(after!.state).toBe('voting');
+      // Set by the winning request only; the loser rolled its transaction back.
+      expect(after!.votingStartedAt).not.toBeNull();
+
+      // No dispute was created for this pair by the loser.
+      const disputes = await prisma.dispute.count({ where: { contestId: contest.id } });
+      expect(disputes).toBe(0);
+
+      // A self-vote does not settle, so the loser produced no settlement payout.
+      const settleRows = await prisma.transaction.count({
+        where: { reference: `settle_${contest.id}` },
+      });
+      expect(settleRows).toBe(0);
+    }
+  });
 });
