@@ -78,7 +78,23 @@ export function mintToken(
  */
 export async function cleanDatabase(prisma: PrismaService) {
   assertDisposableTestDatabase();
+  // Contest-domain cleanup (children before parents). `Notification` is a child
+  // of both `Contest` and `Transaction`; `Dispute`->`Contest` and
+  // `Contest`->`User` are non-cascading; `ContestVote`/`ContestParticipant`/
+  // `ContestChatMessage` are contest children. `Contest.winnerTeamId` is a
+  // NON-cascading relation to `ContestTeam`, so `contest` must be deleted
+  // BEFORE `contestTeam`; the contest cascade then removes its own teams, making
+  // the trailing `contestTeam` delete a harmless no-op. `Earning` has no inbound
+  // FKs; it is cleaned for settlement-test hygiene (performPayout writes it).
   await prisma.notification.deleteMany();
+  await prisma.contestVote.deleteMany();
+  await prisma.contestChatMessage.deleteMany();
+  await prisma.contestParticipant.deleteMany();
+  await prisma.disputeMessage.deleteMany();
+  await prisma.dispute.deleteMany();
+  await prisma.contest.deleteMany();
+  await prisma.contestTeam.deleteMany();
+  await prisma.earning.deleteMany();
   await prisma.transaction.deleteMany();
   await prisma.bankAccount.deleteMany();
   await prisma.userSession.deleteMany();
