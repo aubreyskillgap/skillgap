@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateContestDto, SettleContestDto, AcceptContestDto, DeclineContestDto, UpdateContestDto } from './dto';
@@ -1257,7 +1257,7 @@ export class ContestsService {
     }
 
     if (contest.settled || contest.state === 'completed') {
-      throw new BadRequestException('Contest already settled');
+      throw new ConflictException('Contest already settled');
     }
 
     if (contest.state !== 'active' && contest.state !== 'voting') {
@@ -1288,6 +1288,21 @@ export class ContestsService {
       });
 
       if (!contest) throw new NotFoundException('Contest not found');
+
+      // FIX-04: atomic once-only claim. This is the first write in the payout
+      // transaction; a concurrent settlement blocks on the row lock, then
+      // re-evaluates `settled = false` and matches 0 rows -> ConflictException.
+      // Uses `client` so the guard protects every caller (settleContest's own
+      // transaction, the VotingService vote transaction, and disputes
+      // resolution); a losing vote-triggered payout rolls its whole transaction
+      // back. On count === 0 we throw before any balance/ledger write.
+      const claim = await client.contest.updateMany({
+        where: { id: contestId, settled: false },
+        data: { settled: true },
+      });
+      if (claim.count !== 1) {
+        throw new ConflictException('Contest already settled');
+      }
 
       const settings = await this.systemSettingsService.getSettings();
       const platformCommission = this.systemSettingsService.calculateCommission(contest.escrowTotal, settings.platformCommission, settings.platformCommissionType);
@@ -1407,7 +1422,10 @@ export class ContestsService {
           opponent: true,
           winner: true,
           category: true,
-          participants: true,
+          // M-2-01: serialize accepted members only. The settle response and
+          // castVote's evaluationResult.data must never report pending invitees
+          // as players. The field stays an array (no envelope/type change).
+          participants: { where: { status: 'accepted' } },
         },
       });
     };
