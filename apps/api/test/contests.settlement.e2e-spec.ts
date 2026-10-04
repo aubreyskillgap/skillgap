@@ -72,4 +72,81 @@ describeDb('Contest settlement (e2e)', () => {
     expect(settled!.state).toBe('completed');
     expect(settled!.escrowTotal).toBeCloseTo(0, 5);
   });
+
+  it('concurrent settlements pay exactly once (FIX-04)', async () => {
+    const host = await seedPlayer(prisma, { balance: 0 });
+    const opponent = await seedPlayer(prisma, { balance: 0 });
+    const contest = await seedActiveContest(prisma, {
+      hostId: host.id,
+      opponentId: opponent.id,
+      stake: STAKE,
+    });
+    const token = mintToken({ sub: host.id, email: host.email });
+
+    const attempts = 8;
+    const responses = await Promise.all(
+      Array.from({ length: attempts }, () => settle(contest.id, token, host.id)),
+    );
+
+    const successes = responses.filter((r) => r.status >= 200 && r.status < 300);
+    const conflicts = responses.filter((r) => r.status === 409);
+    expect(successes).toHaveLength(1);
+    expect(conflicts).toHaveLength(attempts - 1);
+
+    const winner = await prisma.user.findUnique({ where: { id: host.id } });
+    expect(winner!.balance).toBeCloseTo(expectedWinnerPayout(STAKE * 2), 5);
+
+    const settleRows = await prisma.transaction.count({
+      where: { reference: `settle_${contest.id}` },
+    });
+    expect(settleRows).toBe(2);
+
+    const settled = await prisma.contest.findUnique({ where: { id: contest.id } });
+    expect(settled!.settled).toBe(true);
+    expect(settled!.escrowTotal).toBeCloseTo(0, 5);
+  });
+
+  it('settling an already-settled contest returns 409 (fast path)', async () => {
+    const host = await seedPlayer(prisma, { balance: 0 });
+    const opponent = await seedPlayer(prisma, { balance: 0 });
+    const contest = await seedActiveContest(prisma, {
+      hostId: host.id,
+      opponentId: opponent.id,
+      stake: STAKE,
+    });
+    const token = mintToken({ sub: host.id, email: host.email });
+
+    const first = await settle(contest.id, token, host.id);
+    expect(first.status).toBe(201);
+
+    const second = await settle(contest.id, token, host.id);
+    expect(second.status).toBe(409);
+    expect(second.body.message).toBe('Contest already settled');
+
+    const winner = await prisma.user.findUnique({ where: { id: host.id } });
+    expect(winner!.balance).toBeCloseTo(expectedWinnerPayout(STAKE * 2), 5);
+  });
+
+  it('settle response serializes accepted participants only (M-2-01)', async () => {
+    const host = await seedPlayer(prisma, { balance: 0 });
+    const opponent = await seedPlayer(prisma, { balance: 0 });
+    const invitee = await seedPlayer(prisma, { balance: 0 });
+    const contest = await seedActiveContest(prisma, {
+      hostId: host.id,
+      opponentId: opponent.id,
+      stake: STAKE,
+    });
+    await prisma.contestParticipant.create({
+      data: { contestId: contest.id, userId: invitee.id, status: 'pending', stakeHeld: 0 },
+    });
+    const token = mintToken({ sub: host.id, email: host.email });
+
+    const res = await settle(contest.id, token, host.id);
+    expect(res.status).toBe(201);
+
+    const participants = res.body.data.participants as Array<{ userId: string; status: string }>;
+    expect(participants).toHaveLength(2);
+    expect(participants.map((p) => p.userId)).not.toContain(invitee.id);
+    expect(participants.every((p) => p.status === 'accepted')).toBe(true);
+  });
 });
