@@ -1478,22 +1478,38 @@ export class ContestsService {
     const winner = payoutContest.winner;
     const loser = winner?.id === payoutContest.hostId ? payoutContest.opponent : payoutContest.host;
 
-    // Post-commit side effects (D-08). Best-effort only: a transient
-    // notification, mail, or gateway failure must never turn an already-committed
-    // settlement into an error. On the standalone settleContest path this runs
-    // after commit; on tx-supplied paths (vote/dispute) performPayout(tx) is
-    // awaited inside the caller's transaction, so it still runs before the
-    // enclosing commit — an acknowledged residual (M-2-03), not a post-commit
-    // guarantee on those paths.
-    try {
-      if (winner) {
-        await this.notificationsService.create(winner.id, {
+    // Post-commit side effects (D-08). Each effect is contained independently
+    // so a single transient failure (notification, mail, or gateway) cannot
+    // suppress the remaining effects — in particular the `contest.settled`
+    // business event consumed by the rewards system. Best-effort only: log
+    // identifiers and never rethrow, so a committed settlement is never turned
+    // into an error. On the standalone settleContest path this runs after
+    // commit; on tx-supplied paths (vote/dispute) performPayout(tx) is awaited
+    // inside the caller's transaction, so it still runs before the enclosing
+    // commit — an acknowledged residual (M-2-03), not a post-commit guarantee
+    // on those paths.
+    const runBestEffort = async (label: string, effect: () => unknown) => {
+      try {
+        await effect();
+      } catch (err) {
+        // Identifiers only — never payloads or secrets.
+        this.logger.error(
+          `Post-commit settlement side effect '${label}' failed for contest ${payoutContest.id}: ${(err as Error).message}`,
+        );
+      }
+    };
+
+    if (winner) {
+      await runBestEffort('winner notification', () =>
+        this.notificationsService.create(winner.id, {
           header: 'You Won!',
           info: `Congratulations! You won the contest against @${loser?.username || 'Opponent'} and earned ${formatCurrency(winnerPayoutOut)}.`,
           type: 'contest_won',
-        });
+        }),
+      );
 
-        await this.mailService.queueMail({
+      await runBestEffort('winner mail', () =>
+        this.mailService.queueMail({
           to: winner.email,
           subject: 'Victory! You won the contest on SkillGap',
           templateName: 'contest-result',
@@ -1504,17 +1520,21 @@ export class ContestsService {
             payout: winnerPayoutOut.toLocaleString(),
             currentYear: new Date().getFullYear(),
           },
-        });
-      }
+        }),
+      );
+    }
 
-      if (loser) {
-        await this.notificationsService.create(loser.id, {
+    if (loser) {
+      await runBestEffort('loser notification', () =>
+        this.notificationsService.create(loser.id, {
           header: 'Contest Ended',
           info: `The contest against @${winner?.username || 'Opponent'} has ended. Better luck next time!`,
           type: 'contest_lost',
-        });
+        }),
+      );
 
-        await this.mailService.queueMail({
+      await runBestEffort('loser mail', () =>
+        this.mailService.queueMail({
           to: loser.email,
           subject: 'Contest Results - SkillGap',
           templateName: 'contest-result',
@@ -1524,40 +1544,44 @@ export class ContestsService {
             opponentUsername: winner?.username || 'Opponent',
             currentYear: new Date().getFullYear(),
           },
-        });
-      }
+        }),
+      );
+    }
 
-      // BROADCAST REAL-TIME UPDATES
-      // 1. Global leaderboard update
-      this.eventsGateway.server.emit('leaderboard:update');
+    // BROADCAST REAL-TIME UPDATES
+    // 1. Global leaderboard update
+    await runBestEffort('leaderboard broadcast', () =>
+      this.eventsGateway.server.emit('leaderboard:update'),
+    );
 
-      // 2. Individual balance updates
-      if (winner) {
+    // 2. Individual balance updates
+    if (winner) {
+      await runBestEffort('winner balance emit', async () => {
         const updatedWinner = await this.prisma.user.findUnique({ where: { id: winner.id }, select: { balance: true } });
         if (updatedWinner) {
           this.eventsGateway.emitToUser(winner.id, 'balance:update', { balance: updatedWinner.balance });
         }
-      }
+      });
+    }
 
-      if (loser) {
+    if (loser) {
+      await runBestEffort('loser balance emit', async () => {
         const updatedLoser = await this.prisma.user.findUnique({ where: { id: loser.id }, select: { balance: true } });
         if (updatedLoser) {
           this.eventsGateway.emitToUser(loser.id, 'balance:update', { balance: updatedLoser.balance });
         }
-      }
+      });
+    }
 
-      // 3. Emit event for rewards system
+    // 3. Emit event for rewards system. Contained like the rest, but isolated
+    // so no earlier effect can prevent this business event from firing.
+    await runBestEffort('contest.settled event', () => {
       this.eventEmitter.emit('contest.settled', {
         contestId: payoutContest.id,
         winnerId: winner?.id,
         loserId: loser?.id,
       });
-    } catch (err) {
-      // Identifiers only — never payloads or secrets.
-      this.logger.error(
-        `Post-commit settlement side effects failed for contest ${payoutContest.id}: ${(err as Error).message}`,
-      );
-    }
+    });
 
     return payoutContest;
   }
