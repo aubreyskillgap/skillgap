@@ -177,12 +177,16 @@ describeDb('Contest settlement (e2e)', () => {
     expect(credited).toBeCloseTo(expectedWinnerPayout(STAKE * 2), 5);
 
     // The mailed receipt must equal what was credited — not `escrow * 0.97`.
+    // The service formats it with `winnerPayoutOut.toLocaleString()` (the
+    // runtime-default locale, which `credited` shares). Assert against that
+    // same locale-formatted value rather than stripping separators with a naive
+    // regex: `en-US` renders 1900 as "1,900" but `de-DE` as "1.900", which a
+    // `[^\d.]` strip would mis-parse as 1.9 (WR-05).
     const winnerMail = mailService.queueMail.mock.calls
       .map((call) => call[0] as { to: string; context: { payout: string } })
       .find((mail) => mail.to === host.email);
     expect(winnerMail).toBeDefined();
-    const reported = Number(winnerMail!.context.payout.replace(/[^\d.]/g, ''));
-    expect(reported).toBeCloseTo(credited, 5);
+    expect(winnerMail!.context.payout).toBe(credited.toLocaleString());
 
     // The in-app notification reports the same figure.
     const winnerNotification = notificationsService.create.mock.calls
