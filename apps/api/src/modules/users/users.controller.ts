@@ -14,12 +14,14 @@ import {
   Patch,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { SavePreferredCategoriesDto } from './dto/save-preferred-categories.dto';
 import { UpdatePushTokenDto } from './dto/update-push-token.dto';
+import { DirectoryQueryDto } from './dto/directory-query.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { memoryStorage } from 'multer';
 import { PresenceService } from '../events/presence.service';
@@ -55,6 +57,19 @@ export class UsersController {
   @Get('leaderboard')
   async getLeaderboard(@Query() pagination: PaginationDto) {
     return this.usersService.getLeaderboard(pagination);
+  }
+
+  /**
+   * GET /users/directory
+   * Keyset-paginated player directory ordered online-first, then
+   * Open-to-Contest-first. Must be declared BEFORE `@Get(':id')` so
+   * "directory" is not matched as a user id (RESEARCH Pitfall 1).
+   * Class-level `JwtAuthGuard` gates the route; never `@Public()` (T-03-01).
+   */
+  @Get('directory')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async getDirectory(@Req() req: any, @Query() query: DirectoryQueryDto) {
+    return this.usersService.getDirectory(req.user.sub, query);
   }
 
   @Get('username/:username')

@@ -1,8 +1,15 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@skillgap/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UserEntity } from './entities/user.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
+import { DirectoryQueryDto } from './dto/directory-query.dto';
+import {
+  buildKeysetWhere,
+  decodeCursor,
+  encodeCursor,
+} from './types/directory-cursor';
 import { MediaService } from '../media/media.service';
 import { BlocksService } from '../blocks/blocks.service';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
@@ -359,6 +366,87 @@ export class UsersService {
   }
 
   /**
+   * Keyset-paginated player directory (USERS-01/USERS-02/USERS-03, D-02..D-08).
+   *
+   * Ordering is `isOnline desc, openToContest desc, lastActiveAt desc nulls last,
+   * id asc`. Membership (players only, excluding the caller and mutually-blocked
+   * users) lives inside `baseWhere` and is applied BEFORE pagination, so a
+   * filtered row can never consume a page slot (RESEARCH Pitfall 9, T-03-02).
+   * The next cursor is omitted on the final/empty page so a client can never
+   * issue one extra empty fetch.
+   */
+  async getDirectory(currentUserId: string, query: DirectoryQueryDto) {
+    const limit = Math.min(query.limit ?? 20, 50);
+    const blocked = await this.blocksService.getMutualBlockIds(currentUserId);
+
+    const baseWhere: Prisma.UserWhereInput = {
+      deletedAt: null,
+      roles: { some: { role: { name: 'user' } } },
+      id: { notIn: [currentUserId, ...blocked] },
+    };
+
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const where: Prisma.UserWhereInput = cursor
+      ? { AND: [baseWhere, buildKeysetWhere(cursor)] }
+      : baseWhere;
+
+    const rows = await this.prisma.user.findMany({
+      where,
+      orderBy: [
+        { isOnline: 'desc' },
+        { openToContest: 'desc' },
+        { lastActiveAt: { sort: 'desc', nulls: 'last' } },
+        { id: 'asc' },
+      ],
+      take: limit + 1,
+      select: {
+        id: true,
+        username: true,
+        firstname: true,
+        lastname: true,
+        image: true,
+        wins: true,
+        losses: true,
+        isOnline: true,
+        openToContest: true,
+        lastActiveAt: true,
+      },
+    });
+
+    const hasNextPage = rows.length > limit;
+    const page = hasNextPage ? rows.slice(0, limit) : rows;
+
+    // Never index an empty page (review cycle-3 LOW). Build an explicit
+    // DirectoryCursor: the row's `lastActiveAt` is `Date | null` but the cursor
+    // expects an ISO string, so map null-safely (review cycle-6 MEDIUM).
+    const last = page.length > 0 ? page[page.length - 1] : null;
+    const nextCursor =
+      hasNextPage && last
+        ? encodeCursor({
+            isOnline: last.isOnline,
+            openToContest: last.openToContest,
+            lastActiveAt: last.lastActiveAt?.toISOString() ?? null,
+            id: last.id,
+          })
+        : null;
+
+    return {
+      data: page.map((row) => ({
+        id: row.id,
+        username: row.username,
+        firstname: row.firstname,
+        lastname: row.lastname,
+        image: row.image,
+        wins: row.wins,
+        losses: row.losses,
+        isOnline: row.isOnline,
+        openToContest: row.openToContest,
+      })),
+      meta: { nextCursor, hasNextPage },
+    };
+  }
+
+  /**
    * Save user's preferred categories (games/activities)
    */
   async savePreferredCategories(userId: string, categoryIds: string[]) {
@@ -422,7 +510,14 @@ export class UsersService {
 
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
-      data: { preferences: updatedPreferences },
+      data: {
+        preferences: updatedPreferences,
+        // D-21: `preferences` stays canonical; mirror openToContest into the
+        // queryable column only when the client actually sent the field.
+        ...(dto.openToContest !== undefined
+          ? { openToContest: dto.openToContest }
+          : {}),
+      },
       include: { roles: { include: { role: true } } },
     });
 
