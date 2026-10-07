@@ -8,7 +8,6 @@ import { useTheme } from "@/hooks/useThemeContext";
 import { AuthSession } from "@/services/authSession";
 import { Logger } from "@/services/logger";
 import { Router } from "@/services/router";
-import { SessionUser, User } from "@/services/user";
 import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "@/hooks/api/queries/useUser";
 import * as NavigationBar from "expo-navigation-bar";
@@ -48,12 +47,6 @@ export default function MainAppTabLayout() {
         theme === false ? "dark" : "light",
       ); // "dark" if you switch to a light background
     })();
-
-    // const interval = setInterval(() => {
-    //   User.fireOnlineSignal();
-    // }, 60000);
-
-    // return () => clearInterval(interval);
   }, [theme]);
   useEffect(() => {
     if (user) {
@@ -195,6 +188,12 @@ export default function MainAppTabLayout() {
           />
           <Tabs.Screen
             name="all-transactions"
+            options={{
+              href: null,
+            }}
+          />
+          <Tabs.Screen
+            name="players"
             options={{
               href: null,
             }}
