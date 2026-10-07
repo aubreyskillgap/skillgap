@@ -24,8 +24,13 @@ export const usePresence = (userIds: string[]) => {
 
     if (!notificationSocket) return;
 
-    // Subscribe to presence updates (room-based optimization)
-    notificationSocket.emit('presence:subscribe');
+    // Subscribe to presence updates (room-based optimization). Socket.IO reuses
+    // the same client instance across reconnects, but the server treats a
+    // reconnect as a brand-new connection and drops every room membership, so
+    // the subscription MUST be re-emitted on each `connect` — otherwise live
+    // presence stops updating after any network blip (WR-01).
+    const subscribe = () => notificationSocket.emit('presence:subscribe');
+    if (notificationSocket.connected) subscribe();
 
     const handlePresenceUpdate = (data: { userId: string; status: 'online' | 'offline' }) => {
       if (userIds.includes(data.userId)) {
@@ -37,9 +42,11 @@ export const usePresence = (userIds: string[]) => {
     };
 
     // We use the global notification socket which broadcasts presence:update
+    notificationSocket.on('connect', subscribe);
     notificationSocket.on('presence:update', handlePresenceUpdate);
 
     return () => {
+      notificationSocket.off('connect', subscribe);
       notificationSocket.off('presence:update', handlePresenceUpdate);
     };
   }, [userIds.join(','), notificationSocket]);
