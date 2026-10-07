@@ -81,6 +81,31 @@ export interface ILeaderBoardUser {
   coinBalance: number;
 }
 
+/**
+ * Directory row shape — mirrors the `GET /users/directory` select exactly
+ * (D-03). Standalone (does NOT extend `ILeaderBoardUser`) because the
+ * directory response omits `coinBalance`.
+ */
+export interface IDirectoryUser {
+  id: string;
+  username: string;
+  firstname: string;
+  lastname: string;
+  image: string | null;
+  wins: number;
+  losses: number;
+  isOnline: boolean;
+  openToContest: boolean;
+}
+
+export interface IDirectoryPage {
+  data: IDirectoryUser[];
+  meta: {
+    nextCursor: string | null;
+    hasNextPage: boolean;
+  };
+}
+
 interface IPreferences {
   openToChallenge: boolean;
   darkMode: boolean;
@@ -259,19 +284,20 @@ export class User {
     return response.data as ILeaderBoardUser[];
   };
 
-  static fireOnlineSignal = () => {
-    return API.POST("/identity/online")
-      .then(async (response) => {
-        if (!response.success) {
-          Logger.info("error from this this end");
-          return false;
-        }
-        return response.data;
-      })
-      .catch((e) => {
-        Logger.error(e);
-        return;
-      });
+  /**
+   * Keyset-paginated player directory (`GET /users/directory`, D-02..D-08).
+   * `cursor` is the opaque `meta.nextCursor` from the previous page, or `null`
+   * for the first page. Returns the full `{ data, meta }` envelope so the
+   * query can drive `getNextPageParam` off `meta.hasNextPage`/`meta.nextCursor`.
+   */
+  static getDirectory = async (cursor: string | null): Promise<IDirectoryPage> => {
+    const response = await API.GET(
+      `/users/directory?limit=20${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`,
+    );
+    if (!response.success) {
+      throw new Error(response.message || "Failed to fetch players");
+    }
+    return response.data as IDirectoryPage;
   };
 
   static uploadProfileImage = (file: any) => {

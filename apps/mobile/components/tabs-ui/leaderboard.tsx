@@ -1,28 +1,27 @@
 import { useTheme } from "@/hooks/useThemeContext";
-import { User, ILeaderBoardUser } from "@/services/user";
-import React, { useEffect, useState } from "react";
-import { ScrollView, Text, View, Image } from "react-native";
+import { IDirectoryUser } from "@/services/user";
+import React, { useCallback, useEffect } from "react";
+import { ScrollView, Text, View, Image, TouchableOpacity } from "react-native";
 import NetworkImage from "@/components/tabs-ui/networkImage";
 import { Media } from "@/services/media";
 import { YouTubeSkeletonCard } from "@/components/tabs-ui/skelentonLoader";
-import { useLeaderboard } from "@/hooks/api/queries/useLeaderboard";
-
-import { usePresence } from "@/hooks/usePresence";
+import { useDirectory } from "@/hooks/api/queries/useDirectory";
 import { useProfileModalStore } from "@/services/profileModalStore";
-import { TouchableOpacity } from "react-native";
+import { Router } from "@/services/router";
+import { useFocusEffect } from "@react-navigation/native";
 
 interface LeaderBoardProps {
   refreshing: boolean;
 }
 
+const CAROUSEL_LIMIT = 10;
+
 const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
   const { theme } = useTheme();
-  const { data: leaderboardData, isLoading, refetch } = useLeaderboard();
-  const data = leaderboardData || [];
-  
-  // Extract user IDs for presence tracking
-  const userIds = data.map((user) => user.id);
-  const onlineStatus = usePresence(userIds);
+  const { players, isLoading, isError, refetch } = useDirectory();
+  // Server caps the directory ordering; the carousel only ever shows the
+  // first 10 rows of page 1 in server order (no client re-sort/merge — D-05).
+  const data = players.slice(0, CAROUSEL_LIMIT);
 
   useEffect(() => {
     if (refreshing) {
@@ -30,55 +29,53 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
     }
   }, [refreshing, refetch]);
 
-  const renderBadge = (index: number) => {
-    const colors = ["#1D9BF0", "#FFD700", "#C0C0C0", "#CD7F32", "#A1A1AA", "#A1A1AA"];
-    const bgColor = index < 6 ? colors[index] : "#A1A1AA";
-    
-    return (
-      <View
-        style={{
-          position: "absolute",
-          top: -12,
-          left: '50%',
-          transform: [{ translateX: -12 }],
-          backgroundColor: bgColor,
-          width: 28,
-          height: 28,
-          borderRadius: 50,
-          justifyContent: "center",
-          alignItems: "center",
-          zIndex: 20,
-          borderWidth: 2,
-          borderColor: "#fff",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.1,
-          shadowRadius: 2,
-          elevation: 3,
-        }}
-      >
-        <Text style={{ color: "#fff", fontSize: 14, fontWeight: "800" }}>
-          {index + 1}
-        </Text>
-      </View>
-    );
-  };
+  // Re-read isOnline when the home screen regains focus — the separate
+  // usePresence live subscription was dropped, so a focus refresh keeps the
+  // dot from going permanently stale (review L4). `useDirectory()` is
+  // parameterless by design, so this uses a useFocusEffect refetch rather
+  // than the `enabled: isFocused` form (review cycle-6 LOW).
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch]),
+  );
+
+  // First-page failure intentionally degrades to the same muted empty copy;
+  // recovery is via the home RefreshControl (UI-SPEC A).
+  const showEmpty = !isLoading && (isError || data.length === 0);
 
   return (
     <View style={{ marginTop: 20, marginBottom: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 16 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 16,
+        }}
+      >
         <Text
           style={{
-            fontWeight: "700",
-            fontSize: 18,
-            color: theme == false ? "#020B12" : "#ffffff",
+            fontWeight: "600",
+            fontSize: 20,
+            color: theme === false ? "#020B12" : "#ffffff",
           }}
         >
-          Leader Board
+          Players
         </Text>
-        <Text style={{ color: "#8F8F8F", fontSize: 12, fontWeight: "400" }}>
-          (This Week)
-        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => Router.push("/(tabs)/mainApp/players")}
+          style={{
+            minHeight: 44,
+            justifyContent: "center",
+            paddingVertical: 12,
+          }}
+        >
+          <Text style={{ color: "#1D9BF0", fontSize: 12, fontWeight: "600" }}>
+            See all players
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -94,27 +91,32 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
               />
             ))}
           </View>
+        ) : showEmpty ? (
+          <View style={{ paddingTop: 16, paddingBottom: 8 }}>
+            <Text style={{ color: "#8F8F8F", fontSize: 14, fontWeight: "400" }}>
+              No players to show yet
+            </Text>
+          </View>
         ) : (
           <View style={{ flexDirection: "row", gap: 16, paddingTop: 16 }}>
-            {data.map((user, index) => (
-              <TouchableOpacity 
-                key={user.id} 
+            {data.map((user: IDirectoryUser) => (
+              <TouchableOpacity
+                key={user.id}
                 style={{ alignItems: "center", width: 85 }}
                 onPress={() => useProfileModalStore.getState().showProfile(user.id)}
               >
-                <View 
-                  style={{ 
+                <View
+                  style={{
                     position: "relative",
                     width: 75,
                     height: 75,
                     borderRadius: 40,
-                    backgroundColor: theme === false ? '#EBF2FF' : '#1D1F20',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    padding: 4
+                    backgroundColor: theme === false ? "#EBF2FF" : "#1D1F20",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    padding: 4,
                   }}
                 >
-                  {renderBadge(index)}
                   <NetworkImage
                     uri={Media.GetProfileImageUris(user.image).small}
                     loadingUri={require("../../assets/images/profile-img.png")}
@@ -124,35 +126,42 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
                       borderRadius: 34,
                     }}
                   />
-                  {/* Status dot */}
-                  <View 
+                  {/* Presence dot — only isOnline === true is green. */}
+                  <View
+                    accessibilityLabel={user.isOnline ? "Online" : "Offline"}
                     style={{
-                      position: 'absolute',
+                      position: "absolute",
                       bottom: 4,
                       right: 4,
                       width: 20,
                       height: 20,
                       borderRadius: 10,
-                      backgroundColor: onlineStatus[user.id] ? '#22C55E' : '#94A3B8',
+                      backgroundColor: user.isOnline ? "#22C55E" : "#94A3B8",
                       borderWidth: 3,
-                      borderColor: theme === false ? '#EBF2FF' : '#1D1F20'
+                      borderColor: theme === false ? "#EBF2FF" : "#1D1F20",
                     }}
                   />
                 </View>
                 <Text
                   numberOfLines={1}
+                  ellipsizeMode="tail"
                   style={{
                     marginTop: 12,
                     fontSize: 14,
-                    color: theme == false ? "#020B12" : "#ffffff",
+                    color: theme === false ? "#020B12" : "#ffffff",
                     fontWeight: "600",
                   }}
                 >
                   @{user.username}
                 </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-                    <Image source={require('../../assets/icons/sk-coin.png')} style={{width: 18, height: 18, marginRight: 4}} />
-                    <Text style={{ color: "#8B8B8B", fontSize: 12, fontWeight: '500' }}>{user.wins * 100}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
+                  <Image
+                    source={require("../../assets/icons/sk-coin.png")}
+                    style={{ width: 18, height: 18, marginRight: 4 }}
+                  />
+                  <Text style={{ color: "#8B8B8B", fontSize: 12, fontWeight: "500" }}>
+                    {user.wins * 100}
+                  </Text>
                 </View>
               </TouchableOpacity>
             ))}

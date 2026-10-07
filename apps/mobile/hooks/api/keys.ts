@@ -21,6 +21,7 @@ export const queryKeys = {
     preferences: ["users", "me", "preferences"] as const,
     preferredCategories: ["users", "me", "preferredCategories"] as const,
     leaderboard: ["users", "leaderboard"] as const,
+    directory: ["users", "directory"] as const,
     search: (query: string) => ["users", "search", query] as const,
   },
   contests: {
