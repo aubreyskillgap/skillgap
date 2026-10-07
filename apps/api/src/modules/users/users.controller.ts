@@ -38,8 +38,12 @@ export class UsersController {
   ) {}
 
   @Get('presence')
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
   async getPresence(@Query('ids') ids: string | string[]) {
-    const userIds = Array.isArray(ids) ? ids : ids ? [ids] : [];
+    // WR-03: cap the fan-out. Each id costs 4 Redis round-trips, so an
+    // unbounded list is an authenticated amplification vector. Combined with
+    // the route throttle this bounds Redis load per client.
+    const userIds = (Array.isArray(ids) ? ids : ids ? [ids] : []).slice(0, 100);
     return this.presenceService.getOnlineStatus(userIds);
   }
 
