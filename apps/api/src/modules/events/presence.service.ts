@@ -243,11 +243,13 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Reconcile the DB projection the directory orders by. A member is dead ONLY
-   * when every live socket is heartbeat-managed AND its user-level lease has
-   * lapsed (invariant: a live non-managed socket exempts the user). Cleans up
-   * the dead members' keys, flips `isOnline` false, and RETURNS the dead ids;
-   * broadcasting is the gateway's responsibility.
+   * Reconcile the DB projection the directory orders by. A member is dead when
+   * EITHER (a) every live socket is heartbeat-managed AND its user-level lease
+   * has lapsed, OR (b) it has no live sockets and no managed markers at all — a
+   * stale legacy session whose socket hash expired without a graceful
+   * disconnect (WR-02). Invariant: a live non-managed socket exempts the user.
+   * Cleans up the dead members' keys, flips `isOnline` false, and RETURNS the
+   * dead ids; broadcasting is the gateway's responsibility.
    */
   async sweepExpired(): Promise<string[]> {
     const online = await this.redis.smembers(this.ONLINE_USERS_KEY);
@@ -272,7 +274,15 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
       const nonManagedLive = liveSockets.filter(
         (socketId) => !managed.has(socketId),
       );
-      if (nonManagedLive.length === 0 && managed.size > 0 && !leaseExists) {
+      // WR-02: a member with NO live sockets and NO managed markers is a stale
+      // legacy (already-shipped, non-heartbeating) session whose socket hash has
+      // expired without a graceful disconnect ever SREM-ing it from
+      // `online_users`. Reconcile it too, otherwise `isOnline` stays true
+      // forever and the directory keeps reporting the user online.
+      const noLiveState = liveSockets.length === 0 && managed.size === 0;
+      const lapsedManaged =
+        nonManagedLive.length === 0 && managed.size > 0 && !leaseExists;
+      if (noLiveState || lapsedManaged) {
         dead.push(id);
       }
     });
