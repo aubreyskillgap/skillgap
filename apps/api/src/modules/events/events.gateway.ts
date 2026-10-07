@@ -28,6 +28,7 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   @WebSocketServer() server: Server;
   private readonly logger = new Logger(EventsGateway.name);
   private validationInterval: NodeJS.Timeout;
+  private sweepInterval: NodeJS.Timeout;
 
   constructor(
     private readonly presenceService: PresenceService,
@@ -41,11 +42,34 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     this.validationInterval = setInterval(() => {
       this.validateTokens();
     }, 5 * 60 * 1000);
+
+    // D-09/D-10: the gateway owns the presence sweeper timer and broadcast; the
+    // service owns the state. Every 30s, reconcile heartbeat-managed sessions
+    // whose lease has lapsed back offline (USERS-02 backstop). No second
+    // ScheduleModule.forRoot() is introduced.
+    this.sweepInterval = setInterval(() => {
+      void this.sweepPresence();
+    }, 30_000);
+  }
+
+  private async sweepPresence() {
+    try {
+      const dead = await this.presenceService.sweepExpired();
+      for (const id of dead) {
+        this.server.to('presence:subscribers').emit('presence:update', { userId: id, status: 'offline' });
+      }
+    } catch (err) {
+      // A Redis blip must never become an unhandled rejection on the timer.
+      this.logger.warn(`Presence sweep failed: ${(err as Error)?.message ?? err}`);
+    }
   }
 
   onModuleDestroy() {
     if (this.validationInterval) {
       clearInterval(this.validationInterval);
+    }
+    if (this.sweepInterval) {
+      clearInterval(this.sweepInterval);
     }
   }
 
@@ -104,9 +128,14 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     client.join(`user:${userId}`);
     
     this.logger.log(`User ${userId} connected (${client.id})`);
-    
-    // Broadcast presence update (optimized)
-    this.server.to('presence:subscribers').emit('presence:update', { userId, status: 'online' });
+
+    // Connect is the primary online signal. Broadcast (and project to the DB)
+    // only on a real false->true transition, so an already-online reconnect
+    // does not re-broadcast (transition-only, review LOW).
+    const transitioned = await this.presenceService.markDbOnline(userId);
+    if (transitioned) {
+      this.server.to('presence:subscribers').emit('presence:update', { userId, status: 'online' });
+    }
   }
 
   async handleDisconnect(client: Socket) {
@@ -123,10 +152,33 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     }
   }
 
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('presence:heartbeat')
+  async handleHeartbeat(client: Socket) {
+    const user = client.data.user;
+    if (!user) return;
+    // Identity comes ONLY from the authenticated socket JWT — never the payload
+    // (T-03-03 spoofing mitigation).
+    const userId = user.id || user.sub;
+
+    // touch() refreshes the user-level lease and records this socket as
+    // heartbeat-managed, returning true only on a first-time lease transition.
+    const isNewLease = await this.presenceService.touch(userId, client.id);
+    if (isNewLease) {
+      const transitioned = await this.presenceService.markDbOnline(userId);
+      if (transitioned) {
+        this.server.to('presence:subscribers').emit('presence:update', { userId, status: 'online' });
+      }
+    }
+  }
+
   @SubscribeMessage('presence:subscribe')
   handlePresenceSubscribe(client: Socket) {
     client.join('presence:subscribers');
     this.logger.log(`Socket ${client.id} subscribed to presence updates`);
+    // Ack so a subscriber can deterministically await room membership before a
+    // subject socket connects (review cycle-6 LOW).
+    return { subscribed: true };
   }
 
   @UseGuards(WsJwtGuard)
