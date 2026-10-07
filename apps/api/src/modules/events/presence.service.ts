@@ -255,6 +255,10 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
     const online = await this.redis.smembers(this.ONLINE_USERS_KEY);
     if (online.length === 0) return [];
 
+    // Cheap read pass to shortlist candidates; the authoritative "still dead?"
+    // check and the key deletion then happen atomically per candidate inside
+    // `reconcileIfDead` (WR-04), so a heartbeat that lands after this read is
+    // observed and the user is spared.
     const pipeline = this.redis.pipeline();
     for (const id of online) {
       pipeline.hkeys(`${this.USER_SOCKETS_PREFIX}${id}`);
@@ -263,7 +267,7 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
     }
 
     const res = await pipeline.exec();
-    const dead: string[] = [];
+    const candidates: string[] = [];
 
     online.forEach((id, index) => {
       const base = index * 3;
@@ -283,20 +287,22 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
       const lapsedManaged =
         nonManagedLive.length === 0 && managed.size > 0 && !leaseExists;
       if (noLiveState || lapsedManaged) {
-        dead.push(id);
+        candidates.push(id);
       }
     });
 
-    if (dead.length === 0) return [];
+    if (candidates.length === 0) return [];
 
-    const cleanup = this.redis.pipeline();
-    for (const id of dead) {
-      cleanup.srem(this.ONLINE_USERS_KEY, id);
-      cleanup.del(`${this.PRESENCE_PREFIX}${id}`);
-      cleanup.del(`${this.PRESENCE_MANAGED_PREFIX}${id}`);
-      cleanup.del(`${this.USER_SOCKETS_PREFIX}${id}`);
+    // Re-check-and-delete atomically per candidate so the read above can never
+    // delete a session that heartbeated in the meantime.
+    const dead: string[] = [];
+    for (const id of candidates) {
+      if (await this.reconcileIfDead(id)) {
+        dead.push(id);
+      }
     }
-    await cleanup.exec();
+
+    if (dead.length === 0) return [];
 
     await this.prisma.user.updateMany({
       where: { id: { in: dead } },
@@ -304,6 +310,57 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
     });
 
     return dead;
+  }
+
+  /**
+   * Atomically re-evaluate the dead condition and clean up the user's keys in a
+   * single Lua `eval` (WR-04). Because Redis serialises the script, a `touch()`
+   * that raced the sweeper's read pass is observed here: if the lease now
+   * exists, or a live non-managed socket appeared, the user is spared and
+   * nothing is deleted. Returns true when the user was reconciled.
+   */
+  private async reconcileIfDead(userId: string): Promise<boolean> {
+    const script = `
+      local liveSockets = redis.call('HKEYS', KEYS[1])
+      local managed = redis.call('SMEMBERS', KEYS[3])
+      local leaseExists = redis.call('EXISTS', KEYS[4])
+
+      local managedSet = {}
+      for i = 1, #managed do
+        managedSet[managed[i]] = true
+      end
+
+      local nonManagedLive = 0
+      for i = 1, #liveSockets do
+        if not managedSet[liveSockets[i]] then
+          nonManagedLive = nonManagedLive + 1
+        end
+      end
+
+      local noLiveState = (#liveSockets == 0 and #managed == 0)
+      local lapsedManaged = (nonManagedLive == 0 and #managed > 0 and leaseExists == 0)
+
+      if noLiveState or lapsedManaged then
+        redis.call('SREM', KEYS[2], ARGV[1])
+        redis.call('DEL', KEYS[4])
+        redis.call('DEL', KEYS[3])
+        redis.call('DEL', KEYS[1])
+        return 1
+      end
+      return 0
+    `;
+
+    const result = await this.redis.eval(
+      script,
+      4,
+      `${this.USER_SOCKETS_PREFIX}${userId}`,
+      this.ONLINE_USERS_KEY,
+      `${this.PRESENCE_MANAGED_PREFIX}${userId}`,
+      `${this.PRESENCE_PREFIX}${userId}`,
+      userId,
+    );
+
+    return Number(result) === 1;
   }
 
   async getOnlineCount(): Promise<number> {
