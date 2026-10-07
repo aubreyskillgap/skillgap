@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Pressable,
+  Linking,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { useTheme } from "@/hooks/useThemeContext";
@@ -22,6 +23,50 @@ import { Media } from "@/services/media";
 import { ChevronLeftIcon } from "react-native-heroicons/outline";
 import { widthPercentageToDP as wp, heightPercentageToDP as hp } from "react-native-responsive-screen";
 
+type SocialType = "twitter" | "instagram" | "tikTok" | "youtube" | "facebook";
+
+/** Fixed render order for the social-handles row (D-13). */
+const SOCIAL_ORDER: SocialType[] = ["twitter", "instagram", "tikTok", "youtube", "facebook"];
+
+const SOCIAL_LABELS: Record<SocialType, string> = {
+  twitter: "Open Twitter profile",
+  instagram: "Open Instagram profile",
+  tikTok: "Open TikTok profile",
+  youtube: "Open YouTube profile",
+  facebook: "Open Facebook profile",
+};
+
+/**
+ * Normalize a stored social handle to an explicit platform URL before opening.
+ * A value that already looks like an absolute URL is passed through; a bare
+ * handle (optionally prefixed with `@`) is mapped to the per-platform template.
+ * Returns null for an empty handle so nothing is ever opened.
+ */
+export const normalizeSocialUrl = (
+  type: SocialType,
+  handle: string | null | undefined,
+): string | null => {
+  const trimmed = handle?.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+
+  const username = trimmed.replace(/^@/, "");
+  switch (type) {
+    case "twitter":
+      return `https://twitter.com/${username}`;
+    case "instagram":
+      return `https://instagram.com/${username}`;
+    case "facebook":
+      return `https://facebook.com/${username}`;
+    case "tikTok":
+      return `https://www.tiktok.com/@${username}`;
+    case "youtube":
+      return `https://www.youtube.com/@${username}`;
+    default:
+      return null;
+  }
+};
+
 const UserProfileModal = () => {
   const { theme } = useTheme();
   const { isVisible, userId, hideProfile } = useProfileModalStore();
@@ -34,9 +79,9 @@ const UserProfileModal = () => {
   const isMe = currentUser?.id === user?.id;
   const isOnline = userId ? presence[userId] : false;
 
-  const renderSocialIcon = (type: string, value: string | null | undefined) => {
+  const renderSocialIcon = (type: SocialType, value: string | null | undefined) => {
     if (!value) return null;
-    
+
     let iconSource;
     switch (type) {
       case "twitter":
@@ -45,7 +90,7 @@ const UserProfileModal = () => {
       case "instagram":
         iconSource = require("@/assets/icons/instagram.png");
         break;
-      case "tiktok":
+      case "tikTok":
         iconSource = require("@/assets/icons/tiktok.png");
         break;
       case "facebook":
@@ -58,8 +103,25 @@ const UserProfileModal = () => {
         return null;
     }
 
+    const handlePress = () => {
+      const url = normalizeSocialUrl(type, value);
+      if (!url) return;
+      Linking.canOpenURL(url).then((supported) => {
+        if (supported) {
+          Linking.openURL(url);
+        }
+      });
+    };
+
     return (
-      <TouchableOpacity key={type} style={styles.socialIconContainer}>
+      <TouchableOpacity
+        key={type}
+        style={styles.socialIconContainer}
+        onPress={handlePress}
+        accessibilityRole="button"
+        accessibilityLabel={SOCIAL_LABELS[type]}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      >
         <Image source={iconSource} style={styles.socialIcon} />
       </TouchableOpacity>
     );
@@ -126,7 +188,8 @@ const UserProfileModal = () => {
                         <Text style={[styles.username, { color: theme === false ? "#020B12" : "#8F8F8F" }]}>@{user.username}</Text>
                       </View>
                       <View style={styles.socialLinks}>
-                        {user.socials && Object.entries(user.socials).map(([type, value]) => renderSocialIcon(type, value))}
+                        {user.socials &&
+                          SOCIAL_ORDER.map((type) => renderSocialIcon(type, user.socials?.[type]))}
                       </View>
                     </View>
 
@@ -306,7 +369,7 @@ const styles = StyleSheet.create({
   },
   socialLinks: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
   socialIconContainer: {
     width: 24,
