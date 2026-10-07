@@ -68,7 +68,10 @@ model User {
   bankAccounts          BankAccount[]
   expoPushToken         String?
   country               String               @default("Nigeria")
+  isOnline       Boolean @default(false)
+  openToContest  Boolean @default(true)
 
+  @@index([isOnline(sort: Desc), openToContest(sort: Desc), lastActiveAt(sort: Desc), id], map: "users_directory_order_idx")
   @@map("users")
 }
 
