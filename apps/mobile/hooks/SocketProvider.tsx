@@ -1,5 +1,6 @@
 import React, { createContext, useContext, ReactNode, useEffect } from 'react';
 import { useSocket } from './useSocket';
+import { useHeartbeat } from './useHeartbeat';
 import { Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSessionStore } from '@/services/user';
@@ -26,6 +27,11 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
   const token = SessionStore.accessToken();
   
   const { socket: notificationSocket, isConnected: isNotificationConnected } = useSocket('notifications', token);
+
+  // Global 60s presence heartbeat over the provider's own socket instance. The
+  // socket is passed as an argument because a component cannot consume the
+  // context it provides.
+  useHeartbeat(notificationSocket);
 
   const handleDisconnect = () => {
     console.log('Manually disconnecting global notification socket...');
