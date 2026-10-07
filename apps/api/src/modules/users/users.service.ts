@@ -381,7 +381,13 @@ export class UsersService {
 
     const baseWhere: Prisma.UserWhereInput = {
       deletedAt: null,
-      roles: { some: { role: { name: 'user' } } },
+      // WR-05: mirror `getAllUsers` — a player must carry the `user` role and
+      // NO other role, so admin/staff accounts are never surfaced in the
+      // client-facing directory.
+      roles: {
+        some: { role: { name: 'user' } },
+        none: { role: { name: { not: 'user' } } },
+      },
       id: { notIn: [currentUserId, ...blocked] },
     };
 
