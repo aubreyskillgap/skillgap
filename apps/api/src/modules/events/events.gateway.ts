@@ -49,9 +49,14 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   afterInit(server: Server) {
     this.logger.log('WebSocket Gateway initialized');
     
-    // Periodically validate all connected socket tokens (every 5 minutes)
+    // Periodically validate all connected socket tokens (every 5 minutes).
+    // WR-01: a rejected tick must never become an unhandled rejection — the
+    // repo has no `process.on('unhandledRejection')`, so Node would terminate
+    // the process on a Redis blip. Guard the fire-and-forget tick.
     this.validationInterval = setInterval(() => {
-      this.validateTokens();
+      void this.validateTokens().catch((err) =>
+        this.logger.warn(`Token validation failed: ${(err as Error)?.message ?? err}`),
+      );
     }, 5 * 60 * 1000);
 
     // D-09/D-10: the gateway owns the presence sweeper timer and broadcast; the
@@ -124,7 +129,14 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
       }
     }
 
-    await this.presenceService.refreshSockets(verified);
+    // WR-01: refreshSockets does a Redis `pipeline.exec()`; a Redis blip on
+    // the 5-minute tick must not reject out of `validateTokens`. Mirror the
+    // `sweepPresence` guard so the failure is logged, not fatal.
+    try {
+      await this.presenceService.refreshSockets(verified);
+    } catch (err) {
+      this.logger.warn(`Presence liveness refresh failed: ${(err as Error)?.message ?? err}`);
+    }
   }
 
   @UseGuards(WsJwtGuard)
@@ -153,19 +165,30 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
     const user = client.data.user;
     const userId = user.id || user.sub;
-    await this.presenceService.markOnline(userId, client.id);
-    
+    // WR-01: Nest invokes handleConnection without awaiting it, so a rejected
+    // presence write would be an unhandled rejection. Guard each Redis-backed
+    // await; a blip must degrade presence, not crash the process.
+    try {
+      await this.presenceService.markOnline(userId, client.id);
+    } catch (err) {
+      this.logger.warn(`Failed to mark user ${userId} online: ${(err as Error)?.message ?? err}`);
+    }
+
     // Join user's personal room for direct notifications
     client.join(`user:${userId}`);
-    
+
     this.logger.log(`User ${userId} connected (${client.id})`);
 
     // Connect is the primary online signal. Broadcast (and project to the DB)
     // only on a real false->true transition, so an already-online reconnect
     // does not re-broadcast (transition-only, review LOW).
-    const transitioned = await this.presenceService.markDbOnline(userId);
-    if (transitioned) {
-      this.server.to('presence:subscribers').emit('presence:update', { userId, status: 'online' });
+    try {
+      const transitioned = await this.presenceService.markDbOnline(userId);
+      if (transitioned) {
+        this.server.to('presence:subscribers').emit('presence:update', { userId, status: 'online' });
+      }
+    } catch (err) {
+      this.logger.warn(`Failed to project user ${userId} online: ${(err as Error)?.message ?? err}`);
     }
   }
 
@@ -176,7 +199,16 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     const user = client.data.user;
     if (user) {
       const userId = user.id || user.sub;
-      const fullyOffline = await this.presenceService.markOffline(userId, client.id);
+      // WR-01: handleDisconnect is fire-and-forget from Nest's perspective. If
+      // the Redis-backed offline transition rejects, log and stay conservative
+      // (treat as not-fully-offline) rather than crash on an unhandled
+      // rejection.
+      let fullyOffline = false;
+      try {
+        fullyOffline = await this.presenceService.markOffline(userId, client.id);
+      } catch (err) {
+        this.logger.warn(`Failed to mark user ${userId} offline: ${(err as Error)?.message ?? err}`);
+      }
       
       this.logger.log(`User ${userId} disconnected socket ${client.id} (Fully offline: ${fullyOffline})`);
       
