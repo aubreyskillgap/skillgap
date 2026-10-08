@@ -20,6 +20,17 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
    *  lapsed-but-not-yet-swept session keeps its managed-socket marker. */
   static readonly PRESENCE_MANAGED_TTL_SECONDS = 3600;
 
+  /**
+   * WR-07: a non-managed (legacy, non-heartbeating) socket is trusted only
+   * while its `user_sockets` entry was refreshed recently — hash membership
+   * alone is residue, not liveness. The gateway's 5-minute `validateTokens`
+   * loop refreshes every genuinely-connected socket via `refreshSockets`, so a
+   * live legacy client stays inside this window (3x the refresh interval for
+   * slack), while crash residue ages out and is reclaimed instead of keeping
+   * the user falsely online forever.
+   */
+  static readonly PRESENCE_SOCKET_LIVENESS_SECONDS = 900;
+
   private readonly PRESENCE_PREFIX = 'presence:';
   private readonly PRESENCE_MANAGED_PREFIX = 'presence_managed:';
 
@@ -50,7 +61,9 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
     const pipeline = this.redis.pipeline();
     pipeline.sadd(this.ONLINE_USERS_KEY, userId);
     pipeline.hset(userSocketKey, socketId, Date.now());
-    // Auto-cleanup stale socket hash after 1 hour if no updates
+    // Safety-net key TTL. Liveness is judged per-field against
+    // PRESENCE_SOCKET_LIVENESS_SECONDS, and the gateway bumps this TTL for
+    // genuinely-connected sockets (WR-07).
     pipeline.expire(userSocketKey, 3600);
     await pipeline.exec();
   }
@@ -94,6 +107,28 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
     await pipeline.exec();
 
     return Number(existed) === 0;
+  }
+
+  /**
+   * WR-07: refresh the liveness timestamp for sockets the gateway has just
+   * re-verified as connected (its 5-minute token-validation loop). Without this
+   * a legacy socket's entry ages past `PRESENCE_SOCKET_LIVENESS_SECONDS` and is
+   * demoted while still connected; with it, only crash residue ages out. The
+   * key TTL is bumped too so the refresh lands in a key that will not expire
+   * out from under the entry.
+   */
+  async refreshSockets(
+    entries: Array<{ userId: string; socketId: string }>,
+  ): Promise<void> {
+    if (entries.length === 0) return;
+    const now = Date.now();
+    const pipeline = this.redis.pipeline();
+    for (const { userId, socketId } of entries) {
+      const userSocketKey = `${this.USER_SOCKETS_PREFIX}${userId}`;
+      pipeline.hset(userSocketKey, socketId, now);
+      pipeline.expire(userSocketKey, 3600);
+    }
+    await pipeline.exec();
   }
 
   /**
@@ -186,21 +221,28 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Reads presence for a batch of ids, preserving the existing
-   * `Record<string, boolean>` shape. The per-user TTL lease is authoritative
-   * ONLY when EVERY currently-connected socket for the user is
-   * heartbeat-managed (cycle-3 LOW / review HIGH-2): a lapsed lease then reads
-   * offline before the sweeper runs. If any live socket is NOT managed (an
-   * already-shipped build, or a second device that has never heartbeated), the
-   * legacy `online_users` SET membership is the truth — connect stays primary.
+   * `Record<string, boolean>` shape. Liveness is judged per socket (WR-07): a
+   * non-managed socket counts only while its `user_sockets` entry is inside
+   * `PRESENCE_SOCKET_LIVENESS_SECONDS`, so crash residue reads offline and
+   * agrees with `sweepExpired`/`User.isOnline`. The per-user TTL lease is
+   * authoritative ONLY when EVERY live socket is heartbeat-managed (cycle-3
+   * LOW / review HIGH-2): a lapsed lease then reads offline before the sweeper
+   * runs. If any live socket is NOT managed (an already-shipped build, or a
+   * second device that has never heartbeated), connect stays primary.
    */
   async getOnlineStatus(userIds: string[]): Promise<Record<string, boolean>> {
     if (userIds.length === 0) return {};
+
+    const livenessMs = PresenceService.PRESENCE_SOCKET_LIVENESS_SECONDS * 1000;
+    const now = Date.now();
 
     const pipeline = this.redis.pipeline();
     for (const id of userIds) {
       pipeline.sismember(this.ONLINE_USERS_KEY, id);
       pipeline.smembers(`${this.PRESENCE_MANAGED_PREFIX}${id}`);
-      pipeline.hkeys(`${this.USER_SOCKETS_PREFIX}${id}`);
+      // HGETALL yields socketId -> lastSeen so liveness is judged on freshness,
+      // not raw hash membership (WR-07).
+      pipeline.hgetall(`${this.USER_SOCKETS_PREFIX}${id}`);
       pipeline.exists(`${this.PRESENCE_PREFIX}${id}`);
     }
 
@@ -211,7 +253,7 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
       const base = index * 4;
       const inOnlineSet = Number(res?.[base]?.[1] ?? 0) === 1;
       const managed = new Set((res?.[base + 1]?.[1] as string[]) ?? []);
-      const liveSockets = (res?.[base + 2]?.[1] as string[]) ?? [];
+      const socketHash = (res?.[base + 2]?.[1] as Record<string, string>) ?? {};
       const leaseExists = Number(res?.[base + 3]?.[1] ?? 0) === 1;
 
       if (!inOnlineSet) {
@@ -219,8 +261,9 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
-      const nonManagedLive = liveSockets.some(
-        (socketId) => !managed.has(socketId),
+      const nonManagedLive = Object.entries(socketHash).some(
+        ([socketId, lastSeen]) =>
+          !managed.has(socketId) && now - Number(lastSeen) <= livenessMs,
       );
       if (nonManagedLive) {
         // Legacy connect-primary truth (the user is in `online_users`).
@@ -235,8 +278,9 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
-      // No managed sockets at all — a shipped non-heartbeating session.
-      statusMap[id] = true;
+      // No managed sockets and no recently-seen legacy socket: nothing is
+      // actually live, so agree with the sweeper that reconciles this residue.
+      statusMap[id] = false;
     });
 
     return statusMap;
@@ -244,16 +288,20 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Reconcile the DB projection the directory orders by. A member is dead when
-   * EITHER (a) every live socket is heartbeat-managed AND its user-level lease
-   * has lapsed, OR (b) it has no live sockets and no managed markers at all — a
-   * stale legacy session whose socket hash expired without a graceful
-   * disconnect (WR-02). Invariant: a live non-managed socket exempts the user.
-   * Cleans up the dead members' keys, flips `isOnline` false, and RETURNS the
-   * dead ids; broadcasting is the gateway's responsibility.
+   * EITHER (a) every recently-seen socket is heartbeat-managed AND its
+   * user-level lease has lapsed, OR (b) it has no recently-seen socket and no
+   * managed markers at all — stale legacy residue (WR-02/WR-07). Liveness is
+   * the freshness of each socket entry, so crash residue ages out instead of
+   * keeping the user online forever. Invariant: a live non-managed socket
+   * exempts the user. Cleans up the dead members' keys, flips `isOnline` false,
+   * and RETURNS the dead ids; broadcasting is the gateway's responsibility.
    */
   async sweepExpired(): Promise<string[]> {
     const online = await this.redis.smembers(this.ONLINE_USERS_KEY);
     if (online.length === 0) return [];
+
+    const livenessMs = PresenceService.PRESENCE_SOCKET_LIVENESS_SECONDS * 1000;
+    const now = Date.now();
 
     // Cheap read pass to shortlist candidates; the authoritative "still dead?"
     // check and the key deletion then happen atomically per candidate inside
@@ -261,7 +309,7 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
     // observed and the user is spared.
     const pipeline = this.redis.pipeline();
     for (const id of online) {
-      pipeline.hkeys(`${this.USER_SOCKETS_PREFIX}${id}`);
+      pipeline.hgetall(`${this.USER_SOCKETS_PREFIX}${id}`);
       pipeline.smembers(`${this.PRESENCE_MANAGED_PREFIX}${id}`);
       pipeline.exists(`${this.PRESENCE_PREFIX}${id}`);
     }
@@ -271,19 +319,18 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
 
     online.forEach((id, index) => {
       const base = index * 3;
-      const liveSockets = (res?.[base]?.[1] as string[]) ?? [];
+      const socketHash = (res?.[base]?.[1] as Record<string, string>) ?? {};
       const managed = new Set((res?.[base + 1]?.[1] as string[]) ?? []);
       const leaseExists = Number(res?.[base + 2]?.[1] ?? 0) === 1;
 
-      const nonManagedLive = liveSockets.filter(
-        (socketId) => !managed.has(socketId),
+      // WR-07: only a recently-refreshed non-managed entry is live; hash
+      // residue (crash / expired legacy entry) is not. This is the same rule
+      // `getOnlineStatus` uses, so the read API and `User.isOnline` agree.
+      const nonManagedLive = Object.entries(socketHash).filter(
+        ([socketId, lastSeen]) =>
+          !managed.has(socketId) && now - Number(lastSeen) <= livenessMs,
       );
-      // WR-02: a member with NO live sockets and NO managed markers is a stale
-      // legacy (already-shipped, non-heartbeating) session whose socket hash has
-      // expired without a graceful disconnect ever SREM-ing it from
-      // `online_users`. Reconcile it too, otherwise `isOnline` stays true
-      // forever and the directory keeps reporting the user online.
-      const noLiveState = liveSockets.length === 0 && managed.size === 0;
+      const noLiveState = nonManagedLive.length === 0 && managed.size === 0;
       const lapsedManaged =
         nonManagedLive.length === 0 && managed.size > 0 && !leaseExists;
       if (noLiveState || lapsedManaged) {
@@ -321,9 +368,11 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
    */
   private async reconcileIfDead(userId: string): Promise<boolean> {
     const script = `
-      local liveSockets = redis.call('HKEYS', KEYS[1])
+      local sockets = redis.call('HGETALL', KEYS[1])
       local managed = redis.call('SMEMBERS', KEYS[3])
       local leaseExists = redis.call('EXISTS', KEYS[4])
+      local now = tonumber(ARGV[2])
+      local livenessMs = tonumber(ARGV[3])
 
       local managedSet = {}
       for i = 1, #managed do
@@ -331,13 +380,15 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
       end
 
       local nonManagedLive = 0
-      for i = 1, #liveSockets do
-        if not managedSet[liveSockets[i]] then
+      for i = 1, #sockets, 2 do
+        local socketId = sockets[i]
+        local lastSeen = tonumber(sockets[i + 1]) or 0
+        if not managedSet[socketId] and (now - lastSeen) <= livenessMs then
           nonManagedLive = nonManagedLive + 1
         end
       end
 
-      local noLiveState = (#liveSockets == 0 and #managed == 0)
+      local noLiveState = (nonManagedLive == 0 and #managed == 0)
       local lapsedManaged = (nonManagedLive == 0 and #managed > 0 and leaseExists == 0)
 
       if noLiveState or lapsedManaged then
@@ -358,6 +409,8 @@ export class PresenceService implements OnModuleInit, OnModuleDestroy {
       `${this.PRESENCE_MANAGED_PREFIX}${userId}`,
       `${this.PRESENCE_PREFIX}${userId}`,
       userId,
+      Date.now(),
+      PresenceService.PRESENCE_SOCKET_LIVENESS_SECONDS * 1000,
     );
 
     return Number(result) === 1;

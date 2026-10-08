@@ -84,6 +84,12 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
     this.logger.log(`Performing periodic validation for ${sockets.length} sockets...`);
 
+    // WR-07: a socket that passes verification is genuinely connected. Refresh
+    // its presence liveness timestamp so a legacy (non-heartbeating) client is
+    // never demoted by the liveness window while it stays connected, and only
+    // crash residue ages out.
+    const verified: Array<{ userId: string; socketId: string }> = [];
+
     for (const socket of sockets) {
       const token = socket.handshake.auth?.token || socket.handshake.query?.token;
       if (!token) {
@@ -94,11 +100,20 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
       try {
         await this.jwtService.verifyAsync(token);
+        const socketData = socket.data as {
+          user?: { id?: string; sub?: string };
+        };
+        const userId = socketData.user?.id ?? socketData.user?.sub;
+        if (userId) {
+          verified.push({ userId, socketId: socket.id });
+        }
       } catch (err) {
         this.logger.warn(`Disconnecting socket ${socket.id} - Token expired or invalid: ${err.message}`);
         socket.disconnect();
       }
     }
+
+    await this.presenceService.refreshSockets(verified);
   }
 
   @UseGuards(WsJwtGuard)
