@@ -12,6 +12,7 @@ import {
 } from './types/directory-cursor';
 import { MediaService } from '../media/media.service';
 import { BlocksService } from '../blocks/blocks.service';
+import { PresenceService } from '../events/presence.service';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { Multer } from 'multer';
 
@@ -21,6 +22,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly mediaService: MediaService,
     private readonly blocksService: BlocksService,
+    private readonly presenceService: PresenceService,
   ) {}
 
   async getUserById(id: string, currentUserId?: string) {
@@ -450,6 +452,28 @@ export class UsersService {
       })),
       meta: { nextCursor, hasNextPage },
     };
+  }
+
+  /**
+   * GET /users/presence (WR-03 cap + WR-08 block filter).
+   *
+   * Resolves online state for caller-supplied ids. The caller's own id and any
+   * mutually-blocked user are stripped before the Redis read, so this endpoint
+   * cannot be used to observe the online state of a user who blocked the caller
+   * — consistent with `getDirectory`. Purely subtractive: it only removes
+   * entries, never adds.
+   */
+  async getPresence(currentUserId: string, ids: string[]) {
+    // WR-03: cap the fan-out. Each id costs Redis round-trips, so an unbounded
+    // list is an authenticated amplification vector.
+    const requested = ids.slice(0, 100);
+    if (requested.length === 0) return {};
+
+    const blocked = await this.blocksService.getMutualBlockIds(currentUserId);
+    const excluded = new Set([currentUserId, ...blocked]);
+    const allowed = requested.filter((id) => !excluded.has(id));
+
+    return this.presenceService.getOnlineStatus(allowed);
   }
 
   /**

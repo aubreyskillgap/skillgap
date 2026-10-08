@@ -24,7 +24,6 @@ import { UpdatePushTokenDto } from './dto/update-push-token.dto';
 import { DirectoryQueryDto } from './dto/directory-query.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { memoryStorage } from 'multer';
-import { PresenceService } from '../events/presence.service';
 import { Permissions } from '../permissions/decorators/permissions.decorator';
 
 const upload = memoryStorage();
@@ -32,19 +31,16 @@ const upload = memoryStorage();
 @UseGuards(JwtAuthGuard)
 @Controller('users')
 export class UsersController {
-  constructor(
-    private readonly usersService: UsersService,
-    private readonly presenceService: PresenceService,
-  ) {}
+  constructor(private readonly usersService: UsersService) {}
 
   @Get('presence')
   @Throttle({ default: { limit: 60, ttl: 60000 } })
-  async getPresence(@Query('ids') ids: string | string[]) {
-    // WR-03: cap the fan-out. Each id costs 4 Redis round-trips, so an
-    // unbounded list is an authenticated amplification vector. Combined with
-    // the route throttle this bounds Redis load per client.
-    const userIds = (Array.isArray(ids) ? ids : ids ? [ids] : []).slice(0, 100);
-    return this.presenceService.getOnlineStatus(userIds);
+  async getPresence(@Req() req: any, @Query('ids') ids: string | string[]) {
+    // WR-03 cap + WR-08 mutual-block filter live in the service so this stays
+    // a thin controller (T-03-02): a caller cannot read the online state of a
+    // user who blocked them.
+    const userIds = Array.isArray(ids) ? ids : ids ? [ids] : [];
+    return this.usersService.getPresence(req.user.sub, userIds);
   }
 
   @Get()
