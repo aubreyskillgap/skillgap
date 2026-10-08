@@ -30,6 +30,17 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   private validationInterval: NodeJS.Timeout;
   private sweepInterval: NodeJS.Timeout;
 
+  /**
+   * CR-04: the gateway uses a regex/dynamic namespace, so Nest resolves
+   * `this.server` to a socket.io `ParentNamespace`. A ParentNamespace holds no
+   * live sockets directly — they live under its `children` — so
+   * `this.server.sockets` is always an empty Map. Track authenticated sockets
+   * explicitly instead: independent of the ParentNamespace internals, it gives
+   * `validateTokens` the real live set for the WR-07 liveness refresh and the
+   * periodic JWT-expiry disconnect control.
+   */
+  private readonly connectedSockets = new Map<string, Socket>();
+
   constructor(
     private readonly presenceService: PresenceService,
     private readonly jwtService: JwtService,
@@ -74,12 +85,12 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   }
 
   private async validateTokens() {
-    // When using dynamic namespaces (regex), this.server is a ParentNamespace.
-    // fetchSockets() is not supported on ParentNamespace, so we iterate through the 'sockets' Map.
-    const socketsMap = (this.server as any).sockets;
-    if (!socketsMap || !(socketsMap instanceof Map)) return;
-
-    const sockets = Array.from(socketsMap.values()) as Socket[];
+    // CR-04: iterate the explicit connected-socket registry, NOT
+    // `(this.server as any).sockets`. With a regex namespace `this.server` is a
+    // ParentNamespace whose `.sockets` Map is always empty, so the previous
+    // implementation returned early on every tick and neither refreshed
+    // presence liveness (WR-07) nor disconnected expired-token sockets.
+    const sockets = Array.from(this.connectedSockets.values());
     if (sockets.length === 0) return;
 
     this.logger.log(`Performing periodic validation for ${sockets.length} sockets...`);
@@ -135,6 +146,11 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
       return;
     }
 
+    // CR-04: track the authenticated socket so the periodic token-validation
+    // loop (and the WR-07 liveness refresh it drives) operates over real live
+    // sockets rather than the always-empty ParentNamespace `.sockets` Map.
+    this.connectedSockets.set(client.id, client);
+
     const user = client.data.user;
     const userId = user.id || user.sub;
     await this.presenceService.markOnline(userId, client.id);
@@ -154,6 +170,9 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   }
 
   async handleDisconnect(client: Socket) {
+    // CR-04: drop from the registry first so a closed socket is never treated
+    // as live by the periodic validation loop.
+    this.connectedSockets.delete(client.id);
     const user = client.data.user;
     if (user) {
       const userId = user.id || user.sub;
