@@ -91,6 +91,9 @@ export class ChatOutbox {
       let remaining = [...items];
 
       for (const item of items) {
+        // A message that already failed non-retryably (403 blocked / 404 / 400)
+        // must not re-wedge the queue: skip it and keep draining later items.
+        if (item.failedNonRetryable) continue;
         try {
           let conversationId = item.conversationId;
           if (!conversationId) {
