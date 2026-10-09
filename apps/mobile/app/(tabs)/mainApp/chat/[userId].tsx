@@ -54,6 +54,9 @@ export default function ChatScreen() {
     retry,
     isLoading,
     isError,
+    isSending,
+    isOffline,
+    pendingCount,
     refetch,
     hasNextPage,
     isFetchingNextPage,
@@ -64,7 +67,6 @@ export default function ChatScreen() {
   const isOnline = userId ? !!presence[userId] : false;
 
   const [input, setInput] = useState("");
-  const [isSending, setIsSending] = useState(false);
 
   const { onEndReached, onMomentumScrollBegin } = useInfiniteScroll(
     fetchNextPage,
@@ -101,13 +103,10 @@ export default function ChatScreen() {
     const text = input.trim();
     if (!text || isSending) return;
     setInput("");
-    setIsSending(true);
     try {
       await send(text);
     } catch {
       // The optimistic bubble renders the failed state + retry.
-    } finally {
-      setIsSending(false);
     }
   };
 
@@ -185,6 +184,20 @@ export default function ChatScreen() {
           ListFooterComponent={renderFooter}
         />
       )}
+
+      {isOffline && pendingCount > 0 ? (
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+            backgroundColor: isDark ? "#1D1F20" : "#FFF7E6",
+          }}
+        >
+          <Text style={{ fontSize: 12, color: isDark ? "#FFDA44" : "#8A6A00" }}>
+            {"You're offline. Messages will send when you're back online."}
+          </Text>
+        </View>
+      ) : null}
 
       <View
         style={{

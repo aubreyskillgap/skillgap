@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { useNetInfo } from "@react-native-community/netinfo";
 import { useAuthenticatedInfiniteQuery } from "./api/useAuthenticatedQuery";
 import { queryKeys } from "./api/keys";
 import {
@@ -8,18 +9,21 @@ import {
   IChatMessage,
   IMessagesPage,
 } from "@/services/chat";
+import { ChatOutbox, OutboxItem } from "@/services/chatOutbox";
+import { ToastBox } from "@/services/toast";
 import { useChatContext } from "@/components/chat/ChatProvider";
 import { useSessionStore } from "@/services/user";
 import { BubbleMessage } from "@/components/chat/MessageBubble";
 
 /**
- * Per-conversation history + send + reconnect + dedupe (CHAT-04, D-06/D-10/D-11).
+ * Per-conversation history + send + reconnect + dedupe + durable offline outbox
+ * (CHAT-04/CHAT-05, D-06/D-10/D-11/D-22/D-23).
  *
  * Consumes the ChatProvider socket (never opens a second `/chat` connection).
  * When given only a `userId` (route keyed by userId / push deep-link), it
  * resolves the existing thread via the read-only peer lookup and enables the
  * history query only when a thread exists — `findOrCreateConversation` runs only
- * on the first send (D-02, review HIGH).
+ * at flush time for a first message (D-02, review HIGH).
  */
 export const useChat = ({
   userId,
@@ -31,6 +35,7 @@ export const useChat = ({
   const queryClient = useQueryClient();
   const user = useSessionStore((s) => s.user);
   const { chatSocket, setActiveConversation } = useChatContext();
+  const netInfo = useNetInfo();
 
   const [conversationId, setConversationId] = useState<string | null>(
     providedConversationId ?? null,
@@ -39,7 +44,9 @@ export const useChat = ({
     null,
   );
   const [isResolving, setIsResolving] = useState(!providedConversationId);
-  const [optimistic, setOptimistic] = useState<BubbleMessage[]>([]);
+  const [outboxItems, setOutboxItems] = useState<OutboxItem[]>([]);
+  const [isFlushing, setIsFlushing] = useState(false);
+  const flushingRef = useRef(false);
 
   // Resolve the thread read-only (never creates one).
   useEffect(() => {
@@ -83,7 +90,71 @@ export const useChat = ({
     staleTime: 1000 * 30,
   });
 
-  // Join + reconnect re-join + live messages (deduped by id).
+  const refreshOutbox = useCallback(async () => {
+    setOutboxItems(await ChatOutbox.list());
+  }, []);
+
+  const flushOutbox = useCallback(async () => {
+    if (flushingRef.current) return;
+    flushingRef.current = true;
+    setIsFlushing(true);
+    try {
+      await ChatOutbox.flush({
+        onSent: (item, message) => {
+          const cid = item.conversationId ?? (message as IChatMessage).conversationId;
+          if (cid) setConversationId((prev) => prev ?? cid);
+          queryClient.setQueryData<InfiniteData<IMessagesPage>>(
+            queryKeys.chats.messages(cid),
+            (old) => {
+              if (!old) return old;
+              const sent = message as IChatMessage;
+              const exists = old.pages.some((p) =>
+                p.data.some((m) => m.id === sent.id),
+              );
+              if (exists) return old;
+              const pages = [...old.pages];
+              pages[0] = {
+                ...pages[0],
+                data: [sent, ...(pages[0]?.data ?? [])],
+              };
+              return { ...old, pages };
+            },
+          );
+        },
+        onRateLimited: () =>
+          ToastBox(
+            "warning",
+            "You're sending messages too quickly. Please wait a moment.",
+            "Slow down",
+          ),
+      });
+    } finally {
+      flushingRef.current = false;
+      setIsFlushing(false);
+      await refreshOutbox();
+    }
+  }, [queryClient, refreshOutbox]);
+
+  // Load the persisted queue on mount, then attempt a flush.
+  useEffect(() => {
+    void (async () => {
+      await refreshOutbox();
+      void flushOutbox();
+    })();
+  }, [refreshOutbox, flushOutbox]);
+
+  // Flush when connectivity returns.
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (netInfo.isConnected === false) {
+      wasOffline.current = true;
+    } else if (netInfo.isConnected === true && wasOffline.current) {
+      wasOffline.current = false;
+      void flushOutbox();
+    }
+  }, [netInfo.isConnected, flushOutbox]);
+
+  // Join + reconnect re-join + live messages (deduped by id) + flush on connect.
   useEffect(() => {
     if (!chatSocket || !conversationId) return;
     setActiveConversation(conversationId);
@@ -93,16 +164,13 @@ export const useChat = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys.chats.messages(conversationId),
       });
+      void flushOutbox();
     };
     if (chatSocket.connected) onConnect();
     chatSocket.on("connect", onConnect);
 
     const onMessage = (message: IChatMessage) => {
       if (message.conversationId !== conversationId) return;
-      // Reconcile a temp bubble by clientId.
-      setOptimistic((prev) =>
-        prev.filter((m) => !(m.clientId && m.clientId === message.clientId)),
-      );
       queryClient.setQueryData<InfiniteData<IMessagesPage>>(
         queryKeys.chats.messages(conversationId),
         (old) => {
@@ -128,86 +196,66 @@ export const useChat = ({
       chatSocket.off("chat:message", onMessage);
       setActiveConversation(null);
     };
-  }, [chatSocket, conversationId, queryClient, setActiveConversation]);
+  }, [chatSocket, conversationId, queryClient, setActiveConversation, flushOutbox]);
 
   const history = useMemo(
     () => historyQuery.data?.pages.flatMap((p) => p.data) ?? [],
     [historyQuery.data],
   );
 
+  // Outbox items relevant to this thread, mapped to pending/failed bubbles.
+  const outboxBubbles = useMemo<BubbleMessage[]>(() => {
+    const relevant = outboxItems.filter(
+      (i) =>
+        (conversationId && i.conversationId === conversationId) ||
+        (userId && i.recipientId === userId),
+    );
+    return relevant.map((i) => ({
+      id: i.tempId,
+      conversationId: i.conversationId ?? conversationId ?? "",
+      senderId: user?.id ?? "",
+      body: i.body,
+      clientId: i.tempId,
+      createdAt: new Date(i.createdAt).toISOString(),
+      sender: {
+        id: user?.id ?? "",
+        username: user?.username ?? null,
+        image: user?.image ?? null,
+      },
+      pending: !i.failed,
+      failed: !!i.failed,
+    }));
+  }, [outboxItems, conversationId, userId, user]);
+
   const messages = useMemo(() => {
     const serverIds = new Set(history.map((m) => m.id));
-    const temps = optimistic.filter((m) => !serverIds.has(m.id));
+    const temps = outboxBubbles.filter((m) => !serverIds.has(m.id));
     return [...temps, ...history];
-  }, [history, optimistic]);
+  }, [history, outboxBubbles]);
 
   const send = useCallback(
     async (body: string) => {
       const text = body.trim();
-      if (!text) return;
+      if (!text || !userId) return;
       const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const temp: BubbleMessage = {
-        id: tempId,
-        conversationId: conversationId ?? "",
-        senderId: user?.id ?? "",
+      await ChatOutbox.enqueue({
+        tempId,
+        recipientId: userId,
+        conversationId: conversationId ?? undefined,
         body: text,
-        clientId: tempId,
-        createdAt: new Date().toISOString(),
-        sender: {
-          id: user?.id ?? "",
-          username: user?.username ?? null,
-          image: user?.image ?? null,
-        },
-        pending: true,
-      };
-      setOptimistic((prev) => [...prev, temp]);
-
-      try {
-        let activeId = conversationId;
-        if (!activeId) {
-          if (!userId) throw new Error("Missing recipient");
-          const conversation = await Chat.findOrCreateConversation(userId);
-          activeId = conversation.id;
-          setConversationId(activeId);
-          setCounterparty(conversation.counterparty ?? null);
-        }
-        const sent = await Chat.sendMessage(activeId, text, tempId);
-        setOptimistic((prev) => prev.filter((m) => m.id !== tempId));
-        queryClient.setQueryData<InfiniteData<IMessagesPage>>(
-          queryKeys.chats.messages(activeId),
-          (old) => {
-            if (!old) return old;
-            const exists = old.pages.some((p) =>
-              p.data.some((m) => m.id === sent.id),
-            );
-            if (exists) return old;
-            const pages = [...old.pages];
-            pages[0] = {
-              ...pages[0],
-              data: [sent, ...(pages[0]?.data ?? [])],
-            };
-            return { ...old, pages };
-          },
-        );
-      } catch (error) {
-        setOptimistic((prev) =>
-          prev.map((m) =>
-            m.id === tempId ? { ...m, pending: false, failed: true } : m,
-          ),
-        );
-        throw error;
-      }
+        createdAt: Date.now(),
+      });
+      await refreshOutbox();
+      await flushOutbox();
     },
-    [conversationId, user, userId, queryClient],
+    [conversationId, userId, refreshOutbox, flushOutbox],
   );
 
-  const retry = useCallback(
-    (message: BubbleMessage) => {
-      setOptimistic((prev) => prev.filter((m) => m.id !== message.id));
-      void send(message.body);
-    },
-    [send],
-  );
+  const retry = useCallback(() => {
+    void flushOutbox();
+  }, [flushOutbox]);
+
+  const pendingCount = outboxBubbles.length;
 
   return {
     conversationId,
@@ -217,6 +265,9 @@ export const useChat = ({
     retry,
     isLoading: historyQuery.isLoading || isResolving,
     isError: historyQuery.isError,
+    isSending: isFlushing,
+    isOffline: netInfo.isConnected === false,
+    pendingCount,
     refetch: historyQuery.refetch,
     hasNextPage: historyQuery.hasNextPage,
     isFetchingNextPage: historyQuery.isFetchingNextPage,

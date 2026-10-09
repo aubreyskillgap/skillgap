@@ -14,6 +14,42 @@ export class ApiErrorCodes {
   static RetryRequest = "retry_request";
 }
 
+/**
+ * Error thrown by every `API.*` method. Carries the HTTP `status` (when the
+ * server responded) and a coarse `code` so callers — notably the chat outbox —
+ * can classify 429 vs 5xx vs offline. The `message` is unchanged, so existing
+ * `catch`/toast callers are unaffected (additive).
+ *
+ * A network failure (no server response) has NO `status` — that absence is the
+ * offline signal.
+ */
+export class ApiError extends Error {
+  status?: number;
+  code?: string;
+
+  constructor(message: string, status?: number, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function codeForStatus(status?: number): string | undefined {
+  if (!status) return undefined;
+  if (status === 401) return ApiErrorCodes.UnAuthorized;
+  if (status === 403) return ApiErrorCodes.NotAllowed;
+  if (status === 404) return ApiErrorCodes.RecordNotFound;
+  if (status === 429) return ApiErrorCodes.RetryRequest;
+  if (status >= 500) return ApiErrorCodes.ServerError;
+  if (status >= 400) return ApiErrorCodes.ValidationError;
+  return undefined;
+}
+
+function apiError(message: string, status?: number): ApiError {
+  return new ApiError(message, status, codeForStatus(status));
+}
+
 export class API {
   static GET = async (path: string) => {
     const url = ApiBaseUrl + path;
@@ -32,7 +68,7 @@ export class API {
           } catch (e) {
             errorData = { message: text || "Unknown error" };
           }
-          throw new Error(errorData.message || `HTTP ${response.status}`);
+          throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
         return await response.json();
       });
@@ -58,7 +94,7 @@ export class API {
         }
 
         if (!response.ok) {
-          throw new Error(data.message || `HTTP ${response.status}`);
+          throw apiError(data.message || `HTTP ${response.status}`, response.status);
         }
         return data;
       });
@@ -107,7 +143,7 @@ export class API {
           } catch (e) {
             errorData = { message: text || "Unknown error" };
           }
-          throw new Error(errorData.message || `HTTP ${response.status}`);
+          throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
         return await response.json();
       });
@@ -131,7 +167,7 @@ export class API {
           } catch (e) {
             errorData = { message: text || "Unknown error" };
           }
-          throw new Error(errorData.message || `HTTP ${response.status}`);
+          throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
         return await response.json();
       });
@@ -157,7 +193,7 @@ export class API {
         }
 
         if (!response.ok) {
-          throw new Error(data.message || `HTTP ${response.status}`);
+          throw apiError(data.message || `HTTP ${response.status}`, response.status);
         }
         return data;
       });
@@ -180,7 +216,7 @@ export class API {
           } catch (e) {
             errorData = { message: text || "Unknown error" };
           }
-          throw new Error(errorData.message || `HTTP ${response.status}`);
+          throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
         return await response.json();
       });
