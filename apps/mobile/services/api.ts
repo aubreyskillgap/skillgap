@@ -250,7 +250,11 @@ async function fetchWithRetry(
       if (attempt > 0) {
         Logger.info(`Retry attempt ${attempt}...`);
       }
-      Logger.info(url, options);
+      Logger.info(url, {
+        ...options,
+        headers: "[redacted]",
+        body: "[redacted]",
+      });
 
       const response = await fetch(url, options);
 
