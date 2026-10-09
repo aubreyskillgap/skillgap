@@ -16,6 +16,8 @@ import { useMutation } from "@tanstack/react-query";
 import { AppContextProvider, useUserContext } from "@/hooks/useAppContext";
 import { MaintenanceScreen } from "@/components/maintenance";
 import { ChatProvider } from "@/components/chat/ChatProvider";
+import { Router } from "@/services/router";
+import { CHAT_ROUTE_BASE } from "@/services/chat";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -73,6 +75,42 @@ function RootLayoutContent() {
         .catch((error) => console.log("Error registering generic push push token", error));
     }
   }, [user, one, updatePushToken]);
+
+  // Push deep-link observer: a tapped chat push routes to the conversation.
+  // The server emits `data.url = '/(tabs)/mainApp/chat/<senderId>'` (04-04) —
+  // the same base the in-app CTA builds via chatRoute() (04-05). Gate on
+  // CHAT_ROUTE_BASE so an unexpected/foreign deep-link is not routed blindly.
+  useEffect(() => {
+    const handleResponse = (response: Notifications.NotificationResponse | null) => {
+      const url = response?.notification?.request?.content?.data?.url;
+      if (typeof url === "string" && url.startsWith(`${CHAT_ROUTE_BASE}/`)) {
+        Router.push(url);
+      }
+    };
+
+    let mounted = true;
+    const getLast = (
+      Notifications as unknown as {
+        getLastNotificationResponseAsync?: () => Promise<Notifications.NotificationResponse | null>;
+      }
+    ).getLastNotificationResponseAsync;
+    if (typeof getLast === "function") {
+      getLast()
+        .then((response) => {
+          if (mounted && response) handleResponse(response);
+        })
+        .catch(() => {
+          /* ignore: no prior response */
+        });
+    }
+
+    const subscription =
+      Notifications.addNotificationResponseReceivedListener(handleResponse);
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
 
   if (isMaintenance) {
     return <MaintenanceScreen />;

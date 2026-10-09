@@ -49,7 +49,11 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
     notificationSocket.on('notification:new', (data) => {
       console.log('New notification received via socket:', data);
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      
+
+      // Chat arrivals are surfaced by the app-level ChatProvider banner; skip
+      // the generic info toast so a chat message is not double-notified (OQ-4).
+      if (data?.type === 'chat') return;
+
       // Show toast notification
       if (data?.header && data?.info) {
         ToastBox('info', data.info, data.header);

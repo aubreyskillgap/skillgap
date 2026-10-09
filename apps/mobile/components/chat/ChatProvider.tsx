@@ -5,15 +5,19 @@ import React, {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import { useQueryClient, InfiniteData } from "@tanstack/react-query";
 import { Socket } from "socket.io-client";
 import { useSocket } from "@/hooks/useSocket";
+import { useTheme } from "@/hooks/useThemeContext";
 import { useSessionStore } from "@/services/user";
 import { SessionStore } from "@/services/sessionStore";
+import { Router } from "@/services/router";
 import { queryKeys } from "@/hooks/api/keys";
 import { useConversations } from "@/hooks/api/queries/useConversations";
-import { IChatMessage, IConversationsPage } from "@/services/chat";
+import { IChatMessage, IConversationsPage, chatRoute } from "@/services/chat";
+import ArrivalBanner, { ArrivalState } from "@/components/chat/ArrivalBanner";
 
 interface ChatContextType {
   chatSocket: Socket | null;
@@ -39,10 +43,13 @@ let chatProviderMounted = false;
  */
 export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();
+  const { theme } = useTheme();
+  const isDark = theme !== false;
   const user = useSessionStore((state) => state.user);
   const token = SessionStore.accessToken();
   const { socket: chatSocket, isConnected } = useSocket("chat", token);
   const activeConversationRef = useRef<string | null>(null);
+  const [arrival, setArrival] = useState<ArrivalState | null>(null);
 
   const { conversations } = useConversations();
 
@@ -70,6 +77,22 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     if (!chatSocket || !user) return;
 
     const handleMessage = (message: IChatMessage) => {
+      const isMine = message.senderId === user.id;
+      const isActive =
+        activeConversationRef.current === message.conversationId;
+
+      // App-level arrival banner: only for a message from someone else while
+      // NOT viewing that conversation (D-13/D-24).
+      if (!isMine && !isActive) {
+        setArrival((prev) => ({
+          count: (prev?.count ?? 0) + 1,
+          username: message.sender?.username ?? prev?.username ?? null,
+          preview: message.body,
+          conversationId: message.conversationId,
+          userId: message.senderId,
+        }));
+      }
+
       queryClient.setQueryData<InfiniteData<IConversationsPage>>(
         queryKeys.chats.list(),
         (old) => {
@@ -79,9 +102,6 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
           }
 
           let found = false;
-          const isMine = message.senderId === user.id;
-          const isActive =
-            activeConversationRef.current === message.conversationId;
 
           const pages = old.pages.map((page) => {
             const data = page.data.map((conversation) => {
@@ -119,6 +139,13 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [chatSocket, user, queryClient]);
 
+  // Auto-dismiss the arrival banner ~4s after the latest arrival (D-24).
+  useEffect(() => {
+    if (!arrival) return;
+    const timer = setTimeout(() => setArrival(null), 4000);
+    return () => clearTimeout(timer);
+  }, [arrival]);
+
   const setActiveConversation = (conversationId: string | null) => {
     activeConversationRef.current = conversationId;
     if (conversationId) {
@@ -143,6 +170,16 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       value={{ chatSocket, isConnected, unreadCount, setActiveConversation }}
     >
       {children}
+      {arrival ? (
+        <ArrivalBanner
+          arrival={arrival}
+          isDark={isDark}
+          onPress={() => {
+            setArrival(null);
+            Router.push(chatRoute(arrival.userId));
+          }}
+        />
+      ) : null}
     </ChatContext.Provider>
   );
 };
