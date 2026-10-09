@@ -3,6 +3,15 @@ import { create } from "zustand";
 import { API, ApiErrorCodes } from "./api";
 import { Logger } from "./logger";
 
+export interface ILastGame {
+  contestId: string;
+  categoryName: string | null;
+  opponentUsername: string | null;
+  state: string;
+  outcome?: 'won' | 'lost';
+  viewable: boolean;
+}
+
 export interface IUserRecord {
   id: string;
   email: string;
@@ -41,6 +50,7 @@ export interface IUserRecord {
     contests: number;
     disputes: number;
   };
+  lastGame?: ILastGame | null;
 }
 
 export interface IOtherUserRecord {
@@ -68,6 +78,7 @@ export interface IOtherUserRecord {
   wins: number;
   losses: number;
   coinBalance: number;
+  lastGame?: ILastGame | null;
 }
 
 export interface ILeaderBoardUser {

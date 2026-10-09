@@ -254,6 +254,56 @@ const UserProfileModal = () => {
                       </View>
                     </View>
 
+                    {/* Last game (CHAT-02 / D-16) — hidden when null. */}
+                    {user.lastGame ? (
+                      <TouchableOpacity
+                        activeOpacity={user.lastGame.viewable ? 0.7 : 1}
+                        disabled={!user.lastGame.viewable}
+                        accessibilityRole="button"
+                        accessibilityLabel="Last game"
+                        onPress={() => {
+                          const game = user.lastGame;
+                          if (!game || !game.viewable) return;
+                          hideProfile();
+                          Router.push(
+                            `/(tabs)/components/contest/myContestDetails?contestId=${game.contestId}`,
+                          );
+                        }}
+                        style={[
+                          styles.lastGameRow,
+                          {
+                            backgroundColor: theme === false ? "#FAFAFA" : "#27292B",
+                            borderColor: theme === false ? "#E7F4FD" : "#27292B",
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.lastGameTitle,
+                            { color: theme === false ? "#020B12" : "#FFFFFF" },
+                          ]}
+                        >
+                          Last game
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                          style={[
+                            styles.lastGameText,
+                            { color: theme === false ? "#020B12" : "#8F8F8F" },
+                          ]}
+                        >
+                          {user.lastGame.categoryName ?? "Contest"}
+                          {user.lastGame.opponentUsername
+                            ? ` · @${user.lastGame.opponentUsername}`
+                            : ""}
+                          {user.lastGame.outcome
+                            ? ` · ${user.lastGame.outcome === "won" ? "Won" : "Lost"}`
+                            : ""}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+
                     {/* Bio */}
                     {user.bio ? (
                       <View style={[styles.bioContainer, { backgroundColor: theme === false ? "#FAFAFA" : "#27292B", borderColor: theme === false ? "#E7F4FD" : "#27292B" }]}>
@@ -455,6 +505,24 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E7F4FD",
+  },
+  lastGameRow: {
+    padding: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E7F4FD",
+    marginBottom: 12,
+  },
+  lastGameTitle: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#020B12",
+    marginBottom: 4,
+  },
+  lastGameText: {
+    fontSize: 12,
+    fontWeight: "400",
+    color: "#8F8F8F",
   },
   bioTitle: {
     fontSize: 12,

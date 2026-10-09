@@ -1,5 +1,6 @@
 import { useUserContext } from '@/hooks/useAppContext';
 import { useTheme } from '@/hooks/useThemeContext';
+import { useChatContext } from '@/components/chat/ChatProvider';
 import { AuthSession } from '@/services/authSession';
 import { Router } from '@/services/router';
 import { User } from '@/services/user';
@@ -40,11 +41,19 @@ const settingsOptions = [
         route: '/(tabs)/components/helpCenter',
         tags: ['Dispute', 'Support', 'About'],
     },
+    {
+        id: '4',
+        title: 'Chats',
+        icon: require('@/assets/icons/Send.png'),
+        route: '/(tabs)/mainApp/chats',
+        tags: ['Conversations', 'Messages'],
+    },
 ];
 
 const Settings = () => {
     const { theme } = useTheme();
     const { setUser } = useUserContext();
+    const { unreadCount } = useChatContext();
     const [modalVisible, setModalVisible] = useState(false);
     const [deleteModal, setDeleteModal] = useState(false);
     const [personalizedModalVisible, setPersonalizedModalVisible] =
@@ -116,7 +125,7 @@ const Settings = () => {
                             style={{ width: 20, height: 20 }}
                         />
 
-                        <View>
+                        <View style={{ flex: 1 }}>
                             <Text
                                 style={{
                                     marginBottom: 4,
@@ -155,6 +164,32 @@ const Settings = () => {
                                 ))}
                             </View>
                         </View>
+
+                        {setting.id === '4' && unreadCount > 0 ? (
+                            <View
+                                accessibilityRole='text'
+                                accessibilityLabel={`${unreadCount} unread messages`}
+                                style={{
+                                    minWidth: 20,
+                                    height: 20,
+                                    borderRadius: 10,
+                                    paddingHorizontal: 6,
+                                    backgroundColor: '#1D9BF0',
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                }}
+                            >
+                                <Text
+                                    style={{
+                                        fontSize: 12,
+                                        fontWeight: '600',
+                                        color: '#FFFFFF',
+                                    }}
+                                >
+                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                </Text>
+                            </View>
+                        ) : null}
                     </TouchableOpacity>
                 ))}
             </View>
