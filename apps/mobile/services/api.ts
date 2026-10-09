@@ -119,7 +119,7 @@ export class API {
       }
 
       if (!response.ok) {
-        throw new Error(data.message || `HTTP ${response.status}`);
+        throw apiError(data.message || `HTTP ${response.status}`, response.status);
       }
       return data;
     });
