@@ -82,6 +82,7 @@ export class ChatController {
   }
 
   @Patch('conversations/:id/read')
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
   @ResponseMessage('Read')
   async markRead(
     @Request() req: AuthedRequest,
@@ -92,6 +93,7 @@ export class ChatController {
   }
 
   @Delete('conversations/:id')
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
   @ResponseMessage('Hidden')
   async hideConversation(
     @Request() req: AuthedRequest,
