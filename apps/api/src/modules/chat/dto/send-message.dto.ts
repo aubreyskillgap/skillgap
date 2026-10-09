@@ -4,7 +4,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
 } from 'class-validator';
 
@@ -25,6 +24,7 @@ export class SendMessageDto {
     description: 'Client-generated id for offline outbox idempotency',
   })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(64)
   clientId?: string;
 }

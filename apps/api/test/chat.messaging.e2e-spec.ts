@@ -155,6 +155,28 @@ describeDb('Chat messaging (e2e) — CHAT-04', () => {
     );
   });
 
+  it('accepts the mobile outbox non-UUID clientId and dedups a repeated send', async () => {
+    const a = await seedUser(prisma);
+    const b = await seedUser(prisma);
+    const token = mintToken({ sub: a.id, email: a.email });
+
+    const create = await postConversation(token, b.id);
+    const conversationId = create.body.data.id as string;
+
+    const clientId = `temp-${Date.now()}-ab12cd`;
+    const first = await postMessage(token, conversationId, 'dedupe me', clientId);
+    expect(first.status).toBe(201);
+
+    const second = await postMessage(token, conversationId, 'dedupe me', clientId);
+    expect(second.status).toBeLessThan(400);
+    expect(second.body.data.id).toBe(first.body.data.id);
+
+    const count = await prisma.privateMessage.count({
+      where: { conversationId, clientId },
+    });
+    expect(count).toBe(1);
+  });
+
   it('find-or-create is idempotent (same thread on repeat) and normalizes the pair', async () => {
     const a = await seedUser(prisma);
     const b = await seedUser(prisma);
