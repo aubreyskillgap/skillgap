@@ -45,6 +45,19 @@ export class UserEntity {
     opponentDisputes?: number;
   };
 
+  // CHAT-02 / D-16: profile-detail-only, additive. Assigned by the service via
+  // `{ ...user, lastGame }`; exposed by the default exposeAll strategy so it
+  // survives ClassSerializerInterceptor without altering existing fields.
+  @Expose()
+  lastGame?: {
+    contestId: string;
+    categoryName: string | null;
+    opponentUsername: string | null;
+    state: string;
+    outcome?: 'won' | 'lost';
+    viewable: boolean;
+  } | null;
+
   // Flat social-handle columns from the User model. Declared so the additive
   // `socials` getter below can read them with a real type (Object.assign in the
   // constructor populates them at runtime). Kept exposed (default `exposeAll`

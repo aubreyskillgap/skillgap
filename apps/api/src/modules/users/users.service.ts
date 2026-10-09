@@ -25,6 +25,73 @@ export class UsersService {
     private readonly presenceService: PresenceService,
   ) {}
 
+  /**
+   * CHAT-02 / D-16: the most recent contest the owner hosted or accepted into
+   * (any state), shaped for the profile detail response. Never added to
+   * directory/leaderboard rows (Phase 3 D-15). `viewable` is derived from the
+   * viewer (`currentUserId`, falling back to the owner for `getMe`) so a contest
+   * the viewer has hidden is not surfaced as tappable.
+   */
+  private async getLastGame(ownerId: string, currentUserId?: string) {
+    const lastGame = await this.prisma.contest.findFirst({
+      where: {
+        OR: [
+          { hostId: ownerId },
+          { participants: { some: { userId: ownerId, status: 'accepted' } } },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        category: { select: { name: true } },
+        host: { select: { username: true } },
+        opponent: { select: { username: true } },
+        teams: {
+          select: {
+            id: true,
+            captainId: true,
+            participants: { select: { userId: true } },
+          },
+        },
+      },
+    });
+
+    if (!lastGame) return null;
+
+    const opponentUsername =
+      ownerId === lastGame.hostId
+        ? lastGame.opponent?.username ?? null
+        : lastGame.host?.username ?? null;
+
+    // Team contests settle on `winnerTeamId` with `winnerId` null (review LOW):
+    // derive membership so a settled team contest is never 'lost' for every
+    // member; omit `outcome` when the winner cannot be determined.
+    let outcome: 'won' | 'lost' | undefined;
+    if (lastGame.settled && lastGame.winnerId) {
+      outcome = lastGame.winnerId === ownerId ? 'won' : 'lost';
+    } else if (lastGame.settled && lastGame.winnerTeamId) {
+      const winningTeam = lastGame.teams.find(
+        (team) => team.id === lastGame.winnerTeamId,
+      );
+      if (winningTeam) {
+        const onWinningTeam =
+          winningTeam.captainId === ownerId ||
+          winningTeam.participants.some((p) => p.userId === ownerId);
+        outcome = onWinningTeam ? 'won' : 'lost';
+      }
+    }
+
+    const viewerId = currentUserId ?? ownerId;
+
+    return {
+      contestId: lastGame.id,
+      categoryName: lastGame.category?.name ?? null,
+      opponentUsername,
+      state: lastGame.state,
+      ...(outcome ? { outcome } : {}),
+      viewable: !(lastGame.hiddenBy ?? []).includes(viewerId),
+    };
+  }
+
   async getUserById(id: string, currentUserId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
@@ -56,7 +123,9 @@ export class UsersService {
       }
     }
 
-    return new UserEntity(user);
+    const lastGame = await this.getLastGame(id, currentUserId);
+
+    return new UserEntity({ ...user, lastGame });
   }
 
   async getAllUsers(pagination: PaginationDto, currentUserId?: string) {
@@ -156,7 +225,9 @@ export class UsersService {
       }
     }
 
-    return new UserEntity(user);
+    const lastGame = await this.getLastGame(user.id, currentUserId);
+
+    return new UserEntity({ ...user, lastGame });
   }
 
   async updateProfile(
