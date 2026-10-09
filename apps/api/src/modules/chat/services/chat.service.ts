@@ -67,6 +67,14 @@ export class ChatService {
     }
     await this.assertNotBlocked(me, otherId);
 
+    const peer = await this.prisma.user.findUnique({
+      where: { id: otherId },
+      select: { id: true },
+    });
+    if (!peer) {
+      throw new NotFoundException('User not found');
+    }
+
     const pairKey = this.pairKey(me, otherId);
     try {
       const conversation = await this.prisma.conversation.upsert({
