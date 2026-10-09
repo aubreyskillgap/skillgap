@@ -2,6 +2,7 @@ import React, {
   createContext,
   useContext,
   ReactNode,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -146,29 +147,35 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     return () => clearTimeout(timer);
   }, [arrival]);
 
-  const setActiveConversation = (conversationId: string | null) => {
-    activeConversationRef.current = conversationId;
-    if (conversationId) {
-      queryClient.setQueryData<InfiniteData<IConversationsPage>>(
-        queryKeys.chats.list(),
-        (old) => {
-          if (!old) return old;
-          const pages = old.pages.map((page) => ({
-            ...page,
-            data: page.data.map((c) =>
-              c.id === conversationId ? { ...c, unreadCount: 0 } : c,
-            ),
-          }));
-          return { ...old, pages };
-        },
-      );
-    }
-  };
+  const setActiveConversation = useCallback(
+    (conversationId: string | null) => {
+      activeConversationRef.current = conversationId;
+      if (conversationId) {
+        queryClient.setQueryData<InfiniteData<IConversationsPage>>(
+          queryKeys.chats.list(),
+          (old) => {
+            if (!old) return old;
+            const pages = old.pages.map((page) => ({
+              ...page,
+              data: page.data.map((c) =>
+                c.id === conversationId ? { ...c, unreadCount: 0 } : c,
+              ),
+            }));
+            return { ...old, pages };
+          },
+        );
+      }
+    },
+    [queryClient],
+  );
+
+  const value = useMemo(
+    () => ({ chatSocket, isConnected, unreadCount, setActiveConversation }),
+    [chatSocket, isConnected, unreadCount, setActiveConversation],
+  );
 
   return (
-    <ChatContext.Provider
-      value={{ chatSocket, isConnected, unreadCount, setActiveConversation }}
-    >
+    <ChatContext.Provider value={value}>
       {children}
       {arrival ? (
         <ArrivalBanner
