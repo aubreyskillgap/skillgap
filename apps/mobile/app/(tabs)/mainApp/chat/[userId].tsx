@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -10,25 +10,30 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { ChevronLeftIcon, PaperAirplaneIcon } from "react-native-heroicons/solid";
-import NetworkImage from "@/components/tabs-ui/networkImage";
+import { isSameDay } from "date-fns";
+import { PaperAirplaneIcon } from "react-native-heroicons/solid";
 import { useTheme } from "@/hooks/useThemeContext";
 import { useSessionStore } from "@/services/user";
-import { useChatContext } from "@/components/chat/ChatProvider";
-import { Chat, IChatMessage } from "@/services/chat";
-import { Media } from "@/services/media";
-import { Router } from "@/services/router";
-import { Logger } from "@/services/logger";
+import { usePresence } from "@/hooks/usePresence";
+import { useChat } from "@/hooks/useChat";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import MessageBubble, { BubbleMessage } from "@/components/chat/MessageBubble";
+import DaySeparator from "@/components/chat/DaySeparator";
+import ChatHeader from "@/components/chat/ChatHeader";
 
-interface BubbleMessage extends IChatMessage {
-  pending?: boolean;
-  failed?: boolean;
-}
+type RenderItem =
+  | {
+      kind: "message";
+      message: BubbleMessage;
+      isMe: boolean;
+      showAvatar: boolean;
+    }
+  | { kind: "separator"; date: Date; key: string };
 
 /**
- * Full-screen transient compose + first-send chat route keyed by `userId`
- * (D-02/D-23). On mount it resolves an EXISTING thread read-only (never
- * creates); `findOrCreateConversation` runs only on the first send.
+ * Full-screen chat (CHAT-04/CHAT-05, D-06/D-23/D-25): history with day
+ * separators and grouped avatars, keyset paging on scroll, live messages,
+ * optimistic send with pending/failed/retry, and a composer.
  */
 export default function ChatScreen() {
   const { theme } = useTheme();
@@ -40,232 +45,144 @@ export default function ChatScreen() {
     conversationId?: string;
   }>();
   const userId = params.userId;
-  const paramConversationId = params.conversationId;
+  const providedConversationId = params.conversationId;
 
-  const { chatSocket, setActiveConversation } = useChatContext();
+  const {
+    counterparty,
+    messages,
+    send,
+    retry,
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useChat({ userId, conversationId: providedConversationId });
 
-  const [conversationId, setConversationId] = useState<string | null>(
-    paramConversationId ?? null,
-  );
-  const [messages, setMessages] = useState<BubbleMessage[]>([]);
+  const presence = usePresence(userId ? [userId] : []);
+  const isOnline = userId ? !!presence[userId] : false;
+
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
-  const counterpartyRef = useRef<{ username: string | null; image: string | null }>(
-    { username: null, image: null },
+
+  const { onEndReached, onMomentumScrollBegin } = useInfiniteScroll(
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
   );
 
-  // Resolve an EXISTING thread without creating one (D-02 / review HIGH).
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!userId) return;
-      setIsLoading(true);
-      try {
-        if (paramConversationId) {
-          const history = await Chat.getMessages(paramConversationId);
-          if (!cancelled) {
-            setConversationId(paramConversationId);
-            setMessages(history.data);
-          }
-          return;
-        }
-        const existing = await Chat.getConversationByUser(userId);
-        if (cancelled) return;
-        if (existing) {
-          counterpartyRef.current = {
-            username: existing.counterparty?.username ?? null,
-            image: existing.counterparty?.image ?? null,
-          };
-          setConversationId(existing.id);
-          const history = await Chat.getMessages(existing.id);
-          if (!cancelled) setMessages(history.data);
-        }
-        // else: transient compose view — no thread, no join.
-      } catch (error) {
-        Logger.error("Failed to resolve conversation", error);
-      } finally {
-        if (!cancelled) setIsLoading(false);
+  const items = useMemo(() => {
+    const out: RenderItem[] = [];
+    messages.forEach((message, index) => {
+      const newer = messages[index - 1];
+      const showAvatar =
+        !newer ||
+        newer.senderId !== message.senderId ||
+        !isSameDay(new Date(newer.createdAt), new Date(message.createdAt));
+      out.push({
+        kind: "message",
+        message,
+        isMe: message.senderId === currentUser?.id,
+        showAvatar,
+      });
+
+      const older = messages[index + 1];
+      const date = new Date(message.createdAt);
+      if (!older || !isSameDay(date, new Date(older.createdAt))) {
+        out.push({ kind: "separator", date, key: `sep-${message.id}` });
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, paramConversationId]);
+    });
+    return out;
+  }, [messages, currentUser?.id]);
 
-  // Join the room + receive live messages once we have a conversation id.
-  useEffect(() => {
-    if (!chatSocket || !conversationId) return;
-    setActiveConversation(conversationId);
-
-    const join = () => chatSocket.emit("join", { conversationId });
-    if (chatSocket.connected) join();
-    chatSocket.on("connect", join);
-
-    const handleMessage = (message: IChatMessage) => {
-      if (message.conversationId !== conversationId) return;
-      setMessages((prev) =>
-        prev.some((m) => m.id === message.id)
-          ? prev
-          : [...prev, message],
-      );
-      // Reading the thread on-screen clears the unread badge.
-      Chat.markRead(conversationId).catch(() => {});
-    };
-    chatSocket.on("chat:message", handleMessage);
-
-    return () => {
-      chatSocket.emit("leave", { conversationId });
-      chatSocket.off("connect", join);
-      chatSocket.off("chat:message", handleMessage);
-      setActiveConversation(null);
-    };
-  }, [chatSocket, conversationId, setActiveConversation]);
-
-  const handleSend = useCallback(async () => {
-    const body = input.trim();
-    if (!body || isSending) return;
-
-    const tempId = `temp-${Date.now()}`;
-    const optimistic: BubbleMessage = {
-      id: tempId,
-      conversationId: conversationId ?? "",
-      senderId: currentUser?.id ?? "",
-      body,
-      clientId: null,
-      createdAt: new Date().toISOString(),
-      pending: true,
-    };
-    setMessages((prev) => [...prev, optimistic]);
+  const handleSend = async () => {
+    const text = input.trim();
+    if (!text || isSending) return;
     setInput("");
     setIsSending(true);
-
     try {
-      let activeId = conversationId;
-      if (!activeId) {
-        const conversation = await Chat.findOrCreateConversation(userId);
-        activeId = conversation.id;
-        counterpartyRef.current = {
-          username: conversation.counterparty?.username ?? null,
-          image: conversation.counterparty?.image ?? null,
-        };
-        setConversationId(activeId);
-      }
-      const sent = await Chat.sendMessage(activeId, body);
-      setMessages((prev) =>
-        prev.map((m) => (m.id === tempId ? sent : m)),
-      );
-    } catch (error) {
-      Logger.error("Failed to send message", error);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === tempId ? { ...m, pending: false, failed: true } : m,
-        ),
-      );
+      await send(text);
+    } catch {
+      // The optimistic bubble renders the failed state + retry.
     } finally {
       setIsSending(false);
     }
-  }, [input, isSending, conversationId, currentUser?.id, userId]);
-
-  const retry = (failed: BubbleMessage) => {
-    setMessages((prev) => prev.filter((m) => m.id !== failed.id));
-    setInput(failed.body);
   };
 
-  const renderBubble = ({ item }: { item: BubbleMessage }) => {
-    const mine = item.senderId === currentUser?.id;
+  const renderItem = ({ item }: { item: RenderItem }) => {
+    if (item.kind === "separator") return <DaySeparator date={item.date} />;
     return (
-      <View
-        style={{
-          alignSelf: mine ? "flex-end" : "flex-start",
-          maxWidth: "80%",
-          marginVertical: 4,
-          opacity: item.pending ? 0.7 : 1,
-        }}
-      >
-        <View
-          style={{
-            backgroundColor: mine ? "#1D9BF0" : isDark ? "#27292B" : "#F1F1F1",
-            borderRadius: 16,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-          }}
-        >
-          <Text style={{ color: mine ? "#FFFFFF" : isDark ? "#FFFFFF" : "#020B12", fontSize: 14 }}>
-            {item.body}
-          </Text>
-        </View>
-        {item.pending ? (
-          <Text style={{ fontSize: 10, color: "#8F8F8F", marginTop: 2 }}>
-            Sending…
-          </Text>
-        ) : null}
-        {item.failed ? (
-          <TouchableOpacity onPress={() => retry(item)}>
-            <Text style={{ fontSize: 10, color: "#EF4444", marginTop: 2 }}>
-              Not delivered · Tap to retry
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <MessageBubble
+        message={item.message}
+        isMe={item.isMe}
+        showAvatar={item.showAvatar}
+        isDark={isDark}
+        onRetry={retry}
+      />
     );
   };
+
+  const renderFooter = () =>
+    isFetchingNextPage ? (
+      <View style={{ paddingVertical: 12 }}>
+        <ActivityIndicator color="#1D9BF0" />
+      </View>
+    ) : null;
 
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: isDark ? "#0A0A0A" : "#FAFAFA" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          paddingTop: 16,
-          paddingHorizontal: 16,
-          paddingBottom: 12,
-          gap: 8,
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => Router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={{ width: 44, height: 44, justifyContent: "center" }}
-        >
-          <ChevronLeftIcon size={24} color={isDark ? "#FFFFFF" : "#020B12"} />
-        </TouchableOpacity>
-        <NetworkImage
-          uri={Media.GetProfileImageUris(counterpartyRef.current.image).small}
-          loadingUri={require("@/assets/images/profile-img.png")}
-          style={{ width: 36, height: 36, borderRadius: 18 }}
-        />
-        <Text
-          numberOfLines={1}
-          style={{
-            flex: 1,
-            fontSize: 16,
-            fontWeight: "600",
-            color: isDark ? "#FFFFFF" : "#020B12",
-          }}
-        >
-          {counterpartyRef.current.username
-            ? `@${counterpartyRef.current.username}`
-            : ""}
-        </Text>
-      </View>
+      <ChatHeader
+        userId={userId}
+        username={counterparty?.username ?? null}
+        image={counterparty?.image ?? null}
+        isOnline={isOnline}
+        isDark={isDark}
+      />
 
-      {isLoading ? (
+      {isLoading && messages.length === 0 ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator color="#1D9BF0" />
         </View>
+      ) : isError && messages.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
+          <Text style={{ fontSize: 14, color: "#8F8F8F", marginBottom: 16 }}>
+            Couldn&apos;t load messages.
+          </Text>
+          <TouchableOpacity
+            onPress={() => refetch()}
+            accessibilityRole="button"
+            style={{
+              borderWidth: 1,
+              borderColor: "#1D9BF0",
+              borderRadius: 12,
+              paddingVertical: 8,
+              paddingHorizontal: 20,
+            }}
+          >
+            <Text style={{ color: "#1D9BF0", fontSize: 14, fontWeight: "600" }}>
+              Retry
+            </Text>
+          </TouchableOpacity>
+        </View>
       ) : (
         <FlatList
-          data={[...messages].reverse()}
-          keyExtractor={(item) => item.id}
-          renderItem={renderBubble}
+          data={items}
+          keyExtractor={(item) =>
+            item.kind === "separator" ? item.key : item.message.id
+          }
+          renderItem={renderItem}
           inverted
+          onEndReached={onEndReached}
+          onMomentumScrollBegin={onMomentumScrollBegin}
+          onEndReachedThreshold={0.5}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}
+          ListFooterComponent={renderFooter}
         />
       )}
 
