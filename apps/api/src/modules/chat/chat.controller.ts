@@ -1,8 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
+  Get,
   Param,
+  Patch,
   Post,
+  Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -11,7 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards';
 import { ResponseMessage } from 'src/common/decorators/response-message.decorator';
 import { ChatService } from './services/chat.service';
-import { CreateConversationDto, SendMessageDto } from './dto';
+import { CreateConversationDto, HistoryQueryDto, SendMessageDto } from './dto';
 
 type AuthedRequest = { user: { sub: string } };
 
@@ -21,6 +25,9 @@ type AuthedRequest = { user: { sub: string } };
  * Thin handlers return RAW data (the global `TransformInterceptor` wraps the
  * envelope); the caller is always `req.user.sub`. Mutating routes are
  * `@Throttle`-gated (D-26 / T-04-15).
+ *
+ * Route order: the static `conversations/by-user/:userId` is declared before
+ * `conversations/:id/...` so Nest matches the peer lookup first.
  */
 @ApiTags('chat')
 @ApiBearerAuth()
@@ -38,6 +45,31 @@ export class ChatController {
     return this.chatService.findOrCreateConversation(req.user.sub, dto.userId);
   }
 
+  @Get('conversations')
+  async listConversations(
+    @Request() req: AuthedRequest,
+    @Query() query: HistoryQueryDto,
+  ) {
+    return this.chatService.listConversations(req.user.sub, query);
+  }
+
+  @Get('conversations/by-user/:userId')
+  async getConversationByUser(
+    @Request() req: AuthedRequest,
+    @Param('userId') userId: string,
+  ) {
+    return this.chatService.findConversationByPeer(req.user.sub, userId);
+  }
+
+  @Get('conversations/:id/messages')
+  async getHistory(
+    @Request() req: AuthedRequest,
+    @Param('id') id: string,
+    @Query() query: HistoryQueryDto,
+  ) {
+    return this.chatService.getHistory(id, req.user.sub, query);
+  }
+
   @Post('conversations/:id/messages')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @ResponseMessage('Sent')
@@ -47,5 +79,24 @@ export class ChatController {
     @Body() dto: SendMessageDto,
   ) {
     return this.chatService.sendMessage(id, req.user.sub, dto);
+  }
+
+  @Patch('conversations/:id/read')
+  @ResponseMessage('Read')
+  async markRead(
+    @Request() req: AuthedRequest,
+    @Param('id') id: string,
+    @Body() body: { lastReadMessageId?: string },
+  ) {
+    return this.chatService.markRead(id, req.user.sub, body?.lastReadMessageId);
+  }
+
+  @Delete('conversations/:id')
+  @ResponseMessage('Hidden')
+  async hideConversation(
+    @Request() req: AuthedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.chatService.hideConversation(id, req.user.sub);
   }
 }

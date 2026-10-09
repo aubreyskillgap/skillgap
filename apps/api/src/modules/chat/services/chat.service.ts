@@ -9,7 +9,17 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { EventsGateway } from 'src/modules/events/events.gateway';
 import { NotificationsService } from 'src/modules/notifications/notifications.service';
 import { BlocksService } from 'src/modules/blocks/blocks.service';
-import { SendMessageDto } from '../dto';
+import { HistoryQueryDto, SendMessageDto } from '../dto';
+import {
+  buildKeysetWhere,
+  decodeCursor,
+  encodeCursor,
+} from '../types/message-cursor';
+import {
+  buildConversationKeysetWhere,
+  decodeConversationCursor,
+  encodeConversationCursor,
+} from '../types/conversation-cursor';
 
 const SENDER_SELECT = { id: true, username: true, image: true } as const;
 
@@ -237,6 +247,181 @@ export class ChatService {
     }
 
     return message;
+  }
+
+  /**
+   * READ-ONLY peer lookup (D-02 / review HIGH): the caller's existing 1:1 thread
+   * with `otherId`, or `null` when none exists. NEVER creates a thread — the
+   * mobile route keyed only by `userId` resolves `conversationId` here on mount
+   * and only calls `findOrCreateConversation` on the first send. A thread with
+   * zero messages is still returned so a sender can recover a
+   * create-then-failed-send conversation (the list endpoint hides it).
+   */
+  async findConversationByPeer(me: string, otherId: string) {
+    if (otherId === me) {
+      throw new BadRequestException(
+        'You cannot start a conversation with yourself',
+      );
+    }
+
+    // A mutually-blocked counterparty's thread is hidden (D-04); a stale push
+    // deep-link must not surface it. Defense-in-depth, no create.
+    const blocked = await this.blocksService.getMutualBlockIds(me);
+    if (blocked.includes(otherId)) return null;
+
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { pairKey: this.pairKey(me, otherId) },
+      include: {
+        participants: {
+          where: { userId: { not: me } },
+          include: {
+            user: {
+              select: { id: true, username: true, image: true, isOnline: true },
+            },
+          },
+        },
+        messages: { take: 1, orderBy: { createdAt: 'desc' } },
+      },
+    });
+    if (!conversation) return null;
+    return this.toConversationSummary(conversation, me);
+  }
+
+  /**
+   * Newest-first message history via the manual `(createdAt, id)` keyset
+   * (D-06). Never Prisma `.cursor()`; malformed cursor -> 400.
+   */
+  async getHistory(
+    conversationId: string,
+    userId: string,
+    query: HistoryQueryDto,
+  ) {
+    await this.requireParticipant(conversationId, userId);
+
+    const limit = Math.min(query.limit ?? 20, 50);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+
+    const rows = await this.prisma.privateMessage.findMany({
+      where: {
+        conversationId,
+        ...(cursor ? buildKeysetWhere(cursor) : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      include: { sender: { select: SENDER_SELECT } },
+    });
+
+    const hasNextPage = rows.length > limit;
+    const page = hasNextPage ? rows.slice(0, limit) : rows;
+    const last = page.length > 0 ? page[page.length - 1] : null;
+    const nextCursor =
+      hasNextPage && last
+        ? encodeCursor({
+            createdAt: last.createdAt.toISOString(),
+            id: last.id,
+          })
+        : null;
+
+    return { data: page, meta: { nextCursor, hasNextPage } };
+  }
+
+  /**
+   * The caller's threads, most-recent-first. Excludes blocked counterparties,
+   * hidden threads (`hiddenAt`), and message-less (ghost) threads
+   * (`messages: { some: {} }`) — all in the SAME Prisma `where` so the
+   * `take: limit + 1` window pages without gaps (D-04/D-05; review MEDIUM).
+   * Exposes only the caller's unread (D-18).
+   */
+  async listConversations(userId: string, query: HistoryQueryDto) {
+    const limit = Math.min(query.limit ?? 20, 50);
+    const blockedIds = await this.blocksService.getMutualBlockIds(userId);
+    const cursor = query.cursor ? decodeConversationCursor(query.cursor) : null;
+    const excluded = [userId, ...blockedIds];
+
+    const rows = await this.prisma.conversation.findMany({
+      where: {
+        messages: { some: {} },
+        participants: { some: { userId, hiddenAt: null } },
+        AND: {
+          participants: { some: { userId: { notIn: excluded } } },
+        },
+        ...(cursor ? buildConversationKeysetWhere(cursor) : {}),
+      },
+      orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      include: {
+        participants: {
+          where: { userId: { notIn: excluded } },
+          include: {
+            user: {
+              select: { id: true, username: true, image: true, isOnline: true },
+            },
+          },
+        },
+        messages: { take: 1, orderBy: { createdAt: 'desc' } },
+      },
+    });
+
+    const hasNextPage = rows.length > limit;
+    const page = hasNextPage ? rows.slice(0, limit) : rows;
+    const last = page.length > 0 ? page[page.length - 1] : null;
+    const nextCursor =
+      hasNextPage && last
+        ? encodeConversationCursor({
+            lastMessageAt: last.lastMessageAt.toISOString(),
+            id: last.id,
+          })
+        : null;
+
+    const pageIds = page.map((c) => c.id);
+    const unreadRows = pageIds.length
+      ? await this.prisma.conversationParticipant.findMany({
+          where: { userId, conversationId: { in: pageIds } },
+          select: { conversationId: true, unreadCount: true },
+        })
+      : [];
+    const unreadByConversation = new Map(
+      unreadRows.map((r) => [r.conversationId, r.unreadCount]),
+    );
+
+    return {
+      data: page.map((c) =>
+        this.toConversationSummary(c, userId, unreadByConversation.get(c.id)),
+      ),
+      meta: { nextCursor, hasNextPage },
+    };
+  }
+
+  /** Reset the caller's unread and record the read pointer (D-05/D-18). */
+  async markRead(
+    conversationId: string,
+    userId: string,
+    lastReadMessageId?: string,
+  ) {
+    await this.requireParticipant(conversationId, userId);
+
+    await this.prisma.conversationParticipant.update({
+      where: { conversationId_userId: { conversationId, userId } },
+      data: {
+        unreadCount: 0,
+        lastReadAt: new Date(),
+        lastReadMessageId: lastReadMessageId ?? null,
+      },
+    });
+
+    return { id: conversationId, read: true };
+  }
+
+  /** Delete-for-me: hide only the caller's thread (D-05; un-hidden on send). */
+  async hideConversation(conversationId: string, userId: string) {
+    await this.requireParticipant(conversationId, userId);
+
+    await this.prisma.conversationParticipant.update({
+      where: { conversationId_userId: { conversationId, userId } },
+      data: { hiddenAt: new Date() },
+    });
+
+    return { id: conversationId, hidden: true };
   }
 
   /**
