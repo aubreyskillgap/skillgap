@@ -188,7 +188,7 @@ export class ChatService {
             conversationId,
             senderId,
             body: dto.body,
-            clientId: dto.clientId ?? null,
+            clientId: dto.clientId || null,
           },
           include: { sender: { select: SENDER_SELECT } },
         });

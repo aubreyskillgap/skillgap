@@ -25,6 +25,7 @@ export class SendMessageDto {
   })
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(64)
   clientId?: string;
 }
