@@ -59,8 +59,8 @@ export class UsersService {
 
     const opponentUsername =
       ownerId === lastGame.hostId
-        ? lastGame.opponent?.username ?? null
-        : lastGame.host?.username ?? null;
+        ? (lastGame.opponent?.username ?? null)
+        : (lastGame.host?.username ?? null);
 
     // Team contests settle on `winnerTeamId` with `winnerId` null (review LOW):
     // derive membership so a settled team contest is never 'lost' for every
