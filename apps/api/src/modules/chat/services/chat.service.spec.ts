@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 
 /**
@@ -51,7 +51,7 @@ describe('ChatService (unit)', () => {
         create: jest.fn(),
         findFirst: jest.fn(),
       },
-      user: { findUnique: jest.fn() },
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'b' }) },
       $transaction: jest.fn(),
     };
     eventsGateway = { emitToConversation: jest.fn(), emitToUser: jest.fn() };
@@ -81,6 +81,16 @@ describe('ChatService (unit)', () => {
     );
     expect(first.id).toBe('conv-1');
     expect(second.id).toBe('conv-1');
+  });
+
+  it('rejects an unknown peer with 404 instead of a raw FK error', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+
+    await expect(
+      service.findOrCreateConversation('a', 'missing'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prisma.conversation.upsert).not.toHaveBeenCalled();
   });
 
   it('sendMessage rejects a mutually-blocked pair and does not persist', async () => {
