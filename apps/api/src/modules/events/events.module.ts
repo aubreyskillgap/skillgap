@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventsGateway } from './events.gateway';
 import { PresenceService } from './presence.service';
+import { RoomAuthzService } from './room-authz.service';
 import { WsJwtGuard } from './guards/ws-jwt.guard';
 import { requireConfig } from '../../common/utils/require-config';
 
@@ -19,7 +20,7 @@ import { requireConfig } from '../../common/utils/require-config';
       }),
     }),
   ],
-  providers: [EventsGateway, PresenceService, WsJwtGuard],
-  exports: [EventsGateway, PresenceService],
+  providers: [EventsGateway, PresenceService, RoomAuthzService, WsJwtGuard],
+  exports: [EventsGateway, PresenceService, RoomAuthzService],
 })
 export class EventsModule {}

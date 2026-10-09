@@ -12,6 +12,7 @@ import { WsJwtGuard } from './guards/ws-jwt.guard';
 import { WsThrottlerGuard } from './guards/ws-throttler.guard';
 import { WsExceptionFilter } from './filters/ws-exception.filter';
 import { PresenceService } from './presence.service';
+import { RoomAuthzService } from './room-authz.service';
 import { Throttle } from '@nestjs/throttler';
 import { JwtService } from '@nestjs/jwt';
 
@@ -19,7 +20,7 @@ import { JwtService } from '@nestjs/jwt';
 @UseGuards(WsJwtGuard, WsThrottlerGuard)
 @WebSocketGateway({
   cors: { origin: true, credentials: true },
-  namespace: /^\/(contests|notifications|disputes)$/,
+  namespace: /^\/(contests|notifications|disputes|chat)$/,
   transports: ['websocket'],
   pingInterval: 25000,
   pingTimeout: 20000,
@@ -44,6 +45,7 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   constructor(
     private readonly presenceService: PresenceService,
     private readonly jwtService: JwtService,
+    private readonly roomAuthz: RoomAuthzService,
   ) {}
 
   afterInit(server: Server) {
@@ -249,21 +251,83 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('join')
-  async handleJoin(client: Socket, payload: { contestId?: string; disputeId?: string }) {
-    if (payload.contestId) {
-      // In a real scenario, we'd validate participant status here
-      client.join(`contest:${payload.contestId}`);
+  async handleJoin(
+    client: Socket,
+    payload: { contestId?: string; disputeId?: string; conversationId?: string },
+  ) {
+    // SEC-02 / D-09: identity comes ONLY from the authenticated socket JWT
+    // (`client.data.user`, set by WsJwtGuard/handleConnection) — never the
+    // payload. A refused join is an ack return; the handler never throws or
+    // disconnects, so one bad join cannot break presence or shipped clients
+    // that emit `join` with no ack.
+    const user = client.data.user;
+    const userId = user?.id ?? user?.sub;
+    if (!userId) {
+      return { joined: false, error: 'Forbidden' };
+    }
+
+    if (payload?.conversationId) {
+      const allowed = await this.roomAuthz.isConversationParticipant(
+        payload.conversationId,
+        userId,
+      );
+      if (!allowed) {
+        this.logger.warn(
+          `Socket ${client.id} refused conversation room ${payload.conversationId}`,
+        );
+        return { joined: false, error: 'Forbidden' };
+      }
+      await client.join(`conversation:${payload.conversationId}`);
+      this.logger.log(
+        `Socket ${client.id} joined conversation room ${payload.conversationId}`,
+      );
+      return { joined: true };
+    }
+
+    if (payload?.contestId) {
+      const allowed = await this.roomAuthz.canJoinContestRoom(
+        payload.contestId,
+        userId,
+      );
+      if (!allowed) {
+        this.logger.warn(
+          `Socket ${client.id} refused contest room ${payload.contestId}`,
+        );
+        return { joined: false, error: 'Forbidden' };
+      }
+      await client.join(`contest:${payload.contestId}`);
       this.logger.log(`Socket ${client.id} joined contest room ${payload.contestId}`);
+      return { joined: true };
     }
-    if (payload.disputeId) {
-      client.join(`dispute:${payload.disputeId}`);
+
+    if (payload?.disputeId) {
+      const allowed = await this.roomAuthz.canJoinDisputeRoom(
+        payload.disputeId,
+        userId,
+      );
+      if (!allowed) {
+        this.logger.warn(
+          `Socket ${client.id} refused dispute room ${payload.disputeId}`,
+        );
+        return { joined: false, error: 'Forbidden' };
+      }
+      await client.join(`dispute:${payload.disputeId}`);
       this.logger.log(`Socket ${client.id} joined dispute room ${payload.disputeId}`);
+      return { joined: true };
     }
+
+    return { joined: false, error: 'BadRequest' };
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('leave')
-  handleLeave(client: Socket, payload: { contestId?: string; disputeId?: string }) {
+  handleLeave(
+    client: Socket,
+    payload: { contestId?: string; disputeId?: string; conversationId?: string },
+  ) {
+    if (payload.conversationId) {
+      client.leave(`conversation:${payload.conversationId}`);
+    }
     if (payload.contestId) {
       client.leave(`contest:${payload.contestId}`);
     }
@@ -319,6 +383,16 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   emitToUser(userId: string, event: string, data: any) {
     this.server.to(`user:${userId}`).emit(event, data);
+  }
+
+  /**
+   * SEC-02 / D-07: broadcast to a private `conversation:<id>` room. Room
+   * prefixes stay globally distinct (`conversation:` vs `contest:`/`dispute:`
+   * /`user:`) so a ParentNamespace cannot leak a message across namespaces
+   * (RESEARCH Pitfall 1 / CR-04).
+   */
+  emitToConversation(conversationId: string, event: string, data: any) {
+    this.server.to(`conversation:${conversationId}`).emit(event, data);
   }
 
   emitToDispute(disputeId: string, event: string, data: any) {
