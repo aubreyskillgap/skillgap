@@ -338,8 +338,15 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   @Throttle({ default: { limit: 5, ttl: 5000 } })
   @SubscribeMessage('chat:typing')
-  handleTyping(client: Socket, payload: { contestId: string }) {
+  async handleTyping(client: Socket, payload: { contestId: string }) {
     const user = client.data.user;
+    const userId = user?.id ?? user?.sub;
+    if (!userId) return;
+    const allowed = await this.roomAuthz.canJoinContestRoom(
+      payload.contestId,
+      userId,
+    );
+    if (!allowed) return;
     client.broadcast.to(`contest:${payload.contestId}`).emit('chat:userTyping', {
       userId: user.id,
       username: user.username,
@@ -349,8 +356,15 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('chat:stopTyping')
-  handleStopTyping(client: Socket, payload: { contestId: string }) {
+  async handleStopTyping(client: Socket, payload: { contestId: string }) {
     const user = client.data.user;
+    const userId = user?.id ?? user?.sub;
+    if (!userId) return;
+    const allowed = await this.roomAuthz.canJoinContestRoom(
+      payload.contestId,
+      userId,
+    );
+    if (!allowed) return;
     client.broadcast.to(`contest:${payload.contestId}`).emit('chat:userStopTyping', {
       userId: user.id,
     });
@@ -358,8 +372,15 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   
   @Throttle({ default: { limit: 5, ttl: 5000 } })
   @SubscribeMessage('dispute:typing')
-  handleDisputeTyping(client: Socket, payload: { disputeId: string }) {
+  async handleDisputeTyping(client: Socket, payload: { disputeId: string }) {
     const user = client.data.user;
+    const userId = user?.id ?? user?.sub;
+    if (!userId) return;
+    const allowed = await this.roomAuthz.canJoinDisputeRoom(
+      payload.disputeId,
+      userId,
+    );
+    if (!allowed) return;
     client.broadcast.to(`dispute:${payload.disputeId}`).emit('dispute:userTyping', {
       userId: user.id,
       username: user.username,
@@ -369,8 +390,15 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('dispute:stopTyping')
-  handleDisputeStopTyping(client: Socket, payload: { disputeId: string }) {
+  async handleDisputeStopTyping(client: Socket, payload: { disputeId: string }) {
     const user = client.data.user;
+    const userId = user?.id ?? user?.sub;
+    if (!userId) return;
+    const allowed = await this.roomAuthz.canJoinDisputeRoom(
+      payload.disputeId,
+      userId,
+    );
+    if (!allowed) return;
     client.broadcast.to(`dispute:${payload.disputeId}`).emit('dispute:userStopTyping', {
       userId: user.id,
     });
