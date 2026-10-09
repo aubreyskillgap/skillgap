@@ -86,6 +86,14 @@ export async function cleanDatabase(prisma: PrismaService) {
   // BEFORE `contestTeam`; the contest cascade then removes its own teams, making
   // the trailing `contestTeam` delete a harmless no-op. `Earning` has no inbound
   // FKs; it is cleaned for settlement-test hygiene (performPayout writes it).
+  // Private-chat cleanup (Phase 4 / plan 04-01). Children before parents:
+  // `PrivateMessage` and `ConversationParticipant` are children of `Conversation`
+  // (both cascade), and `ConversationParticipant` is a child of `User`, so these
+  // must run before the `user` delete below. Deleting `privateMessage` then
+  // `conversationParticipant` then `conversation` avoids FK errors and leaks.
+  await prisma.privateMessage.deleteMany();
+  await prisma.conversationParticipant.deleteMany();
+  await prisma.conversation.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.contestVote.deleteMany();
   await prisma.contestChatMessage.deleteMany();

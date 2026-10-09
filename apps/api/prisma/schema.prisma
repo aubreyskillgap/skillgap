@@ -66,6 +66,8 @@ model User {
   blocksReceived        UserBlock[]          @relation("Blocked")
   permissions           UserPermission[]
   bankAccounts          BankAccount[]
+  conversations         ConversationParticipant[]
+  privateMessages       PrivateMessage[]
   expoPushToken         String?
   country               String               @default("Nigeria")
   isOnline       Boolean @default(false)
@@ -560,4 +562,52 @@ model SystemSettings {
   updatedAt DateTime @updatedAt
 
   @@map("system_settings")
+}
+
+// Phase 4 / plan 04-01 — private 1:1 chat persistence (D-01, D-02, D-05, D-18).
+// Additive only: new tables, indexes and unique constraints. `pairKey` is the
+// DB-enforced normalized ordered pair (lexicographic `[a, b].sort().join(':')`,
+// D-02); `(senderId, clientId)` is the outbox-idempotency key.
+model Conversation {
+  id            String                    @id @default(uuid())
+  pairKey       String                    @unique
+  lastMessageAt DateTime                  @default(now())
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+  participants  ConversationParticipant[]
+  messages      PrivateMessage[]
+
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id                String       @id @default(uuid())
+  conversationId    String
+  userId            String
+  unreadCount       Int          @default(0)
+  lastReadAt        DateTime?
+  lastReadMessageId String?
+  hiddenAt          DateTime?
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model PrivateMessage {
+  id             String       @id @default(uuid())
+  conversationId String
+  senderId       String
+  body           String
+  clientId       String?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, clientId])
+  @@index([conversationId, createdAt, id])
+  @@map("private_messages")
 }
