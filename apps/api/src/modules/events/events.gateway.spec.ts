@@ -2,6 +2,7 @@ import type { JwtService } from '@nestjs/jwt';
 import type { Socket } from 'socket.io';
 import { EventsGateway } from './events.gateway';
 import type { PresenceService } from './presence.service';
+import type { RoomAuthzService } from './room-authz.service';
 
 /**
  * CR-04 regression coverage (unit — no Redis, no Postgres): the gateway is
@@ -52,6 +53,11 @@ const buildGateway = () => {
   const gateway = new EventsGateway(
     presence as unknown as PresenceService,
     jwt as unknown as JwtService,
+    {
+      isConversationParticipant: jest.fn().mockResolvedValue(false),
+      canJoinContestRoom: jest.fn().mockResolvedValue(false),
+      canJoinDisputeRoom: jest.fn().mockResolvedValue(false),
+    } as unknown as RoomAuthzService,
   );
   // Emulate the ParentNamespace Nest injects for a regex namespace: `.sockets`
   // is always empty. The old code read this object and no-op'd.
