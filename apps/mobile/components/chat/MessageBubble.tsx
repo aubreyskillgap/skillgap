@@ -8,6 +8,7 @@ import { IChatMessage } from "@/services/chat";
 export interface BubbleMessage extends IChatMessage {
   pending?: boolean;
   failed?: boolean;
+  failedNonRetryable?: boolean;
 }
 
 /**
@@ -21,12 +22,14 @@ const MessageBubble = ({
   showAvatar,
   isDark,
   onRetry,
+  onDiscard,
 }: {
   message: BubbleMessage;
   isMe: boolean;
   showAvatar: boolean;
   isDark: boolean;
   onRetry?: (message: BubbleMessage) => void;
+  onDiscard?: (message: BubbleMessage) => void;
 }) => {
   const time = format(new Date(message.createdAt), "HH:mm");
   const avatarSource = message.sender?.image ?? null;
@@ -93,11 +96,19 @@ const MessageBubble = ({
           </Text>
         ) : null}
         {isMe && message.failed ? (
-          <TouchableOpacity onPress={() => onRetry?.(message)}>
-            <Text style={{ fontSize: 10, color: "#EF4444", marginTop: 2 }}>
-              Not delivered · Tap to retry
-            </Text>
-          </TouchableOpacity>
+          message.failedNonRetryable ? (
+            <TouchableOpacity onPress={() => onDiscard?.(message)}>
+              <Text style={{ fontSize: 10, color: "#EF4444", marginTop: 2 }}>
+                Not delivered · Remove
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={() => onRetry?.(message)}>
+              <Text style={{ fontSize: 10, color: "#EF4444", marginTop: 2 }}>
+                Not delivered · Tap to retry
+              </Text>
+            </TouchableOpacity>
+          )
         ) : null}
       </View>
     </View>

@@ -224,6 +224,7 @@ export const useChat = ({
       },
       pending: !i.failed,
       failed: !!i.failed,
+      failedNonRetryable: !!i.failedNonRetryable,
     }));
   }, [outboxItems, conversationId, userId, user]);
 
@@ -255,6 +256,14 @@ export const useChat = ({
     void flushOutbox();
   }, [flushOutbox]);
 
+  const discard = useCallback(
+    async (message: BubbleMessage) => {
+      await ChatOutbox.remove(message.id);
+      await refreshOutbox();
+    },
+    [refreshOutbox],
+  );
+
   const pendingCount = outboxBubbles.length;
 
   return {
@@ -263,6 +272,7 @@ export const useChat = ({
     messages,
     send,
     retry,
+    discard,
     isLoading: historyQuery.isLoading || isResolving,
     isError: historyQuery.isError,
     isSending: isFlushing,

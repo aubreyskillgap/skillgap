@@ -52,6 +52,7 @@ export default function ChatScreen() {
     messages,
     send,
     retry,
+    discard,
     isLoading,
     isError,
     isSending,
@@ -119,6 +120,7 @@ export default function ChatScreen() {
         showAvatar={item.showAvatar}
         isDark={isDark}
         onRetry={retry}
+        onDiscard={discard}
       />
     );
   };
