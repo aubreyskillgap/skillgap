@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -206,10 +207,13 @@ export class ChatService {
         dto.clientId
       ) {
         const existing = await this.prisma.privateMessage.findFirst({
-          where: { senderId, clientId: dto.clientId },
+          where: { senderId, clientId: dto.clientId, conversationId },
           include: { sender: { select: SENDER_SELECT } },
         });
         if (existing) return existing;
+        throw new ConflictException(
+          'clientId already used for another conversation',
+        );
       }
       throw error;
     }
