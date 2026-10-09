@@ -32,7 +32,7 @@ import { BlocksModule } from './modules/blocks/blocks.module';
 import { AdminInvitesModule } from './modules/admin-invites/admin-invites.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { SystemSettingsModule } from './modules/system-settings/system-settings.module';
-
+import { ChatModule } from './modules/chat/chat.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -73,6 +73,7 @@ import { SystemSettingsModule } from './modules/system-settings/system-settings.
     AdminInvitesModule,
     DashboardModule,
     SystemSettingsModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [

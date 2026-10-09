@@ -25,6 +25,14 @@ function serializeNotification<N extends { transaction?: unknown }>(notification
   return { ...notification, transaction: serializeTransaction(transaction as object) };
 }
 
+/**
+ * CHAT-05 / D-12/D-14: push policy for `create()`.
+ * - `full` (default): the existing behavior — title `dto.header`, body `dto.info`.
+ * - `hint`: a generic title/body with NO message content (offline chat wake-up).
+ * - `none`: create the in-app row and emit the socket event, but send no OS push.
+ */
+export type PushPolicy = 'full' | 'hint' | 'none';
+
 @Injectable()
 export class NotificationsService {
   private expo: Expo;
@@ -36,7 +44,11 @@ export class NotificationsService {
     this.expo = new Expo();
   }
 
-  async create(userId: string, dto: CreateNotificationDto) {
+  async create(
+    userId: string,
+    dto: CreateNotificationDto,
+    opts?: { push?: PushPolicy; data?: Record<string, unknown> },
+  ) {
     const created = await this.prisma.notification.create({
       data: {
         userId,
@@ -68,13 +80,25 @@ export class NotificationsService {
       select: { expoPushToken: true },
     });
 
-    if (userToNotify?.expoPushToken && Expo.isExpoPushToken(userToNotify.expoPushToken)) {
+    // D-12/D-14: additive push policy. Omitting `opts` preserves the original
+    // `'full'` behavior byte-for-byte (title `dto.header`, body `dto.info`).
+    const push = opts?.push ?? 'full';
+
+    if (
+      push !== 'none' &&
+      userToNotify?.expoPushToken &&
+      Expo.isExpoPushToken(userToNotify.expoPushToken)
+    ) {
       const messages: ExpoPushMessage[] = [{
         to: userToNotify.expoPushToken,
         sound: 'default',
-        title: dto.header,
-        body: dto.info,
-        data: { notificationId: notification.id, ...dto },
+        title: push === 'hint' ? 'New message' : dto.header,
+        body: push === 'hint' ? 'You have a new message.' : dto.info,
+        data: {
+          notificationId: notification.id,
+          ...(opts?.data ?? {}),
+          ...(push === 'hint' ? {} : dto),
+        },
       }];
 
       try {
