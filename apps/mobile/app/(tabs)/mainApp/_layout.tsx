@@ -204,6 +204,18 @@ export default function MainAppTabLayout() {
               href: null,
             }}
           />
+          <Tabs.Screen
+            name="chats"
+            options={{
+              href: null,
+            }}
+          />
+          <Tabs.Screen
+            name="chat/[userId]"
+            options={{
+              href: null,
+            }}
+          />
         </Tabs>
         <StatusBar
           backgroundColor={theme === false ? "#FAFAFA" : "#0A0A0A"}

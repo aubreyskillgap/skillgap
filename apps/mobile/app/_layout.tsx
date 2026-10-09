@@ -15,6 +15,7 @@ import Constants from "expo-constants";
 import { useMutation } from "@tanstack/react-query";
 import { AppContextProvider, useUserContext } from "@/hooks/useAppContext";
 import { MaintenanceScreen } from "@/components/maintenance";
+import { ChatProvider } from "@/components/chat/ChatProvider";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -36,8 +37,10 @@ const toastConfig = {
 export default function RootLayout() {
   return (
     <AppContextProvider>
-      <RootLayoutContent />
-      <Toast config={toastConfig} />
+      <ChatProvider>
+        <RootLayoutContent />
+        <Toast config={toastConfig} />
+      </ChatProvider>
     </AppContextProvider>
   );
 }

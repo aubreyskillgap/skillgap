@@ -17,7 +17,9 @@ import { useUser } from "@/hooks/api/queries/useUser";
 import { useProfileModalStore } from "@/services/profileModalStore";
 import { useSessionStore } from "@/services/user";
 import { usePresence } from "@/hooks/usePresence";
+import { useBlocks } from "@/hooks/api/queries/useBlocks";
 import { Router } from "@/services/router";
+import { chatRoute } from "@/services/chat";
 import NetworkImage from "./networkImage";
 import { Media } from "@/services/media";
 import { ChevronLeftIcon } from "react-native-heroicons/outline";
@@ -93,11 +95,17 @@ const UserProfileModal = () => {
   const { data: user, isLoading } = useUser(userId || undefined);
   const currentUser = useSessionStore((state) => state.user);
   const presence = usePresence(userId ? [userId] : []);
+  const { data: blocksData } = useBlocks(1, 50);
 
   if (!isVisible) return null;
 
   const isMe = currentUser?.id === user?.id;
   const isOnline = userId ? presence[userId] : false;
+  // Defense-in-depth: hide the Message CTA for a counterparty the caller has
+  // blocked (the server independently re-checks mutual block/membership).
+  const isBlocked = (blocksData?.data ?? []).some(
+    (block: { blocked?: { id?: string } }) => block.blocked?.id === user?.id,
+  );
 
   const renderSocialIcon = (type: SocialType, value: string | null | undefined) => {
     if (!value) return null;
@@ -262,21 +270,36 @@ const UserProfileModal = () => {
               {/* Action Button */}
               {!isMe && (
                 <View style={[styles.footer, { backgroundColor: theme === false ? "#FAFAFA" : "#131315" }]}>
-                  <TouchableOpacity
-                    style={styles.inviteButton}
-                    onPress={() => {
-                      hideProfile();
-                      Router.push({
-                        pathname: "/(tabs)/components/contest/createContest",
-                        params: {
-                          opponentId: user.id,
-                          opponentTag: user.username,
-                        },
-                      });
-                    }}
-                  >
-                    <Text style={[styles.inviteButtonText, { color: theme === false ? "#FFFFFF" : "#141414" }]}>Invite for contest</Text>
-                  </TouchableOpacity>
+                  <View style={styles.footerActions}>
+                    {!isBlocked ? (
+                      <TouchableOpacity
+                        style={[styles.inviteButton, styles.messageButton]}
+                        onPress={() => {
+                          hideProfile();
+                          Router.push(chatRoute(user.id));
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Message"
+                      >
+                        <Text style={styles.messageButtonText}>Message</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    <TouchableOpacity
+                      style={styles.inviteButton}
+                      onPress={() => {
+                        hideProfile();
+                        Router.push({
+                          pathname: "/(tabs)/components/contest/createContest",
+                          params: {
+                            opponentId: user.id,
+                            opponentTag: user.username,
+                          },
+                        });
+                      }}
+                    >
+                      <Text style={[styles.inviteButtonText, { color: theme === false ? "#FFFFFF" : "#141414" }]}>Invite for contest</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               )}
             </>
@@ -449,12 +472,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 20,
   },
+  footerActions: {
+    flexDirection: "row",
+    gap: 12,
+  },
   inviteButton: {
+    flex: 1,
     backgroundColor: "#1D9BF0",
     borderRadius: 30,
     height: 55,
     justifyContent: "center",
     alignItems: "center",
+  },
+  messageButton: {
+    backgroundColor: "#1D9BF0",
+  },
+  messageButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "500",
   },
   inviteButtonText: {
     color: "#FFF",

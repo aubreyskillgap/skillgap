@@ -51,6 +51,12 @@ export const queryKeys = {
     all: ["blocks"] as const,
     list: () => [...queryKeys.blocks.all, "list"] as const,
   },
+  chats: {
+    all: ["chats"] as const,
+    list: () => [...queryKeys.chats.all, "list"] as const,
+    messages: (conversationId: string) =>
+      [...queryKeys.chats.all, "messages", conversationId] as const,
+  },
   payments: {
     all: ["payments"] as const,
     initialize: ["payments", "initialize"] as const,
