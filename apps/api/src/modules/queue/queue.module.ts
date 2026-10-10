@@ -19,7 +19,19 @@ import { EmailProcessor } from './processors/email.processor';
     BullModule.registerQueue({
       name: 'email',
     }),
+    BullModule.registerQueue({
+      name: 'push',
+    }),
+    BullModule.registerQueue({
+      name: 'push-batch',
+    }),
+    BullModule.registerQueue({
+      name: 'push-receipts',
+    }),
   ],
+  // Registration only. MUST stay [EmailProcessor]: `@nestjs/bullmq` instantiates
+  // one Worker per WorkerHost provider, so listing the broadcast processors here
+  // AND in BroadcastModule would create duplicate workers on the same queue.
   providers: [EmailProcessor],
   exports: [BullModule],
 })

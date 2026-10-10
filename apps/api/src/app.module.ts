@@ -33,6 +33,7 @@ import { AdminInvitesModule } from './modules/admin-invites/admin-invites.module
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { SystemSettingsModule } from './modules/system-settings/system-settings.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { BroadcastModule } from './modules/broadcast/broadcast.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -74,6 +75,7 @@ import { ChatModule } from './modules/chat/chat.module';
     DashboardModule,
     SystemSettingsModule,
     ChatModule,
+    BroadcastModule,
   ],
   controllers: [AppController],
   providers: [
