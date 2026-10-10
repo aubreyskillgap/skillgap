@@ -122,68 +122,43 @@ async function seedRolesAndPermissions() {
     'manage permissions',
     'manage disputes',
     'manage rewards',
-    'manage categories'
+    'manage categories',
+    'manage notifications'
   ];
 
-  // 1. Seed Permissions if none exist
-  const permsCount = await prisma.permission.count();
-  if (permsCount === 0) {
-    for (const permName of predefinedPermissions) {
-      await prisma.permission.create({
-        data: { name: permName }
-      });
-    }
-    console.log('✅ Permissions seeded');
-  } else {
-    console.log(`⏭️  Found ${permsCount} existing permissions. Using existing...`);
-  }
-
-  // 2. Seed Super Admin Role if none exist or missing
-  const superAdminRoleName = 'super admin';
-  const adminRoleName = 'admin';
-  let superAdminRole = await prisma.role.findUnique({ where: { name: superAdminRoleName } });
-  let adminRole = await prisma.role.findUnique({ where: { name: adminRoleName } });
-  
-  if (!superAdminRole) {
-    superAdminRole = await prisma.role.create({
-      data: { name: superAdminRoleName }
+  // 1. Merge permissions by name. The old `if (permsCount === 0)` gate is a
+  //    defect (review MEDIUM): because migrations run before the seed, the
+  //    migration's `INSERT ... 'manage notifications'` makes permsCount === 1 on
+  //    a fresh DB, so base permissions would never seed. Upsert every name.
+  for (const permName of predefinedPermissions) {
+    await prisma.permission.upsert({
+      where: { name: permName },
+      update: {},
+      create: { name: permName }
     });
-    console.log(`✅ ${superAdminRoleName} role seeded`);
+  }
+  console.log('✅ Permissions seeded/merged');
 
-    // Only link if we just created the role, otherwise assume it's set up
+  // 2. Ensure the super admin + admin roles exist and are linked to every
+  //    permission they lack (idempotent — tolerates pre-existing rows).
+  for (const roleName of ['super admin', 'admin']) {
+    const role = await prisma.role.upsert({
+      where: { name: roleName },
+      update: {},
+      create: { name: roleName }
+    });
+
     const allPermissions = await prisma.permission.findMany();
     for (const perm of allPermissions) {
-      await prisma.rolePermission.create({
-        data: {
-          roleId: superAdminRole.id,
-          permissionId: perm.id
-        }
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: { roleId: role.id, permissionId: perm.id }
+        },
+        update: {},
+        create: { roleId: role.id, permissionId: perm.id }
       });
     }
-    console.log('✅ All permissions linked to Super Admin role');
-  } else {
-    console.log(`⏭️  Role '${superAdminRoleName}' already exists. Using existing...`);
-  }
-
-  if (!adminRole) {
-    adminRole = await prisma.role.create({
-      data: { name: adminRoleName }
-    });
-    console.log(`✅ ${adminRoleName} role seeded`);
-
-    // Only link if we just created the role, otherwise assume it's set up
-    const allPermissions = await prisma.permission.findMany();
-    for (const perm of allPermissions) {
-      await prisma.rolePermission.create({
-        data: {
-          roleId: adminRole.id,
-          permissionId: perm.id
-        }
-      });
-    }
-    console.log('✅ All permissions linked to Admin role');
-  } else {
-    console.log(`⏭️  Role '${adminRoleName}' already exists. Using existing...`);
+    console.log(`✅ ${roleName} role linked to all permissions`);
   }
 }
 
