@@ -91,6 +91,13 @@ export async function cleanDatabase(prisma: PrismaService) {
   // (both cascade), and `ConversationParticipant` is a child of `User`, so these
   // must run before the `user` delete below. Deleting `privateMessage` then
   // `conversationParticipant` then `conversation` avoids FK errors and leaks.
+  //
+  // Broadcast cleanup (Phase 5 / plan 05-01): `BroadcastRecipient` and `PushToken`
+  // are children of `Broadcast`/`User` (cascade), so they must be deleted before
+  // `broadcast` and the `user` delete below to avoid FK errors and leaks.
+  await prisma.broadcastRecipient.deleteMany();
+  await prisma.broadcast.deleteMany();
+  await prisma.pushToken.deleteMany();
   await prisma.privateMessage.deleteMany();
   await prisma.conversationParticipant.deleteMany();
   await prisma.conversation.deleteMany();

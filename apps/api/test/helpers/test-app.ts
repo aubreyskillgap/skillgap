@@ -10,6 +10,7 @@ import { AppModule } from '../../src/app.module';
 import { TransformInterceptor } from '../../src/common/interceptors/transform.interceptor';
 import { NotificationsService } from '../../src/modules/notifications/notifications.service';
 import { MailService } from '../../src/modules/mail/mail.service';
+import { ExpoPushService } from '../../src/modules/broadcast/services/expo-push.service';
 
 /**
  * Boots the Nest application exactly as `main.ts` does (global prefix, URI
@@ -30,13 +31,27 @@ export async function createTestApp(
   options: {
     notificationsService?: Record<string, unknown>;
     mailService?: Record<string, unknown>;
+    expoPushService?: Record<string, unknown>;
   } = {},
 ): Promise<INestApplication> {
+  // Default fake Expo boundary (RESEARCH Pitfall 5): specs inject a fake instead
+  // of monkey-patching the ESM `expo-server-sdk` stub. `isExpoPushToken: () => true`
+  // keeps the Plan 05-03 registration guard passing under the harness.
+  const defaultExpoPushService = {
+    sendBatch: jest.fn().mockResolvedValue([]),
+    chunkPushNotifications: (messages: unknown[]) => [messages],
+    chunkPushNotificationReceiptIds: (ids: unknown[]) => [ids],
+    getReceipts: jest.fn().mockResolvedValue({}),
+    isExpoPushToken: () => true,
+  };
+
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(NotificationsService)
     .useValue(options.notificationsService ?? { create: jest.fn() })
     .overrideProvider(MailService)
     .useValue(options.mailService ?? { queueMail: jest.fn() })
+    .overrideProvider(ExpoPushService)
+    .useValue(options.expoPushService ?? defaultExpoPushService)
     .compile();
 
   const app = moduleRef.createNestApplication({ rawBody: true });

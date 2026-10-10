@@ -91,6 +91,17 @@ export const API_ENDPOINTS = {
         SETTLE: (id: string) => `/disputes/${id}/settle`,
         RESOLVE: (id: string) => `/disputes/${id}/resolve`,
     },
+    // Broadcast endpoints
+    BROADCASTS: {
+        LIST: '/broadcast',
+        CREATE: '/broadcast',
+        BY_ID: (id: string) => `/broadcast/${id}`,
+        CANCEL: (id: string) => `/broadcast/${id}/cancel`,
+        RESCHEDULE: (id: string) => `/broadcast/${id}/reschedule`,
+        RECIPIENTS: (id: string) => `/broadcast/${id}/recipients`,
+        COUNT: '/broadcast/recipients/count',
+        AUDIENCE: '/broadcast/audience',
+    },
     // Media endpoints
     MEDIA: {
         UPLOAD: '/media/upload',

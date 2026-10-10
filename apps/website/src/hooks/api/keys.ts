@@ -60,4 +60,11 @@ export const queryKeys = {
         detail: (id: string) => ['players', 'detail', id] as const,
         stats: ['players', 'stats'] as const,
     },
+    broadcasts: {
+        all: ['broadcasts'] as const,
+        list: (filters?: any) => ['broadcasts', 'list', filters] as const,
+        detail: (id: string) => ['broadcasts', 'detail', id] as const,
+        count: (filters?: any) => ['broadcasts', 'count', filters] as const,
+        audienceUsers: (filters?: any) => ['broadcasts', 'audience', filters] as const,
+    },
 } as const;
