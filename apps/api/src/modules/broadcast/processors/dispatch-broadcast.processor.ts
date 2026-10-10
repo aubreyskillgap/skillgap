@@ -3,6 +3,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { BroadcastService } from '../services/broadcast.service';
+import { AudienceSegment } from '../types/audience';
 
 const BATCH_SIZE = 100;
 
@@ -44,8 +45,8 @@ export class DispatchBroadcastProcessor extends WorkerHost {
       data: { status: 'sending' },
     });
 
-    const tokens = await this.broadcast.resolveEligibleTokens(
-      broadcast.segment,
+    const tokens = await this.broadcast.resolveRecipients(
+      broadcast.segment as AudienceSegment,
       broadcast.pickedUserIds,
     );
 

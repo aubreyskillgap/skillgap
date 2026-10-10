@@ -1,15 +1,27 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { Prisma } from '@skillgap/prisma';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { paginate, PaginatedResult } from '../../../common/utils/paginator';
 import { CreateBroadcastDto } from '../dto/create-broadcast.dto';
+import { AudienceQueryDto } from '../dto/audience-query.dto';
+import { buildAudienceWhere, AudienceSegment } from '../types/audience';
+import { ExpoPushService } from './expo-push.service';
+
+export interface ResolvedRecipient {
+  userId: string;
+  token: string;
+}
 
 /**
- * Broadcast compose + dispatch orchestration (NOTF-01).
+ * Broadcast compose + audience resolution + dispatch orchestration
+ * (NOTF-01/NOTF-02).
  *
- * The tracer path: persist a `Broadcast`, enqueue exactly one `dispatch-broadcast`
- * job, and return immediately — the request never waits on Expo (criterion #3).
- * Recipients are materialized by `DispatchBroadcastProcessor`, not here.
+ * The request path never waits on Expo (criterion #3): `create` resolves the
+ * audience to enforce the zero-recipient gate (D-04), persists the `Broadcast`
+ * with its `pickedUserIds`, then enqueues one `dispatch-broadcast` job. The
+ * processor re-resolves at fire time so a scheduled broadcast is not frozen.
  */
 @Injectable()
 export class BroadcastService {
@@ -18,21 +30,16 @@ export class BroadcastService {
   constructor(
     private prisma: PrismaService,
     @InjectQueue('push') private pushQueue: Queue,
+    private expoPushService: ExpoPushService,
   ) {}
 
   async create(userId: string, dto: CreateBroadcastDto) {
-    const segment = dto.segment ?? 'all';
+    const segment: AudienceSegment = dto.segment ?? 'all';
     const pickedUserIds = dto.userIds ?? [];
 
-    const eligible = await this.prisma.user.findMany({
-      where: this.buildAudienceWhere(segment, pickedUserIds),
-      select: { id: true },
-    });
-
-    if (eligible.length === 0) {
-      throw new BadRequestException(
-        'No eligible recipients for this broadcast',
-      );
+    const count = await this.countRecipients(segment, pickedUserIds);
+    if (count === 0) {
+      throw new BadRequestException('No eligible recipients for this audience');
     }
 
     const broadcast = await this.prisma.broadcast.create({
@@ -60,75 +67,109 @@ export class BroadcastService {
 
     // Log broadcast id + counts only — never tokens (C8 / T-05-03).
     this.logger.log(
-      `Broadcast ${broadcast.id} queued for ${eligible.length} eligible user(s)`,
+      `Broadcast ${broadcast.id} queued for ${count} eligible user(s)`,
     );
 
     return { id: broadcast.id, status: broadcast.status };
   }
 
   /**
-   * Resolve the deduped set of eligible (userId, token) pairs for a broadcast's
-   * segment + explicit picks. The fan-out processor persists one recipient row
-   * per returned token (D-14/D-17).
+   * Distinct eligible USER count (D-04 semantics). `buildAudienceWhere` already
+   * excludes token-less users, so the count reflects deliverable users.
    */
-  async resolveEligibleTokens(
-    segment: string,
-    pickedUserIds: string[],
-  ): Promise<Array<{ userId: string; token: string }>> {
+  async countRecipients(
+    segment: AudienceSegment,
+    pickedUserIds: string[] = [],
+  ): Promise<number> {
+    return this.prisma.user.count({
+      where: buildAudienceWhere(segment, pickedUserIds),
+    });
+  }
+
+  /**
+   * Resolve the deduped (userId, token) set at send time. The query half of the
+   * token filter is `buildAudienceWhere`; the runtime half is
+   * `ExpoPushService.isExpoPushToken` so a malformed/legacy token is never a
+   * delivery target (WARNING 4).
+   */
+  async resolveRecipients(
+    segment: AudienceSegment,
+    pickedUserIds: string[] = [],
+  ): Promise<ResolvedRecipient[]> {
     const users = await this.prisma.user.findMany({
-      where: this.buildAudienceWhere(segment, pickedUserIds),
+      where: buildAudienceWhere(segment, pickedUserIds),
       select: { id: true, pushTokens: { select: { token: true } } },
     });
 
     const seen = new Set<string>();
-    const tokens: Array<{ userId: string; token: string }> = [];
+    const recipients: ResolvedRecipient[] = [];
     for (const user of users) {
       for (const { token } of user.pushTokens) {
         if (seen.has(token)) continue;
+        if (!this.expoPushService.isExpoPushToken(token)) continue;
         seen.add(token);
-        tokens.push({ userId: user.id, token });
+        recipients.push({ userId: user.id, token });
       }
     }
-    return tokens;
+    return recipients;
   }
 
-  /**
-   * Null-safe eligibility (D-05 / review HIGH): `User.status` is `String?` and
-   * registration leaves it NULL (production-normal), so a bare
-   * `status: { not: 'blocked' }` would drop every NULL-status user. The `OR`
-   * keeps NULL-status users eligible while still excluding blocked users.
-   */
-  private buildAudienceWhere(segment: string, pickedUserIds: string[]) {
-    const eligibility = {
+  /** Paginated, searchable audience picker (D-03). */
+  async listAudience(
+    query: AudienceQueryDto,
+  ): Promise<PaginatedResult<unknown>> {
+    const { page, perPage, search } = query;
+
+    const where: Prisma.UserWhereInput = {
       deletedAt: null,
-      OR: [{ status: null }, { status: { not: 'blocked' } }],
-      pushTokens: { some: {} },
+      AND: [
+        { OR: [{ status: null }, { status: { not: 'blocked' } }] },
+        ...(search
+          ? [
+              {
+                OR: [
+                  {
+                    username: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                  {
+                    firstname: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                  {
+                    lastname: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                ],
+              },
+            ]
+          : []),
+      ],
     };
 
-    const segmentWhere = this.segmentWhere(segment);
-
-    if (pickedUserIds.length > 0) {
-      return {
-        AND: [
-          eligibility,
-          { OR: [segmentWhere, { id: { in: pickedUserIds } }] },
-        ],
-      };
-    }
-
-    return { AND: [eligibility, segmentWhere] };
-  }
-
-  private segmentWhere(segment: string): Record<string, unknown> {
-    switch (segment) {
-      case 'openToContest':
-        return { openToContest: true };
-      case 'onlineNow':
-        return { isOnline: true };
-      case 'playersOnly':
-        return { roles: { some: { role: { name: 'user' } } } };
-      default:
-        return {};
-    }
+    return paginate(
+      this.prisma,
+      'user',
+      {
+        where,
+        select: {
+          id: true,
+          username: true,
+          firstname: true,
+          lastname: true,
+          image: true,
+          isOnline: true,
+          openToContest: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      },
+      { page, perPage },
+    );
   }
 }
