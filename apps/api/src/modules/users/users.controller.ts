@@ -14,6 +14,7 @@ import {
   Patch,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { ApiOperation } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards';
@@ -21,6 +22,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { SavePreferredCategoriesDto } from './dto/save-preferred-categories.dto';
 import { UpdatePushTokenDto } from './dto/update-push-token.dto';
+import { RemovePushTokenDto } from './dto/remove-push-token.dto';
 import { DirectoryQueryDto } from './dto/directory-query.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { memoryStorage } from 'multer';
@@ -126,6 +128,19 @@ export class UsersController {
     return this.usersService.softDeleteSelf(req.user.sub);
   }
 
+  /**
+   * DELETE /users/push-token
+   * Remove the current device's token on logout (D-20).
+   * Must be defined BEFORE :userId so NestJS doesn't match "push-token" as a param.
+   */
+  @Delete('push-token')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: 'Remove the device Expo push token on logout' })
+  async removePushToken(@Req() req: any, @Body() dto: RemovePushTokenDto) {
+    const userId = req.user.sub;
+    return this.usersService.removePushToken(userId, dto.token);
+  }
+
   @Delete(':userId')
   @Permissions('manage admins', 'manage players')
   async deleteUser(@Param('userId') userId: string) {
@@ -167,11 +182,13 @@ export class UsersController {
 
   /**
    * PATCH /users/push-token
-   * Update the user's Expo push token for notifications
+   * Register/refresh the caller's Expo push token (legacy alias preserved, C1).
    */
   @Patch('push-token')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: 'Register or refresh the device Expo push token' })
   async updatePushToken(@Req() req: any, @Body() dto: UpdatePushTokenDto) {
     const userId = req.user.sub;
-    return this.usersService.updatePushToken(userId, dto.token);
+    return this.usersService.updatePushToken(userId, dto.token, dto.platform);
   }
 }

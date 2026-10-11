@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Prisma } from '@skillgap/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UserEntity } from './entities/user.entity';
@@ -13,6 +19,7 @@ import {
 import { MediaService } from '../media/media.service';
 import { BlocksService } from '../blocks/blocks.service';
 import { PresenceService } from '../events/presence.service';
+import { ExpoPushService } from '../broadcast/services/expo-push.service';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { Multer } from 'multer';
 
@@ -23,6 +30,7 @@ export class UsersService {
     private readonly mediaService: MediaService,
     private readonly blocksService: BlocksService,
     private readonly presenceService: PresenceService,
+    private readonly expoPushService: ExpoPushService,
   ) {}
 
   /**
@@ -115,9 +123,10 @@ export class UsersService {
     }
 
     if (currentUserId && currentUserId !== id) {
-      const isBlocked = user.blocksSent.some(b => b.blockedId === currentUserId) ||
-                        user.blocksReceived.some(b => b.blockerId === currentUserId);
-      
+      const isBlocked =
+        user.blocksSent.some((b) => b.blockedId === currentUserId) ||
+        user.blocksReceived.some((b) => b.blockerId === currentUserId);
+
       if (isBlocked) {
         throw new ForbiddenException('User is blocked');
       }
@@ -132,8 +141,8 @@ export class UsersService {
     const { page = 1, perPage = 10, search } = pagination;
     const skip = (page - 1) * perPage;
 
-    const blockedUserIds = currentUserId 
-      ? await this.blocksService.getMutualBlockIds(currentUserId) 
+    const blockedUserIds = currentUserId
+      ? await this.blocksService.getMutualBlockIds(currentUserId)
       : [];
 
     const where: any = {
@@ -217,9 +226,10 @@ export class UsersService {
     }
 
     if (currentUserId && currentUserId !== user.id) {
-      const isBlocked = user.blocksSent.some(b => b.blockedId === currentUserId) ||
-                        user.blocksReceived.some(b => b.blockerId === currentUserId);
-      
+      const isBlocked =
+        user.blocksSent.some((b) => b.blockedId === currentUserId) ||
+        user.blocksReceived.some((b) => b.blockerId === currentUserId);
+
       if (isBlocked) {
         throw new ForbiddenException('User is blocked');
       }
@@ -233,7 +243,10 @@ export class UsersService {
   async updateProfile(
     userId: string,
     dto: UpdateProfileDto,
-    files?: { profilePhoto?: Express.Multer.File[]; backgroundPhoto?: Express.Multer.File[] },
+    files?: {
+      profilePhoto?: Express.Multer.File[];
+      backgroundPhoto?: Express.Multer.File[];
+    },
   ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
@@ -263,10 +276,7 @@ export class UsersService {
       }
 
       // Update change history
-      updateData.usernameChangeHistory = [
-        ...history,
-        new Date(),
-      ];
+      updateData.usernameChangeHistory = [...history, new Date()];
     }
 
     let newProfilePublicId = null;
@@ -315,7 +325,9 @@ export class UsersService {
       }
 
       if (newBackgroundPublicId && user.backgroundImage) {
-        const publicId = this.mediaService.extractPublicId(user.backgroundImage);
+        const publicId = this.mediaService.extractPublicId(
+          user.backgroundImage,
+        );
         if (publicId) await this.mediaService.deleteImage(publicId);
       }
 
@@ -359,44 +371,52 @@ export class UsersService {
   async softDeleteSelf(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
-    if (user.deletedAt) throw new BadRequestException('Account is already deleted');
+    if (user.deletedAt)
+      throw new BadRequestException('Account is already deleted');
 
     // Clean up Cloudinary images (best-effort, outside transaction)
     if (user.image) {
       const publicId = this.mediaService.extractPublicId(user.image);
-      if (publicId) await this.mediaService.deleteImage(publicId).catch(() => {});
+      if (publicId)
+        await this.mediaService.deleteImage(publicId).catch(() => {});
     }
     if (user.backgroundImage) {
       const publicId = this.mediaService.extractPublicId(user.backgroundImage);
-      if (publicId) await this.mediaService.deleteImage(publicId).catch(() => {});
+      if (publicId)
+        await this.mediaService.deleteImage(publicId).catch(() => {});
     }
 
     const timestamp = Date.now();
 
-    await this.prisma.$transaction(async (tx) => {
-      // Soft-delete: set deletedAt, anonymize email/username, clear sensitive fields
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          deletedAt: new Date(),
-          email: `deleted_${timestamp}_${user.email}`,
-          username: user.username ? `deleted_${timestamp}_${user.username}` : null,
-          phone: user.phone ? `deleted_${timestamp}_${user.phone}` : null,
-          status: null,
-          image: null,
-          backgroundImage: null,
-          bio: null,
-          expoPushToken: null,
-        },
-      });
+    await this.prisma.$transaction(
+      async (tx) => {
+        // Soft-delete: set deletedAt, anonymize email/username, clear sensitive fields
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            deletedAt: new Date(),
+            email: `deleted_${timestamp}_${user.email}`,
+            username: user.username
+              ? `deleted_${timestamp}_${user.username}`
+              : null,
+            phone: user.phone ? `deleted_${timestamp}_${user.phone}` : null,
+            status: null,
+            image: null,
+            backgroundImage: null,
+            bio: null,
+            expoPushToken: null,
+          },
+        });
 
-      // Remove roles and permissions
-      await tx.userRole.deleteMany({ where: { userId } });
-      await tx.userPermission.deleteMany({ where: { userId } });
+        // Remove roles and permissions
+        await tx.userRole.deleteMany({ where: { userId } });
+        await tx.userPermission.deleteMany({ where: { userId } });
 
-      // Kill all active sessions
-      await tx.userSession.deleteMany({ where: { userId } });
-    }, { maxWait: 5000, timeout: 15000 });
+        // Kill all active sessions
+        await tx.userSession.deleteMany({ where: { userId } });
+      },
+      { maxWait: 5000, timeout: 15000 },
+    );
 
     return { message: 'Account deleted successfully' };
   }
@@ -669,17 +689,50 @@ export class UsersService {
   }
 
   /**
-   * Update user's Expo Push Token
+   * Register/refresh a device's Expo push token (D-18/D-19/D-20).
+   *
+   * Multi-device: upserts into `PushToken` keyed on the unique token (a
+   * re-registered token is reassigned to the current user) while ALSO writing
+   * `User.expoPushToken` so shipped mobile builds that read the legacy column
+   * keep working (C1). A token that fails `Expo.isExpoPushToken` is rejected
+   * with 400 and nothing is stored (WARNING 4).
    */
-  async updatePushToken(userId: string, token: string) {
+  async updatePushToken(userId: string, token: string, platform = 'unknown') {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
+
+    if (!this.expoPushService.isExpoPushToken(token)) {
+      throw new BadRequestException('Invalid push token');
+    }
+
+    await this.prisma.pushToken.upsert({
+      where: { token },
+      update: { userId, platform, lastSeenAt: new Date() },
+      create: { userId, token, platform, lastSeenAt: new Date() },
+    });
 
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
       data: { expoPushToken: token },
     });
 
-    return { message: 'Push token updated successfully', token: updatedUser.expoPushToken };
+    return {
+      message: 'Push token updated successfully',
+      token: updatedUser.expoPushToken,
+    };
+  }
+
+  /**
+   * Remove the current device's token row on logout (D-20). Clears the legacy
+   * column only when it still points at the removed token.
+   */
+  async removePushToken(userId: string, token: string) {
+    await this.prisma.pushToken.deleteMany({ where: { token, userId } });
+    await this.prisma.user.updateMany({
+      where: { id: userId, expoPushToken: token },
+      data: { expoPushToken: null },
+    });
+
+    return { message: 'Push token removed successfully' };
   }
 }

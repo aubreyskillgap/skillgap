@@ -6,10 +6,15 @@ import { UsersService } from './users.service';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { MediaModule } from '../media/media.module';
 import { EventsModule } from '../events/events.module';
+import { BroadcastModule } from '../broadcast/broadcast.module';
 
 @Module({
-  imports: [PrismaModule, MediaModule,    EventsModule,
+  imports: [
+    PrismaModule,
+    MediaModule,
+    EventsModule,
     BlocksModule,
+    BroadcastModule,
   ],
   providers: [UsersService],
   controllers: [UsersController],
