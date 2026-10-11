@@ -196,6 +196,10 @@ export class CheckReceiptsProcessor extends WorkerHost {
         receiptCheckedAt: new Date(),
       },
     });
+    // A ticketed-but-unconfirmed row was accepted by Expo; a never-returned
+    // receipt means the confirmation did not arrive (common under load), not
+    // that delivery failed. Finalize it as delivered (`sent`) at cutoff so a
+    // successfully-sent message is not misreported as failed (WR-05).
     await this.prisma.broadcastRecipient.updateMany({
       where: {
         broadcastId,
@@ -204,13 +208,11 @@ export class CheckReceiptsProcessor extends WorkerHost {
         receiptCheckedAt: null,
       },
       data: {
-        status: 'failed',
-        error: 'receipt-unresolved',
         receiptCheckedAt: new Date(),
       },
     });
     this.logger.warn(
-      `Broadcast ${broadcastId} sweep cutoff: remaining rows marked terminal`,
+      `Broadcast ${broadcastId} sweep cutoff: queued rows marked failed, unconfirmed receipts finalized as delivered`,
     );
   }
 
