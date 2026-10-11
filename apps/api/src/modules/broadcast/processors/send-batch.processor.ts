@@ -88,8 +88,12 @@ export class SendBatchProcessor extends WorkerHost {
           data: { status: 'sent', receiptId: ticket.id },
         });
       } else if (ticket.details?.error === 'DeviceNotRegistered') {
+        // Scope the prune to the recipient's user: `PushToken.token` is globally
+        // unique and can be reassigned to a new owner (device hand-off), so
+        // deleting by token alone can remove a different user's active
+        // registration (CR-01).
         await this.prisma.pushToken.deleteMany({
-          where: { token: recipient.token },
+          where: { token: recipient.token, userId: recipient.userId },
         });
         await this.prisma.broadcastRecipient.update({
           where: { id: recipient.id },

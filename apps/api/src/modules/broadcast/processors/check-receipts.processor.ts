@@ -127,8 +127,12 @@ export class CheckReceiptsProcessor extends WorkerHost {
           });
         } else if (receipt.status === 'error') {
           if (receipt.details?.error === 'DeviceNotRegistered') {
+            // Scope the prune to the recipient's user — a token can be
+            // reassigned to another user between fan-out and this sweep, and
+            // deleting by token alone would remove the new owner's active
+            // registration (CR-01).
             await this.prisma.pushToken.deleteMany({
-              where: { token: row.token },
+              where: { token: row.token, userId: row.userId },
             });
             await this.prisma.broadcastRecipient.update({
               where: { id: row.id },
