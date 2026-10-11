@@ -1,7 +1,7 @@
 'use client';
 
 import { ImagePlus, Loader2, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { useUploadBroadcastImage } from '@/hooks/api/queries/use-broadcasts';
 
@@ -20,6 +20,12 @@ export function BroadcastImageUpload({ value, onChange }: BroadcastImageUploadPr
   const [preview, setPreview] = useState<string | null>(value ?? null);
   const inputRef = useRef<HTMLInputElement>(null);
   const upload = useUploadBroadcastImage();
+
+  // Re-sync when the form value changes externally (e.g. `form.reset()` after a
+  // successful send) so the tile never shows a stale image (WR-08).
+  useEffect(() => {
+    setPreview(value ?? null);
+  }, [value]);
 
   const handleFile = async (file: File) => {
     const reader = new FileReader();
