@@ -230,7 +230,11 @@ export class CheckReceiptsProcessor extends WorkerHost {
 
     let status: string;
     if (anyNonTerminal) {
-      status = sentCount > 0 ? 'partial' : 'sending';
+      // A non-terminal row means delivery is still in flight. Keep the
+      // broadcast `sending` (a non-terminal status) so the admin UI keeps
+      // polling until it converges — reporting `partial` here would freeze the
+      // still-active view (WR-04).
+      status = 'sending';
     } else if (sentCount === rows.length) {
       status = 'sent';
     } else if (sentCount > 0) {
