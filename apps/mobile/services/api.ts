@@ -199,13 +199,15 @@ export class API {
       });
   };
 
-  static DELETE = async (path: string) => {
+  static DELETE = async (path: string, body?: any) => {
     const url = ApiBaseUrl + path;
     return fetchWithRetry(url, {
       method: "DELETE",
       headers: {
         Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+        ...(body ? { "content-Type": "application/json" } : {}),
       },
+      body: body && JSON.stringify(body),
     })
       .then(async (response) => {
         if (!response.ok) {

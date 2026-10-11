@@ -4,6 +4,7 @@ import { Logger } from "./logger";
 import { Router } from "./router";
 
 const TOKENS_KEY = "skill_gap_tokens_key";
+const DEVICE_PUSH_TOKEN_KEY = "skill_gap_device_push_token";
 
 interface ITokens {
   AccessToken: string | null;
@@ -70,6 +71,31 @@ export class SessionStore {
     }
   };
 
+  static setDevicePushToken = async (token: string) => {
+    try {
+      await AsyncStorage.setItem(DEVICE_PUSH_TOKEN_KEY, token);
+    } catch (e) {
+      Logger.error("Failed to persist device push token", e);
+    }
+  };
+
+  static getDevicePushToken = async (): Promise<string | null> => {
+    try {
+      return await AsyncStorage.getItem(DEVICE_PUSH_TOKEN_KEY);
+    } catch (e) {
+      Logger.error("Failed to read device push token", e);
+      return null;
+    }
+  };
+
+  static clearDevicePushToken = async () => {
+    try {
+      await AsyncStorage.removeItem(DEVICE_PUSH_TOKEN_KEY);
+    } catch (e) {
+      Logger.error("Failed to clear device push token", e);
+    }
+  };
+
   static logout = async (options?: { skipServerLogout?: boolean }) => {
     if (isLoggingOut) return;
     isLoggingOut = true;
@@ -113,7 +139,20 @@ export class SessionStore {
         Logger.error("Failed to clear user store during logout", e);
       }
 
-      // 5. Clear local tokens and state
+      // 5. Remove this device's push token (D-20) before clearing local state.
+      //    Logout must still succeed if the removal call fails.
+      try {
+        const devicePushToken = await SessionStore.getDevicePushToken();
+        if (devicePushToken) {
+          const { User } = require("./user");
+          await User.removePushToken(devicePushToken);
+        }
+      } catch (e) {
+        Logger.error("Failed to remove device push token during logout", e);
+      }
+      await SessionStore.clearDevicePushToken();
+
+      // 6. Clear local tokens and state
       await SessionStore.clearTokens();
       
       Logger.info("User logged out, redirecting to login");

@@ -186,12 +186,22 @@ export class User {
     return false;
   };
 
-  static updatePushToken = async (token: string) => {
+  static updatePushToken = async (token: string, platform: string = "unknown") => {
     try {
-      const response = await API.PATCH(`/users/push-token`, { token });
+      const response = await API.PATCH(`/users/push-token`, { token, platform });
       return response.success;
     } catch (e) {
       Logger.error("Failed to update push token", e);
+      return false;
+    }
+  };
+
+  static removePushToken = async (token: string) => {
+    try {
+      const response = await API.DELETE(`/users/push-token`, { token });
+      return response.success;
+    } catch (e) {
+      Logger.error("Failed to remove push token", e);
       return false;
     }
   };

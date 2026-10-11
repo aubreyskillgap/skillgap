@@ -18,6 +18,7 @@ import { MaintenanceScreen } from "@/components/maintenance";
 import { ChatProvider } from "@/components/chat/ChatProvider";
 import { Router } from "@/services/router";
 import { CHAT_ROUTE_BASE } from "@/services/chat";
+import { SessionStore } from "@/services/sessionStore";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -60,7 +61,12 @@ function RootLayoutContent() {
   }, []);
 
   const { mutate: updatePushToken } = useMutation({
-    mutationFn: (token: string) => User.updatePushToken(token),
+    mutationFn: async (token: string) => {
+      // Persist so logout can remove this device's token (D-20), and send the
+      // platform so PushToken records ios/android/web/unknown (D-18/D-19).
+      await SessionStore.setDevicePushToken(token);
+      return User.updatePushToken(token, Platform.OS);
+    },
     onError: (error) => console.log("Failed to update push token via RQ", error),
   });
 
