@@ -211,7 +211,7 @@ describeDb('Broadcast receipts (e2e) — NOTF-02', () => {
     expect(call).toBeDefined();
   });
 
-  it('drives unresolved rows terminal at MAX_SWEEPS once the batch queue is drained', async () => {
+  it('finalizes ticketed-but-unconfirmed rows as sent at MAX_SWEEPS once the batch queue is drained', async () => {
     const { broadcast } = await seedRecipients(['ExponentPushToken[a]']);
     const { addBulk } = spyQueues();
     jest.spyOn(pushBatchQueue, 'getJobs').mockResolvedValue([] as any);
@@ -228,8 +228,11 @@ describeDb('Broadcast receipts (e2e) — NOTF-02', () => {
     const row = await prisma.broadcastRecipient.findFirst({
       where: { broadcastId: broadcast.id },
     });
-    expect(row?.status).toBe('failed');
-    expect(row?.error).toBe('receipt-unresolved');
+    // A ticketed-but-unconfirmed row was accepted by Expo; at the cutoff it is
+    // finalized as delivered (`sent` with `receiptCheckedAt` stamped), not failed
+    // (WR-05 -> WR-10).
+    expect(row?.status).toBe('sent');
+    expect(row?.receiptCheckedAt).not.toBeNull();
   });
 
   it('marks a batch\'s queued rows failed when its attempts are exhausted', async () => {
