@@ -1,0 +1,243 @@
+import { Logger } from '@nestjs/common';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Job, Queue } from 'bullmq';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { ExpoPushService } from '../services/expo-push.service';
+
+export const MAX_SWEEPS = 5;
+const SWEEP_DELAY_MS = 2 * 60 * 1000;
+const SWEEP_BACKOFF_MS = 5 * 60 * 1000;
+
+interface CheckReceiptsJob {
+  broadcastId: string;
+  sweepCount: number;
+}
+
+interface RecipientRow {
+  status: string;
+  receiptId: string | null;
+  receiptCheckedAt: Date | null;
+}
+
+/** A row is non-terminal while undelivered (`queued`) or unconfirmed (`sent` w/o receipt check). */
+function isNonTerminal(row: RecipientRow): boolean {
+  if (row.status === 'queued') return true;
+  if (row.status === 'sent' && row.receiptId && !row.receiptCheckedAt)
+    return true;
+  return false;
+}
+
+/**
+ * Delayed `push-receipts` consumer (NOTF-02 / D-16). Fetches Expo receipts in
+ * ≤300-id chunks, prunes `DeviceNotRegistered` tokens, records genuine
+ * delivery-phase errors as `failed`, and re-enqueues itself until the broadcast
+ * provably converges to a terminal status.
+ *
+ * Convergence (review MEDIUM): the successor is decided by ANY non-terminal row
+ * (including still-`queued`), and the `MAX_SWEEPS` cutoff only force-fails rows
+ * once the broadcast's `push-batch` queue is drained — a merely-backlogged batch
+ * keeps the broadcast `sending` and re-enqueues with a longer cadence.
+ *
+ * Never persists or logs the raw receipt payload (T-05-22) — receipt ids and
+ * statuses only.
+ */
+@Processor('push-receipts')
+export class CheckReceiptsProcessor extends WorkerHost {
+  private readonly logger = new Logger(CheckReceiptsProcessor.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private expoPush: ExpoPushService,
+    @InjectQueue('push-batch') private pushBatchQueue: Queue,
+    @InjectQueue('push-receipts') private pushReceiptQueue: Queue,
+  ) {
+    super();
+  }
+
+  async process(job: Job<CheckReceiptsJob>): Promise<void> {
+    const { broadcastId, sweepCount = 0 } = job.data;
+
+    const broadcast = await this.prisma.broadcast.findUnique({
+      where: { id: broadcastId },
+    });
+    if (!broadcast) {
+      this.logger.warn(`Broadcast ${broadcastId} not found — skipping sweep`);
+      return;
+    }
+
+    await this.processReceipts(broadcastId);
+
+    const remaining = await this.prisma.broadcastRecipient.findMany({
+      where: { broadcastId },
+      select: { status: true, receiptId: true, receiptCheckedAt: true },
+    });
+    const nonTerminal = remaining.filter(isNonTerminal);
+
+    if (nonTerminal.length > 0) {
+      if (sweepCount < MAX_SWEEPS) {
+        await this.enqueueSweep(broadcastId, sweepCount + 1, SWEEP_DELAY_MS);
+      } else {
+        const drained = await this.isBatchQueueDrained(broadcastId);
+        if (!drained) {
+          // Backlogged, not failed — keep `sending` and retry with a longer cadence.
+          await this.enqueueSweep(
+            broadcastId,
+            sweepCount + 1,
+            SWEEP_BACKOFF_MS,
+          );
+        } else {
+          await this.forceTerminal(broadcastId);
+        }
+      }
+    }
+
+    await this.recomputeStatus(broadcastId);
+  }
+
+  private async processReceipts(broadcastId: string): Promise<void> {
+    const sentRows = await this.prisma.broadcastRecipient.findMany({
+      where: {
+        broadcastId,
+        status: 'sent',
+        receiptId: { not: null },
+        receiptCheckedAt: null,
+      },
+    });
+    const withReceipt = sentRows.filter(
+      (r): r is (typeof sentRows)[number] & { receiptId: string } =>
+        r.receiptId !== null,
+    );
+    if (withReceipt.length === 0) return;
+
+    const byReceiptId = new Map(withReceipt.map((r) => [r.receiptId, r]));
+    const chunks = this.expoPush.chunkPushNotificationReceiptIds(
+      withReceipt.map((r) => r.receiptId),
+    );
+
+    for (const chunk of chunks) {
+      const receipts = await this.expoPush.getReceipts(chunk);
+      for (const [receiptId, receipt] of Object.entries(receipts)) {
+        const row = byReceiptId.get(receiptId);
+        if (!row) continue;
+
+        if (receipt.status === 'ok') {
+          await this.prisma.broadcastRecipient.update({
+            where: { id: row.id },
+            data: { receiptCheckedAt: new Date() },
+          });
+        } else if (receipt.status === 'error') {
+          if (receipt.details?.error === 'DeviceNotRegistered') {
+            await this.prisma.pushToken.deleteMany({
+              where: { token: row.token },
+            });
+            await this.prisma.broadcastRecipient.update({
+              where: { id: row.id },
+              data: {
+                status: 'pruned',
+                error: receipt.details.error,
+                receiptCheckedAt: new Date(),
+              },
+            });
+          } else {
+            await this.prisma.broadcastRecipient.update({
+              where: { id: row.id },
+              data: {
+                status: 'failed',
+                error:
+                  receipt.message ?? receipt.details?.error ?? 'receipt error',
+                receiptCheckedAt: new Date(),
+              },
+            });
+          }
+        }
+        // No receipt returned for an id -> leave the row unresolved.
+      }
+    }
+  }
+
+  private async enqueueSweep(
+    broadcastId: string,
+    sweepCount: number,
+    delay: number,
+  ): Promise<void> {
+    await this.pushReceiptQueue.add(
+      'check-receipts',
+      { broadcastId, sweepCount },
+      {
+        delay,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 60000 },
+        removeOnComplete: true,
+      },
+    );
+  }
+
+  private async isBatchQueueDrained(broadcastId: string): Promise<boolean> {
+    const jobs = await this.pushBatchQueue.getJobs([
+      'waiting',
+      'active',
+      'delayed',
+    ]);
+    return !jobs.some(
+      (j) => (j?.data as { broadcastId?: string })?.broadcastId === broadcastId,
+    );
+  }
+
+  private async forceTerminal(broadcastId: string): Promise<void> {
+    await this.prisma.broadcastRecipient.updateMany({
+      where: { broadcastId, status: 'queued' },
+      data: {
+        status: 'failed',
+        error: 'send-incomplete',
+        receiptCheckedAt: new Date(),
+      },
+    });
+    await this.prisma.broadcastRecipient.updateMany({
+      where: {
+        broadcastId,
+        status: 'sent',
+        receiptId: { not: null },
+        receiptCheckedAt: null,
+      },
+      data: {
+        status: 'failed',
+        error: 'receipt-unresolved',
+        receiptCheckedAt: new Date(),
+      },
+    });
+    this.logger.warn(
+      `Broadcast ${broadcastId} sweep cutoff: remaining rows marked terminal`,
+    );
+  }
+
+  /**
+   * Only finalizes `sent` when EVERY row is terminal AND `sent`. Any
+   * non-terminal row keeps the broadcast in-progress (never `sent`).
+   */
+  private async recomputeStatus(broadcastId: string): Promise<void> {
+    const rows = await this.prisma.broadcastRecipient.findMany({
+      where: { broadcastId },
+      select: { status: true, receiptId: true, receiptCheckedAt: true },
+    });
+    if (rows.length === 0) return;
+
+    const sentCount = rows.filter((r) => r.status === 'sent').length;
+    const anyNonTerminal = rows.some(isNonTerminal);
+
+    let status: string;
+    if (anyNonTerminal) {
+      status = sentCount > 0 ? 'partial' : 'sending';
+    } else if (sentCount === rows.length) {
+      status = 'sent';
+    } else if (sentCount > 0) {
+      status = 'partial';
+    } else {
+      status = 'failed';
+    }
+
+    await this.prisma.broadcast.updateMany({
+      where: { id: broadcastId },
+      data: { status, ...(status === 'sent' ? { sentAt: new Date() } : {}) },
+    });
+  }
+}

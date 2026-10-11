@@ -4,6 +4,7 @@ import { BroadcastService } from './services/broadcast.service';
 import { ExpoPushService } from './services/expo-push.service';
 import { DispatchBroadcastProcessor } from './processors/dispatch-broadcast.processor';
 import { SendBatchProcessor } from './processors/send-batch.processor';
+import { CheckReceiptsProcessor } from './processors/check-receipts.processor';
 
 /**
  * Broadcast feature module (NOTF-01). `PrismaModule`/`QueueModule`/`EventsModule`
@@ -19,6 +20,7 @@ import { SendBatchProcessor } from './processors/send-batch.processor';
     ExpoPushService,
     DispatchBroadcastProcessor,
     SendBatchProcessor,
+    CheckReceiptsProcessor,
   ],
   exports: [BroadcastService, ExpoPushService],
 })
