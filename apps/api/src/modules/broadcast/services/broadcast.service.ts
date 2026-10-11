@@ -153,13 +153,29 @@ export class BroadcastService {
       );
     }
 
-    const job = await this.pushQueue.getJob(id);
-    await job?.remove();
-
-    return this.prisma.broadcast.update({
+    // Persist the authoritative `cancelled` state BEFORE touching the queue. If
+    // the delayed job survives a removal failure it is still harmless: the
+    // dispatcher only fans out `scheduled`/`sending` rows, so a stale job bails
+    // at fire time. Ordering the write first avoids leaving the broadcast
+    // `scheduled` with no job when the update fails after a successful remove
+    // (WR-11).
+    const cancelled = await this.prisma.broadcast.update({
       where: { id },
       data: { status: 'cancelled' },
     });
+
+    await this.pushQueue
+      .getJob(id)
+      .then((job) => job?.remove())
+      .catch((error) =>
+        this.logger.warn(
+          `Broadcast ${id} cancelled but its delayed job could not be removed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        ),
+      );
+
+    return cancelled;
   }
 
   /**
@@ -186,17 +202,36 @@ export class BroadcastService {
     const job = await this.pushQueue.getJob(id);
     await job?.remove();
 
-    await this.pushQueue.add(
-      'dispatch-broadcast',
-      { broadcastId: id },
-      {
-        delay: Math.max(0, when.getTime() - Date.now()),
-        jobId: id,
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: true,
-      },
-    );
+    try {
+      await this.pushQueue.add(
+        'dispatch-broadcast',
+        { broadcastId: id },
+        {
+          delay: Math.max(0, when.getTime() - Date.now()),
+          jobId: id,
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: true,
+        },
+      );
+    } catch (error) {
+      // The old delayed job was already removed above, so a failed re-add
+      // (e.g. a Redis flap between the remove and the add) would leave the
+      // broadcast `scheduled` with no job that will ever fire (WR-11). Restore
+      // the previous delay best-effort before surfacing the error so the
+      // broadcast stays deliverable at its original time.
+      const previousDelay = broadcast.scheduledAt
+        ? Math.max(0, broadcast.scheduledAt.getTime() - Date.now())
+        : 0;
+      await this.pushQueue
+        .add(
+          'dispatch-broadcast',
+          { broadcastId: id },
+          { delay: previousDelay, jobId: id },
+        )
+        .catch(() => undefined);
+      throw error;
+    }
 
     return this.prisma.broadcast.update({
       where: { id },
