@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Prisma } from '@skillgap/prisma';
@@ -6,6 +11,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { paginate, PaginatedResult } from '../../../common/utils/paginator';
 import { CreateBroadcastDto } from '../dto/create-broadcast.dto';
 import { AudienceQueryDto } from '../dto/audience-query.dto';
+import { BroadcastQueryDto } from '../dto/broadcast-query.dto';
 import { buildAudienceWhere, AudienceSegment } from '../types/audience';
 import { ExpoPushService } from './expo-push.service';
 
@@ -37,6 +43,13 @@ export class BroadcastService {
     const segment: AudienceSegment = dto.segment ?? 'all';
     const pickedUserIds = dto.userIds ?? [];
 
+    const scheduledAt = dto.scheduledAt ? new Date(dto.scheduledAt) : null;
+    if (scheduledAt && scheduledAt.getTime() <= Date.now()) {
+      throw new BadRequestException('scheduledAt must be in the future');
+    }
+
+    // Zero-recipient gate against the CURRENT audience (D-04). For a scheduled
+    // send the audience is re-resolved at fire time, never frozen (D-06).
     const count = await this.countRecipients(segment, pickedUserIds);
     if (count === 0) {
       throw new BadRequestException('No eligible recipients for this audience');
@@ -49,16 +62,23 @@ export class BroadcastService {
         imageUrl: dto.imageUrl ?? null,
         segment,
         pickedUserIds,
-        status: 'sending',
-        scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
+        status: scheduledAt ? 'scheduled' : 'sending',
+        scheduledAt,
         createdById: userId,
       },
     });
+
+    const delay = scheduledAt
+      ? Math.max(0, scheduledAt.getTime() - Date.now())
+      : 0;
 
     await this.pushQueue.add(
       'dispatch-broadcast',
       { broadcastId: broadcast.id },
       {
+        // A scheduled job is keyed by the raw broadcast UUID (no `:` — Pitfall 2)
+        // so cancel/reschedule can address it via `getJob(broadcast.id)`.
+        ...(scheduledAt ? { delay, jobId: broadcast.id } : {}),
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
         removeOnComplete: true,
@@ -67,10 +87,102 @@ export class BroadcastService {
 
     // Log broadcast id + counts only — never tokens (C8 / T-05-03).
     this.logger.log(
-      `Broadcast ${broadcast.id} queued for ${count} eligible user(s)`,
+      `Broadcast ${broadcast.id} ${scheduledAt ? 'scheduled' : 'queued'} for ${count} eligible user(s)`,
     );
 
     return { id: broadcast.id, status: broadcast.status };
+  }
+
+  /** Paginated history list (D-22). */
+  async findAll(query: BroadcastQueryDto) {
+    return paginate(
+      this.prisma,
+      'broadcast',
+      { orderBy: { createdAt: 'desc' } },
+      { page: query.page, perPage: query.perPage },
+    );
+  }
+
+  async findOne(id: string) {
+    const broadcast = await this.prisma.broadcast.findUnique({ where: { id } });
+    if (!broadcast) {
+      throw new NotFoundException('Broadcast not found');
+    }
+    return broadcast;
+  }
+
+  /** Per-recipient delivery drill-down (D-17/D-22). */
+  async findRecipients(id: string, query: BroadcastQueryDto) {
+    await this.findOne(id);
+    return paginate(
+      this.prisma,
+      'broadcastRecipient',
+      { where: { broadcastId: id }, orderBy: { updatedAt: 'desc' } },
+      { page: query.page, perPage: query.perPage },
+    );
+  }
+
+  /** Cancel a scheduled broadcast (D-11): remove the delayed job, mark cancelled. */
+  async cancel(id: string) {
+    const broadcast = await this.prisma.broadcast.findUnique({ where: { id } });
+    if (!broadcast) {
+      throw new NotFoundException('Broadcast not found');
+    }
+    if (broadcast.status !== 'scheduled') {
+      throw new BadRequestException(
+        'Only a scheduled broadcast can be cancelled',
+      );
+    }
+
+    const job = await this.pushQueue.getJob(id);
+    await job?.remove();
+
+    return this.prisma.broadcast.update({
+      where: { id },
+      data: { status: 'cancelled' },
+    });
+  }
+
+  /**
+   * Reschedule a scheduled broadcast (D-11, Pitfall 1). The existing delayed job
+   * MUST be removed before re-adding: a `jobId`-keyed add over an existing job is
+   * a silent no-op.
+   */
+  async reschedule(id: string, scheduledAt: string) {
+    const broadcast = await this.prisma.broadcast.findUnique({ where: { id } });
+    if (!broadcast) {
+      throw new NotFoundException('Broadcast not found');
+    }
+    if (broadcast.status !== 'scheduled') {
+      throw new BadRequestException(
+        'Only a scheduled broadcast can be rescheduled',
+      );
+    }
+
+    const when = new Date(scheduledAt);
+    if (when.getTime() <= Date.now()) {
+      throw new BadRequestException('scheduledAt must be in the future');
+    }
+
+    const job = await this.pushQueue.getJob(id);
+    await job?.remove();
+
+    await this.pushQueue.add(
+      'dispatch-broadcast',
+      { broadcastId: id },
+      {
+        delay: Math.max(0, when.getTime() - Date.now()),
+        jobId: id,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5000 },
+        removeOnComplete: true,
+      },
+    );
+
+    return this.prisma.broadcast.update({
+      where: { id },
+      data: { scheduledAt: when },
+    });
   }
 
   /**
