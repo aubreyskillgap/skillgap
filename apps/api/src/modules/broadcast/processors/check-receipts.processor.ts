@@ -7,10 +7,15 @@ import { ExpoPushService } from '../services/expo-push.service';
 export const MAX_SWEEPS = 5;
 const SWEEP_DELAY_MS = 2 * 60 * 1000;
 const SWEEP_BACKOFF_MS = 5 * 60 * 1000;
+// Absolute wall-clock ceiling for the whole sweep chain. Even if the batch
+// queue stays backlogged, the broadcast is finalized once this is reached so a
+// stuck dependency cannot grow the queue without bound (WR-09).
+const MAX_SWEEP_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 interface CheckReceiptsJob {
   broadcastId: string;
   sweepCount: number;
+  deadline?: number;
 }
 
 interface RecipientRow {
@@ -36,7 +41,9 @@ function isNonTerminal(row: RecipientRow): boolean {
  * Convergence (review MEDIUM): the successor is decided by ANY non-terminal row
  * (including still-`queued`), and the `MAX_SWEEPS` cutoff only force-fails rows
  * once the broadcast's `push-batch` queue is drained — a merely-backlogged batch
- * keeps the broadcast `sending` and re-enqueues with a longer cadence.
+ * keeps the broadcast `sending` and re-enqueues with a longer cadence. A
+ * `MAX_SWEEP_WINDOW_MS` wall-clock deadline bounds the retries so a permanently
+ * stuck batch queue cannot re-enqueue without end (WR-09).
  *
  * Never persists or logs the raw receipt payload (T-05-22) — receipt ids and
  * statuses only.
@@ -56,6 +63,9 @@ export class CheckReceiptsProcessor extends WorkerHost {
 
   async process(job: Job<CheckReceiptsJob>): Promise<void> {
     const { broadcastId, sweepCount = 0 } = job.data;
+    // Set once when the chain starts and carried through every re-enqueue so
+    // the absolute ceiling is shared across the whole sweep (WR-09).
+    const deadline = job.data.deadline ?? Date.now() + MAX_SWEEP_WINDOW_MS;
 
     const broadcast = await this.prisma.broadcast.findUnique({
       where: { id: broadcastId },
@@ -75,7 +85,19 @@ export class CheckReceiptsProcessor extends WorkerHost {
 
     if (nonTerminal.length > 0) {
       if (sweepCount < MAX_SWEEPS) {
-        await this.enqueueSweep(broadcastId, sweepCount + 1, SWEEP_DELAY_MS);
+        await this.enqueueSweep(
+          broadcastId,
+          sweepCount + 1,
+          SWEEP_DELAY_MS,
+          deadline,
+        );
+      } else if (Date.now() >= deadline) {
+        // Absolute ceiling reached — finalize regardless of queue state so a
+        // permanently-backlogged batch queue cannot re-enqueue forever (WR-09).
+        this.logger.warn(
+          `Broadcast ${broadcastId} sweep deadline reached — forcing terminal`,
+        );
+        await this.forceTerminal(broadcastId);
       } else {
         const drained = await this.isBatchQueueDrained(broadcastId);
         if (!drained) {
@@ -84,6 +106,7 @@ export class CheckReceiptsProcessor extends WorkerHost {
             broadcastId,
             sweepCount + 1,
             SWEEP_BACKOFF_MS,
+            deadline,
           );
         } else {
           await this.forceTerminal(broadcastId);
@@ -163,10 +186,11 @@ export class CheckReceiptsProcessor extends WorkerHost {
     broadcastId: string,
     sweepCount: number,
     delay: number,
+    deadline: number,
   ): Promise<void> {
     await this.pushReceiptQueue.add(
       'check-receipts',
-      { broadcastId, sweepCount },
+      { broadcastId, sweepCount, deadline },
       {
         delay,
         attempts: 5,
