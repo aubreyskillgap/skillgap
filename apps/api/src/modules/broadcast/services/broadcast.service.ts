@@ -72,18 +72,29 @@ export class BroadcastService {
       ? Math.max(0, scheduledAt.getTime() - Date.now())
       : 0;
 
-    await this.pushQueue.add(
-      'dispatch-broadcast',
-      { broadcastId: broadcast.id },
-      {
-        // A scheduled job is keyed by the raw broadcast UUID (no `:` — Pitfall 2)
-        // so cancel/reschedule can address it via `getJob(broadcast.id)`.
-        ...(scheduledAt ? { delay, jobId: broadcast.id } : {}),
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: true,
-      },
-    );
+    try {
+      await this.pushQueue.add(
+        'dispatch-broadcast',
+        { broadcastId: broadcast.id },
+        {
+          // A scheduled job is keyed by the raw broadcast UUID (no `:` — Pitfall 2)
+          // so cancel/reschedule can address it via `getJob(broadcast.id)`.
+          ...(scheduledAt ? { delay, jobId: broadcast.id } : {}),
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: true,
+        },
+      );
+    } catch (error) {
+      // Enqueue failed (e.g. Redis unavailable). Remove the just-created row so
+      // it is not orphaned in a non-terminal `sending`/`scheduled` state with no
+      // job — the client is told nothing was queued and can safely retry without
+      // leaving a duplicate behind (WR-03).
+      await this.prisma.broadcast
+        .deleteMany({ where: { id: broadcast.id } })
+        .catch(() => undefined);
+      throw error;
+    }
 
     // Log broadcast id + counts only — never tokens (C8 / T-05-03).
     this.logger.log(
