@@ -30,6 +30,9 @@ export const useBroadcasts = (filters?: BroadcastFilters) => {
       );
       return response.data.data!;
     },
+    // Auto-refresh while any broadcast is still fanning out (UI-SPEC #6).
+    refetchInterval: (query) =>
+      query.state.data?.data.some((b) => b.status === 'sending') ? 5000 : false,
   });
 };
 
@@ -43,6 +46,9 @@ export const useBroadcast = (id: string) => {
       return response.data.data!;
     },
     enabled: !!id,
+    // Auto-refresh only while sending; stops at any terminal status (UI-SPEC #6).
+    refetchInterval: (query) =>
+      query.state.data?.status === 'sending' ? 5000 : false,
   });
 };
 
@@ -60,6 +66,9 @@ export const useBroadcastRecipients = (
       return response.data.data!;
     },
     enabled: !!id,
+    // Refresh while any recipient row is still non-terminal.
+    refetchInterval: (query) =>
+      query.state.data?.data.some((r) => r.status === 'queued') ? 5000 : false,
   });
 };
 

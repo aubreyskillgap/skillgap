@@ -1,11 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBroadcasts } from '@/hooks/api/queries/use-broadcasts';
 import { BroadcastComposer } from './_components/broadcast-composer';
+import { BroadcastTable } from './_components/broadcast-table';
 import { BroadcastsSkeleton } from './_components/broadcasts-skeleton';
 
 export default function BroadcastsPage() {
+  const [tab, setTab] = useState('compose');
   const { isLoading } = useBroadcasts();
 
   if (isLoading) {
@@ -21,7 +24,7 @@ export default function BroadcastsPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="compose" className="w-full">
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <TabsList>
           <TabsTrigger value="compose">Compose</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
@@ -32,10 +35,7 @@ export default function BroadcastsPage() {
         </TabsContent>
 
         <TabsContent value="history" className="mt-4">
-          {/* History list + delivery drill-down are delivered by Plan 05-07. */}
-          <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-            No broadcasts yet
-          </div>
+          <BroadcastTable onNewBroadcast={() => setTab('compose')} />
         </TabsContent>
       </Tabs>
     </div>
