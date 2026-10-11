@@ -19,6 +19,7 @@ import { ChatProvider } from "@/components/chat/ChatProvider";
 import { Router } from "@/services/router";
 import { CHAT_ROUTE_BASE } from "@/services/chat";
 import { SessionStore } from "@/services/sessionStore";
+import { Logger } from "@/services/logger";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -165,7 +166,10 @@ async function registerForPushNotificationsAsync() {
         projectId: Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId,
       })).data;
     } catch (e) {
-      token = `${e}`;
+      // Do not persist the caught error as if it were a device token — leaving
+      // `token` unset keeps a bogus value out of SessionStore and the API (WR-07).
+      Logger.error("Failed to obtain Expo push token", e);
+      token = undefined;
     }
   }
 
