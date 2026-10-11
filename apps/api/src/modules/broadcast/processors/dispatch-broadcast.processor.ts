@@ -45,11 +45,19 @@ export class DispatchBroadcastProcessor extends WorkerHost {
     }
 
     // Idempotent scheduled|sending -> sending so a scheduled broadcast leaves
-    // `scheduled` when its delayed job fires (review MEDIUM).
-    await this.prisma.broadcast.updateMany({
+    // `scheduled` when its delayed job fires (review MEDIUM). Bail when the
+    // transition matched nothing: a cancelled/terminal broadcast must not be
+    // fanned out (WR-02).
+    const { count } = await this.prisma.broadcast.updateMany({
       where: { id: broadcastId, status: { in: ['scheduled', 'sending'] } },
       data: { status: 'sending' },
     });
+    if (count === 0) {
+      this.logger.warn(
+        `Broadcast ${broadcastId} is no longer deliverable — skipping fan-out`,
+      );
+      return;
+    }
 
     const tokens = await this.broadcast.resolveRecipients(
       broadcast.segment as AudienceSegment,
