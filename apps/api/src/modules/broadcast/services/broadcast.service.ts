@@ -93,12 +93,20 @@ export class BroadcastService {
     return { id: broadcast.id, status: broadcast.status };
   }
 
-  /** Paginated history list (D-22). */
+  /** Paginated, searchable history list (D-22). */
   async findAll(query: BroadcastQueryDto) {
+    const where: Prisma.BroadcastWhereInput = query.search
+      ? {
+          OR: [
+            { title: { contains: query.search, mode: 'insensitive' } },
+            { body: { contains: query.search, mode: 'insensitive' } },
+          ],
+        }
+      : {};
     return paginate(
       this.prisma,
       'broadcast',
-      { orderBy: { createdAt: 'desc' } },
+      { where, orderBy: { createdAt: 'desc' } },
       { page: query.page, perPage: query.perPage },
     );
   }
