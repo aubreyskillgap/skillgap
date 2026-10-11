@@ -1,16 +1,26 @@
 import { Logger } from '@nestjs/common';
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { ExpoPushMessage } from 'expo-server-sdk';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ExpoPushService } from '../services/expo-push.service';
+
+interface SendBatchJob {
+  broadcastId: string;
+  recipientIds: string[];
+  batchIndex: number;
+}
 
 /**
  * `push-batch` queue consumer — sends one ≤100-token Expo request and maps the
  * returned tickets back onto the recipient rows by request-order index
  * (NOTF-01 / D-14). A DISTINCT queue from the dispatcher (BLOCKER 2).
  *
- * Transport failures are allowed to throw so BullMQ retries the batch.
+ * Retries are idempotent: rows already terminal-success (`sent`/`pruned`) are
+ * skipped so a retried or late batch never re-sends a delivered token.
+ * Transport failures throw so BullMQ retries; the `@OnWorkerEvent('failed')`
+ * handler marks the batch's still-`queued` rows `failed` on the final attempt so
+ * no row is left permanently `queued` (review MEDIUM).
  */
 @Processor('push-batch', {
   concurrency: 4,
@@ -26,14 +36,8 @@ export class SendBatchProcessor extends WorkerHost {
     super();
   }
 
-  async process(
-    job: Job<{
-      broadcastId: string;
-      batchIndex: number;
-      recipientIds: string[];
-    }>,
-  ): Promise<void> {
-    const { broadcastId, batchIndex, recipientIds } = job.data;
+  async process(job: Job<SendBatchJob>): Promise<void> {
+    const { broadcastId, recipientIds, batchIndex } = job.data;
 
     const broadcast = await this.prisma.broadcast.findUnique({
       where: { id: broadcastId },
@@ -46,11 +50,17 @@ export class SendBatchProcessor extends WorkerHost {
     const rows = await this.prisma.broadcastRecipient.findMany({
       where: { id: { in: recipientIds } },
     });
-    // Preserve request order so `tickets[i]` maps to `recipients[i]`.
+
+    // Preserve request order so `tickets[i]` maps to `recipients[i]`, and skip
+    // ONLY terminal-success rows (`sent`/`pruned`) so a late/in-flight batch does
+    // not silently no-op a row a receipt sweep may have terminalized.
     const byId = new Map(rows.map((r) => [r.id, r]));
     const recipients = recipientIds
       .map((id) => byId.get(id))
-      .filter((r): r is (typeof rows)[number] => Boolean(r));
+      .filter(
+        (r): r is (typeof rows)[number] =>
+          Boolean(r) && r.status !== 'sent' && r.status !== 'pruned',
+      );
 
     if (recipients.length === 0) return;
 
@@ -99,5 +109,27 @@ export class SendBatchProcessor extends WorkerHost {
     this.logger.log(
       `Broadcast ${broadcastId} batch ${batchIndex}: processed ${recipients.length} recipient(s)`,
     );
+  }
+
+  /**
+   * Final-attempt failure handler: a batch that exhausts its attempts must not
+   * leave its recipients stuck `queued` (non-terminal), or the broadcast could
+   * finalize `sent` while part of the audience was never delivered.
+   */
+  @OnWorkerEvent('failed')
+  async onFailed(job: Job<SendBatchJob>, error: Error): Promise<void> {
+    const attempts = job.opts?.attempts ?? 1;
+    if (job.attemptsMade < attempts) return; // will be retried
+
+    const { broadcastId, recipientIds, batchIndex } = job.data;
+    const result = await this.prisma.broadcastRecipient.updateMany({
+      where: { id: { in: recipientIds }, status: 'queued' },
+      data: { status: 'failed', error: 'send-batch exhausted' },
+    });
+
+    this.logger.warn(
+      `Broadcast ${broadcastId} batch ${batchIndex} exhausted after ${attempts} attempt(s); marked ${result.count} recipient(s) failed`,
+    );
+    void error;
   }
 }

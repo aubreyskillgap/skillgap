@@ -3,17 +3,22 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { BroadcastService } from '../services/broadcast.service';
-import { AudienceSegment } from '../types/audience';
+import { AudienceSegment, chunk } from '../types/audience';
 
 const BATCH_SIZE = 100;
+const RECEIPT_DELAY_MS = 15 * 60 * 1000;
 
 /**
- * `push` queue consumer — fan-out only (NOTF-01).
+ * `push` queue consumer — idempotent fan-out (NOTF-01/NOTF-02).
  *
  * Resolves the broadcast's eligible tokens, persists one `BroadcastRecipient`
- * per token, then enqueues ≤100-token `send-batch` jobs on the distinct
- * `push-batch` queue. `@nestjs/bullmq` creates one Worker per `@Processor`, so
- * `push` carries ONLY `dispatch-broadcast` (BLOCKER 2).
+ * per token (`skipDuplicates` against the real `@@unique([broadcastId, token])`),
+ * then RE-READS the persisted rows and chunks THOSE ids into ≤100-token
+ * `send-batch` jobs on the distinct `push-batch` queue. After all batches are
+ * enqueued it schedules the delayed `check-receipts` sweep.
+ *
+ * `@nestjs/bullmq` creates one Worker per `@Processor`, so `push` carries ONLY
+ * `dispatch-broadcast` (BLOCKER 2).
  */
 @Processor('push', { concurrency: 4, limiter: { max: 5, duration: 1000 } })
 export class DispatchBroadcastProcessor extends WorkerHost {
@@ -23,6 +28,7 @@ export class DispatchBroadcastProcessor extends WorkerHost {
     private prisma: PrismaService,
     private broadcast: BroadcastService,
     @InjectQueue('push-batch') private pushBatchQueue: Queue,
+    @InjectQueue('push-receipts') private pushReceiptQueue: Queue,
   ) {
     super();
   }
@@ -80,15 +86,15 @@ export class DispatchBroadcastProcessor extends WorkerHost {
       orderBy: { createdAt: 'asc' },
     });
 
-    const batches: string[][] = [];
-    for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-      batches.push(rows.slice(i, i + BATCH_SIZE).map((r) => r.id));
-    }
+    const batches = chunk(
+      rows.map((r) => r.id),
+      BATCH_SIZE,
+    );
 
     await this.pushBatchQueue.addBulk(
       batches.map((recipientIds, batchIndex) => ({
         name: 'send-batch',
-        data: { broadcastId, batchIndex, recipientIds },
+        data: { broadcastId, recipientIds, batchIndex },
         opts: {
           attempts: 3,
           backoff: { type: 'exponential', delay: 5000 },
@@ -101,6 +107,19 @@ export class DispatchBroadcastProcessor extends WorkerHost {
       where: { id: broadcastId },
       data: { recipientCount: tokens.length },
     });
+
+    // Schedule the delayed receipt sweep AFTER all batches are enqueued so the
+    // 15-min delay is measured from fan-out completion (review MEDIUM).
+    await this.pushReceiptQueue.add(
+      'check-receipts',
+      { broadcastId, sweepCount: 0 },
+      {
+        delay: RECEIPT_DELAY_MS,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 60000 },
+        removeOnComplete: true,
+      },
+    );
 
     this.logger.log(
       `Broadcast ${broadcastId} fanned out ${tokens.length} token(s) in ${batches.length} batch(es)`,
