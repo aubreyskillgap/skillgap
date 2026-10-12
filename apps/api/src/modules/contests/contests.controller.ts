@@ -1,7 +1,9 @@
-import { Controller, Post, Get, Body, Param, UseGuards, Request, Query, Delete, Patch, UseInterceptors } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, UseGuards, Request, Query, Delete, Patch, UseInterceptors, NotFoundException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ContestsService } from './contests.service';
 import { CreateContestDto, SettleContestDto, AcceptContestDto, DeclineContestDto, UpdateContestDto, CastVoteDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards';
+import { Public } from '../../common/decorators/public.decorator';
 import { VotingService } from './services/voting.service';
 
 import { diskStorage } from 'multer';
@@ -69,6 +71,17 @@ export class ContestsController {
       categoryId: query.categoryId,
       currentUserId: req.user.sub,
     });
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
+  @Get(':id/preview')
+  async getPreview(@Param('id') id: string) {
+    const preview = await this.contestsService.getContestPreview(id);
+    if (!preview) {
+      throw new NotFoundException('Contest not available');
+    }
+    return preview;
   }
 
   @Get(':id')

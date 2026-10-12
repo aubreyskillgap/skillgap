@@ -53,6 +53,36 @@ export class ContestsService {
     } as T;
   }
 
+  /**
+   * D-07 / SHARE-01: assemble the canonical share link server-side so web and
+   * mobile render one URL the server owns and never drift.
+   *
+   * The path segment is hardcoded PLURAL (`/contests/`, D-03 — a one-way door);
+   * the base comes from `WEBSITE_URL` and is trailing-slash-guarded. Only the
+   * immutable contest id is interpolated (T-06-02).
+   */
+  private shareUrlFor(contestId: string): string {
+    const base = (process.env.WEBSITE_URL || 'https://skillgap.co').replace(
+      /\/+$/,
+      '',
+    );
+    return `${base}/contests/${contestId}`;
+  }
+
+  /**
+   * Compose the accepted-participants read filter with the additive `shareUrl`
+   * field. Applied at EVERY contest return site (arena list, detail,
+   * my-contests, and the create/accept/update responses) so the client can
+   * share any contest it receives (D-04/D-07, RESEARCH Pitfall 5).
+   */
+  private serializeContest<
+    T extends { id: string; participants?: Array<{ status: string }> | null },
+  >(contest: T) {
+    return {
+      ...this.withAcceptedParticipants(contest),
+      shareUrl: this.shareUrlFor(contest.id),
+    };
+  }
 
   /**
    * Create a new contest with escrow mechanism.
@@ -348,7 +378,7 @@ export class ContestsService {
         });
       }
 
-      return this.withAcceptedParticipants(contest);
+      return this.serializeContest(contest);
     });
   }
 
@@ -516,7 +546,7 @@ export class ContestsService {
       });
     }, { timeout: 15000 });
 
-    return this.withAcceptedParticipants(updatedContest);
+    return this.serializeContest(updatedContest);
   }
 
   /**
@@ -682,7 +712,7 @@ export class ContestsService {
         },
       });
 
-      return this.withAcceptedParticipants(contest);
+      return this.serializeContest(contest);
     });
   }
 
@@ -987,7 +1017,76 @@ export class ContestsService {
       }
     }
 
-    return this.withAcceptedParticipants(contest);
+    return this.serializeContest(contest);
+  }
+
+  /**
+   * SHARE-02 / D-08 / D-10: anonymous-safe preview for SSR/Open-Graph unfurling.
+   *
+   * Returns a hand-built safe subset (NEVER a spread of the Prisma row) for a
+   * non-terminal contest whose host is live and whose opponent is
+   * absent-or-live; otherwise returns `null` (the controller maps `null` to a
+   * 404). The subset deliberately excludes participant financial fields
+   * (`stakeHeld`), the referee, `hiddenBy`, votes, chat, and any host
+   * credential/contact field (T-06-01).
+   *
+   * OQ-4 / D-04 / D-05 / D-10 (review M1): this deliberately does NOT require
+   * `isOpen`. D-05 requires a host to be able to share their OWN non-open
+   * contest, so an `isOpen:false` contest owned by a live host is intentionally
+   * previewable. D-10's "private/unavailable" branch is limited to states the
+   * anonymous preview can actually evaluate — terminal state (`settled`/
+   * `cancelled`/`completed`) or a soft-deleted host/opponent. Actual view/join
+   * remains governed by the app's existing authorization (`getContestById`).
+   */
+  async getContestPreview(id: string) {
+    const contest = await this.prisma.contest.findUnique({
+      where: { id },
+      include: {
+        host: { select: { username: true, image: true, deletedAt: true } },
+        category: { select: { id: true, name: true, image: true } },
+        opponent: { select: { deletedAt: true } },
+        participants: { select: { status: true } },
+      },
+    });
+
+    if (!contest) {
+      return null;
+    }
+
+    const isTerminal =
+      contest.settled ||
+      contest.state === 'cancelled' ||
+      contest.state === 'completed';
+    const hostIsLive = !!contest.host && contest.host.deletedAt == null;
+    const opponentIsAvailable =
+      !contest.opponent || contest.opponent.deletedAt == null;
+
+    if (isTerminal || !hostIsLive || !opponentIsAvailable) {
+      return null;
+    }
+
+    return {
+      id: contest.id,
+      category: contest.category
+        ? {
+            id: contest.category.id,
+            name: contest.category.name,
+            image: contest.category.image,
+          }
+        : null,
+      stake: contest.stake,
+      state: contest.state,
+      settled: contest.settled,
+      isOpen: contest.isOpen,
+      host: {
+        username: contest.host.username,
+        image: contest.host.image,
+      },
+      participantCount: contest.participants.filter(
+        (p) => p.status === 'accepted',
+      ).length,
+      imageUrl: contest.imageUrl,
+    };
   }
 
   async getUserContests(
@@ -1028,16 +1127,22 @@ export class ContestsService {
       orderBy: { createdAt: 'desc' as const },
     };
 
-    const result = await paginate(this.prisma, 'contest', query, {
-      page: pagination.page,
-      perPage: pagination.limit,
-    });
+    const result = await paginate<{ id: string; participants?: Array<{ status: string }> | null }>(
+      this.prisma,
+      'contest',
+      query,
+      {
+        page: pagination.page,
+        perPage: pagination.limit,
+      },
+    );
 
     // CNT-01 / D-16: serialize accepted members only for each item, preserving
     // `meta`/`links` so historical pending rows are filtered at read time.
+    // D-07 / SHARE-01: each item also receives the additive plural `shareUrl`.
     return {
       ...result,
-      data: result.data.map((contest) => this.withAcceptedParticipants(contest)),
+      data: result.data.map((contest) => this.serializeContest(contest)),
     };
   }
 
@@ -1082,10 +1187,24 @@ export class ContestsService {
       },
     };
 
-    return paginate(this.prisma, 'contest', query, {
-      page: pagination.page,
-      perPage: pagination.limit,
-    });
+    // D-07 / SHARE-01: the arena list is the primary share entry point (D-04a),
+    // so `paginate(...)` returns directly here and must be mapped through the
+    // serializer to attach `shareUrl` to each row while preserving `meta`/`links`
+    // (RESEARCH Pitfall 5).
+    const result = await paginate<{ id: string; participants?: Array<{ status: string }> | null }>(
+      this.prisma,
+      'contest',
+      query,
+      {
+        page: pagination.page,
+        perPage: pagination.limit,
+      },
+    );
+
+    return {
+      ...result,
+      data: result.data.map((contest) => this.serializeContest(contest)),
+    };
   }
 
   async getTopContests() {
