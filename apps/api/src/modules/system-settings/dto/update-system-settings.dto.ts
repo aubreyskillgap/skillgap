@@ -117,4 +117,31 @@ export class UpdateSystemSettingsDto {
   @IsString()
   @IsOptional()
   maintenanceMessage?: string;
+
+  // Site contact & social (Phase 6 / plan 06-02 — WEB-01/WEB-02, D-13).
+  // Each field must be present here or the global `forbidNonWhitelisted`
+  // ValidationPipe 400s a legitimate admin save (T-06-06).
+  @IsString()
+  @IsOptional()
+  contactPhone?: string;
+
+  @IsString()
+  @IsOptional()
+  contactEmail?: string;
+
+  @IsString()
+  @IsOptional()
+  socialX?: string;
+
+  @IsString()
+  @IsOptional()
+  socialInstagram?: string;
+
+  @IsString()
+  @IsOptional()
+  socialLinkedin?: string;
+
+  @IsString()
+  @IsOptional()
+  socialTiktok?: string;
 }

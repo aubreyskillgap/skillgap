@@ -113,4 +113,26 @@ export class SystemSettingsService {
   calculateCommission(amount: number, rate: number, type: CommissionType | string): number {
     return type === 'percentage' ? amount * (rate / 100) : rate;
   }
+
+  /**
+   * WEB-01 / WEB-02 / D-14: secret-free public read for the marketing site.
+   *
+   * An EXPLICIT field pick from the cached settings — NEVER a spread of the
+   * `SystemSettings` row — so `paystackSecretKey` / `cloudinaryApiSecret` (and
+   * any future credential column) can never leak to an anonymous caller
+   * (T-06-04). Only the non-secret contact/social values are exposed.
+   */
+  async getPublicSettings() {
+    const s = await this.getSettings();
+    return {
+      contactPhone: s.contactPhone ?? null,
+      contactEmail: s.contactEmail ?? null,
+      socials: {
+        x: s.socialX ?? null,
+        instagram: s.socialInstagram ?? null,
+        linkedin: s.socialLinkedin ?? null,
+        tiktok: s.socialTiktok ?? null,
+      },
+    };
+  }
 }

@@ -1,0 +1,133 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { createTestApp } from './helpers/test-app';
+import { cleanDatabase, mintToken, seedUser } from './helpers/db';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { describeDb } from './helpers/describe-db';
+
+/**
+ * WEB-01 / WEB-02 integration coverage.
+ *
+ * `GET /system-settings/public` is anonymously reachable and must expose ONLY
+ * the non-secret contact/social fields — never the full `SystemSettings` row
+ * (D-14 / T-06-04). The admin write path (`PUT /system-settings`, gated by
+ * `manage settings`) must accept and persist the six new fields without a
+ * whitelist 400 (D-13 / T-06-06).
+ */
+describeDb('System settings public read (e2e)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanDatabase(prisma);
+  });
+
+  const getPublic = () =>
+    request(app.getHttpServer()).get('/api/v1/system-settings/public');
+
+  const putSettings = (token: string, body: Record<string, unknown>) =>
+    request(app.getHttpServer())
+      .put('/api/v1/system-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+
+  it('is reachable without a token and exposes only contact/social fields', async () => {
+    const res = await getPublic();
+    expect(res.status).toBe(200);
+
+    const body = res.body.data as Record<string, unknown>;
+    expect(body).toHaveProperty('contactPhone');
+    expect(body).toHaveProperty('contactEmail');
+    expect(body).toHaveProperty('socials');
+
+    const socials = body.socials as Record<string, unknown>;
+    expect(Object.keys(socials).sort()).toEqual([
+      'instagram',
+      'linkedin',
+      'tiktok',
+      'x',
+    ]);
+
+    // No credential key may appear anywhere in the payload.
+    expect(body).not.toHaveProperty('paystackSecretKey');
+    expect(body).not.toHaveProperty('cloudinaryApiSecret');
+    expect(body).not.toHaveProperty('cloudinaryApiKey');
+  });
+
+  it('never exposes credential keys even when a secret is present in the row', async () => {
+    await prisma.systemSettings.upsert({
+      where: { id: 'default' },
+      update: {
+        paystackSecretKey: 'plain-secret-value',
+        cloudinaryApiSecret: 'plain-cloud-secret',
+      },
+      create: {
+        id: 'default',
+        paystackSecretKey: 'plain-secret-value',
+        cloudinaryApiSecret: 'plain-cloud-secret',
+      },
+    });
+
+    const res = await getPublic();
+    expect(res.status).toBe(200);
+
+    const body = res.body.data as Record<string, unknown>;
+    expect(body).not.toHaveProperty('paystackSecretKey');
+    expect(body).not.toHaveProperty('cloudinaryApiSecret');
+    expect(JSON.stringify(body)).not.toContain('plain-secret-value');
+    expect(JSON.stringify(body)).not.toContain('plain-cloud-secret');
+  });
+
+  it('admin PUT persists the six contact/social fields and the public read reflects them', async () => {
+    const admin = await seedUser(prisma, { email: 'settings-admin@example.com' });
+    const token = mintToken({
+      sub: admin.id,
+      email: admin.email,
+      permissions: ['manage settings'],
+    });
+
+    const payload = {
+      contactPhone: '+234 800 000 0000',
+      contactEmail: 'contact@skillgap.co',
+      socialX: 'https://x.com/new',
+      socialInstagram: 'https://instagram.com/new',
+      socialLinkedin: 'https://linkedin.com/company/new',
+      socialTiktok: 'https://tiktok.com/@new',
+    };
+
+    const put = await putSettings(token, payload);
+    expect(put.status).toBe(200);
+
+    const res = await getPublic();
+    expect(res.status).toBe(200);
+    expect(res.body.data.contactPhone).toBe(payload.contactPhone);
+    expect(res.body.data.contactEmail).toBe(payload.contactEmail);
+    expect(res.body.data.socials).toEqual({
+      x: payload.socialX,
+      instagram: payload.socialInstagram,
+      linkedin: payload.socialLinkedin,
+      tiktok: payload.socialTiktok,
+    });
+  });
+
+  it('admin PUT rejects an unknown field (forbidNonWhitelisted unchanged)', async () => {
+    const admin = await seedUser(prisma, { email: 'settings-admin2@example.com' });
+    const token = mintToken({
+      sub: admin.id,
+      email: admin.email,
+      permissions: ['manage settings'],
+    });
+
+    const res = await putSettings(token, { totallyUnknownField: 'x' });
+    expect(res.status).toBe(400);
+  });
+});

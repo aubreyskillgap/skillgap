@@ -559,6 +559,15 @@ model SystemSettings {
   maintenanceMode    Boolean @default(false)
   maintenanceMessage String? @default("We are currently undergoing maintenance. Please check back later.")
 
+  // Site contact & social (Phase 6 / plan 06-02 — WEB-01/WEB-02, D-12..D-15).
+  // Additive, non-secret plaintext values consumed by the public website.
+  contactPhone    String?
+  contactEmail    String?
+  socialX         String?
+  socialInstagram String?
+  socialLinkedin  String?
+  socialTiktok    String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
