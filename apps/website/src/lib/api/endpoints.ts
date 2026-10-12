@@ -65,6 +65,7 @@ export const API_ENDPOINTS = {
     SYSTEM_SETTINGS: {
         GET: '/system-settings',
         UPDATE: '/system-settings',
+        PUBLIC: '/system-settings/public',
     },
 
     // Contest endpoints

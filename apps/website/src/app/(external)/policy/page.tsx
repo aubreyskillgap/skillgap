@@ -1,8 +1,12 @@
 import LandingFooter from "@/components/landing/landing-footer";
 import LandingHeader from "@/components/landing/landing-header";
 import { Fragment } from "react";
+import { getPublicSettings } from "@/lib/api/server";
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  // Server-side secret-free settings read (D-14). null only on a whole read
+  // failure -> fall back to the literals; a present-but-empty value is omitted.
+  const settings = await getPublicSettings();
   return (
     <Fragment>
       <LandingHeader />
@@ -233,8 +237,21 @@ export default function PrivacyPolicyPage() {
             if you have any questions about this privacy policy please contact us
           </p>
           <ul className="list-disc list-inside space-y-1">
-            <li>By email: mail@skillgap.co</li>
-            <li>By phone: +234 9039728166</li>
+            {settings ? (
+              <>
+                {settings.contactEmail && (
+                  <li>By email: {settings.contactEmail}</li>
+                )}
+                {settings.contactPhone && (
+                  <li>By phone: {settings.contactPhone}</li>
+                )}
+              </>
+            ) : (
+              <>
+                <li>By email: mail@skillgap.co</li>
+                <li>By phone: +234 9039728166</li>
+              </>
+            )}
           </ul>
         </div>
       </main>

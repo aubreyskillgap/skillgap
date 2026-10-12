@@ -2,17 +2,19 @@
 
 import { Fragment } from 'react';
 import { useParams } from 'next/navigation';
-import LandingFooter from '@/components/landing/landing-footer';
 import LandingHeader from '@/components/landing/landing-header';
 import { Button } from '@/components/ui/button';
 import OpenInAppButton from './_components/open-in-app-button';
 
 /**
  * UI-SPEC #6: unexpected render errors on the fallback route show the branded
- * error block with `Try again` (reset) and `Open in app`, still inside the
- * page chrome. Fetch failures are swallowed to `null` by `getContestPreview`
- * (M2) and route to the unavailable branch instead; this boundary covers any
- * other render-time failure.
+ * error block with `Try again` (reset) and `Open in app`. Fetch failures are
+ * swallowed to `null` by `getContestPreview` (M2) and route to the unavailable
+ * branch instead; this boundary covers any other render-time failure.
+ *
+ * NOTE: `LandingFooter` is an async Server Component (06-04, request-scoped
+ * settings), so it cannot be imported into this client boundary. The header
+ * (client) is retained for branding.
  */
 export default function ContestPreviewError({
   reset,
@@ -42,7 +44,6 @@ export default function ContestPreviewError({
           </div>
         </div>
       </main>
-      <LandingFooter />
     </Fragment>
   );
 }

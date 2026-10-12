@@ -28,10 +28,10 @@ export const useUpdateSystemSettings = () => {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.systemSettings.all });
-            toast.success('System settings updated successfully');
+            toast.success('Site contact details updated');
         },
         onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to update system settings');
+            toast.error(error.response?.data?.message || "Couldn't save site contact details. Please try again.");
         },
     });
 };

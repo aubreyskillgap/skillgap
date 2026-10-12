@@ -16,7 +16,34 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { Save } from 'lucide-react';
 import CommissionField from './_components/commission-field';
+import SiteContactSocialCard from './_components/site-contact-social-card';
 import Loader from './_components/loader';
+
+/**
+ * Optional-field validators with UI-SPEC error copy. Each accepts an empty
+ * string (partial fills allowed) and rejects an invalid non-empty value with
+ * the exact message; a plain `.optional().or(z.literal(''))` union would lose
+ * the custom message.
+ */
+const phoneSchema = z.string().refine(
+  (v) => v === '' || /^[+\d][\d\s]{6,}$/.test(v),
+  { message: 'Enter a valid phone number, e.g. +234 90 3972 8166' },
+);
+const emailSchema = z.string().refine(
+  (v) => v === '' || z.string().email().safeParse(v).success,
+  { message: 'Enter a valid email address.' },
+);
+const httpsUrlSchema = z.string().refine(
+  (v) => {
+    if (v === '') return true;
+    try {
+      return new URL(v).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  },
+  { message: 'Enter a full URL starting with https://' },
+);
 
 const formSchema = z.object({
   // Commission settings
@@ -54,6 +81,14 @@ const formSchema = z.object({
   currencyCode: z.string(),
   maintenanceMode: z.boolean(),
   maintenanceMessage: z.string().optional(),
+
+  // Site contact & social (Phase 6 / plan 06-04)
+  contactPhone: phoneSchema,
+  contactEmail: emailSchema,
+  socialX: httpsUrlSchema,
+  socialInstagram: httpsUrlSchema,
+  socialLinkedin: httpsUrlSchema,
+  socialTiktok: httpsUrlSchema,
 });
 
 export type FormValues = z.infer<typeof formSchema>;
@@ -91,6 +126,12 @@ export default function SystemSettingsPage() {
       currencyCode: 'NGN',
       maintenanceMode: false,
       maintenanceMessage: 'We are currently undergoing maintenance. Please check back later.',
+      contactPhone: '',
+      contactEmail: '',
+      socialX: '',
+      socialInstagram: '',
+      socialLinkedin: '',
+      socialTiktok: '',
     },
   });
 
@@ -105,6 +146,12 @@ export default function SystemSettingsPage() {
         cloudinaryApiKey: settings.cloudinaryApiKey || '',
         cloudinaryApiSecret: settings.cloudinaryApiSecret || '',
         maintenanceMessage: settings.maintenanceMessage || '',
+        contactPhone: settings.contactPhone || '',
+        contactEmail: settings.contactEmail || '',
+        socialX: settings.socialX || '',
+        socialInstagram: settings.socialInstagram || '',
+        socialLinkedin: settings.socialLinkedin || '',
+        socialTiktok: settings.socialTiktok || '',
       });
     }
   }, [settings, form]);
@@ -307,6 +354,9 @@ export default function SystemSettingsPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* SITE CONTACT & SOCIAL */}
+          <SiteContactSocialCard control={form.control} />
 
           <div className="flex justify-end pt-4 pb-12">
             <Button type="submit" disabled={updateMutation.isPending} size="lg">

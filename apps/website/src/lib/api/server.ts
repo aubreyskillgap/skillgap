@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from './endpoints';
 import type { ContestPreview } from '@/types/contest-preview';
+import type { PublicSystemSettings } from '@/types/system-settings';
 
 /**
  * Server-only API helpers (no `'use client'`).
@@ -33,6 +34,28 @@ export async function getContestPreview(
     }
     const json = await res.json();
     return (json?.data ?? null) as ContestPreview | null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetch the secret-free public contact/social settings for SSR rendering of
+ * the footer/policy pages. Returns `null` (never throws) on any error so a
+ * build-time/API failure falls back to the hardcoded `constants.ts` values
+ * (D-15 / review M2). Server-only, `revalidate: 300` (D-14).
+ */
+export async function getPublicSettings(): Promise<PublicSystemSettings | null> {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}${API_ENDPOINTS.SYSTEM_SETTINGS.PUBLIC}`,
+      { next: { revalidate: 300 } },
+    );
+    if (!res.ok) {
+      return null;
+    }
+    const json = await res.json();
+    return (json?.data ?? null) as PublicSystemSettings | null;
   } catch {
     return null;
   }

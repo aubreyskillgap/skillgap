@@ -36,6 +36,31 @@ export interface SystemSettings {
     currencyCode: string;
     maintenanceMode: boolean;
     maintenanceMessage: string | null;
+
+    // Site contact & social (Phase 6 / plan 06-04) — FLAT, matching the admin
+    // `GET /system-settings` row (do NOT overload with the public payload).
+    contactPhone: string | null;
+    contactEmail: string | null;
+    socialX: string | null;
+    socialInstagram: string | null;
+    socialLinkedin: string | null;
+    socialTiktok: string | null;
+}
+
+/**
+ * NESTED secret-free payload from `GET /system-settings/public` (06-02).
+ * Distinct from the flat admin `SystemSettings` (review M3) — one interface
+ * must not be overloaded for both endpoints.
+ */
+export interface PublicSystemSettings {
+    contactPhone: string | null;
+    contactEmail: string | null;
+    socials: {
+        x: string | null;
+        instagram: string | null;
+        linkedin: string | null;
+        tiktok: string | null;
+    };
 }
 
 export type UpdateSystemSettingsInput = Partial<Omit<SystemSettings, 'id'>>;
