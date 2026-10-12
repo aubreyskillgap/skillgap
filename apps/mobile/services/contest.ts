@@ -1,3 +1,4 @@
+import { Share } from "react-native";
 import { PaginatedResult } from "@/types/apiResponse";
 import { API, ApiErrorCodes } from "./api";
 import { Logger } from "./logger";
@@ -115,7 +116,36 @@ export interface IContest {
   votingStartedAt?: string | null;
   votes?: IContestVote[];
   dispute?: IDispute | null;
+  /** D-07 / SHARE-01: server-assembled canonical plural share link. */
+  shareUrl?: string;
 }
+
+/**
+ * D-05: a contest is shareable only while non-terminal. Terminal contests
+ * (`completed`/`cancelled` or `settled`) must not expose a share affordance.
+ */
+export const isShareable = (contest: IContest): boolean =>
+  contest.state !== "completed" &&
+  contest.state !== "cancelled" &&
+  !contest.settled;
+
+/**
+ * D-06: the fixed share message + the canonical PLURAL URL. Prefers the
+ * server-assembled `shareUrl` (the source of truth) and falls back to a
+ * client-built plural path — never the singular `/contest/` (T-06-14).
+ */
+export const shareContest = async (contest: IContest): Promise<void> => {
+  const url = contest.shareUrl ?? `https://skillgap.co/contests/${contest.id}`;
+  try {
+    await Share.share({
+      message: `Come play this contest on Skillgap: ${url}`,
+      url,
+      title: "Share this contest",
+    });
+  } catch (e) {
+    Logger.error(e);
+  }
+};
 
 export interface IContestChatMessage {
   id: string;

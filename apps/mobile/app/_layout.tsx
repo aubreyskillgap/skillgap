@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import "react-native-reanimated";
 
 import { SessionUser } from "@/services/user";
@@ -20,6 +20,7 @@ import { Router } from "@/services/router";
 import { CHAT_ROUTE_BASE } from "@/services/chat";
 import { SessionStore } from "@/services/sessionStore";
 import { Logger } from "@/services/logger";
+import { PendingDeepLink, usePendingDeepLink } from "@/services/pendingDeepLink";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -51,6 +52,8 @@ export default function RootLayout() {
 
 function RootLayoutContent() {
   const { isMaintenance, user } = useUserContext();
+  const pathname = usePathname();
+  const pendingContestId = usePendingDeepLink((s) => s.contestId);
   const [one, setOne] = useState<number>(4);
   const [appKey, setAppKey] = useState(0);
 
@@ -118,6 +121,34 @@ function RootLayoutContent() {
       subscription.remove();
     };
   }, []);
+
+  // SHARE-02 / D-02 (login-then-continue) consume effect.
+  //
+  // POSITIVE readiness gate (M4 + NEW-C + NEW-E) — NOT a per-screen exclusion
+  // list. The pending contest id is consumed only when BOTH hold:
+  //   (a) the async user load has settled and `user` is present (the value
+  //       derives from the async `useUser()` query — `hooks/useAppContext.tsx`
+  //       — so a transient `undefined`/loading state is NOT ready); and
+  //   (b) the current route is outside the WHOLE `/auth` group. `usePathname()`
+  //       returns the group-stripped path (`/auth/login`, `/auth/createPin`,
+  //       `/auth/preferredGames`, `/auth/sign-up`, …), so `!startsWith('/auth/')`
+  //       covers the `/auth/login` redirect window and every onboarding screen —
+  //       it cannot fire mid-login or mid-onboarding. The group-prefixed
+  //       `/(tabs)/auth/...` form is never what `usePathname()` returns and must
+  //       not be matched. This predicate never references `user.pin` /
+  //       `user.preferredCategories` (absent from the `/users/me` shape).
+  useEffect(() => {
+    if (!user) return;
+    if (pathname.startsWith("/auth/")) return;
+    if (!pendingContestId) return;
+
+    const id = PendingDeepLink.consume();
+    if (id) {
+      Router.push(
+        `/(tabs)/components/contest/myContestDetails?contestId=${id}`,
+      );
+    }
+  }, [user, pathname, pendingContestId]);
 
   if (isMaintenance) {
     return <MaintenanceScreen />;

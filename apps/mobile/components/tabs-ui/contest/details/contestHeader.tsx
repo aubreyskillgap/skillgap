@@ -5,10 +5,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { ChevronLeftIcon } from "react-native-heroicons/outline";
+import { ChevronLeftIcon, ShareIcon } from "react-native-heroicons/outline";
 import NetworkImage from "@/components/tabs-ui/networkImage";
 import { Media } from "@/services/media";
-import { IContest } from "@/services/contest";
+import { IContest, isShareable, shareContest } from "@/services/contest";
 
 interface ContestHeaderProps {
   contest: IContest;
@@ -65,6 +65,7 @@ export const ContestHeader: React.FC<ContestHeaderProps> = ({
           zIndex: 110, // Above everything
           flexDirection: "row",
           alignItems: "flex-end",
+          justifyContent: "space-between",
           // paddingBottom: 5,
           paddingHorizontal: 20,
           pointerEvents: "box-none", // Let touches pass through to ScrollView if not on the button
@@ -83,6 +84,27 @@ export const ContestHeader: React.FC<ContestHeaderProps> = ({
         >
           <ChevronLeftIcon size={24} color={theme === false ? "#000" : "#fff"} />
         </TouchableOpacity>
+
+        {/* D-04/D-05/E9: details share button for non-terminal contests only.
+            Mirrors the back button geometry; hitSlop guarantees a 44×44 target. */}
+        {isShareable(contest) && (
+          <TouchableOpacity
+            onPress={() => shareContest(contest)}
+            hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
+            accessibilityRole="button"
+            accessibilityLabel="Share this contest"
+            style={{
+              backgroundColor: theme === false ? "rgba(255, 255, 255, 0.8)" : "#1D1F20",
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <ShareIcon size={22} color="#1D9BF0" />
+          </TouchableOpacity>
+        )}
       </View>
 
       <Animated.View

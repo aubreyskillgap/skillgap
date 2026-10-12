@@ -1,10 +1,11 @@
 import { useUserContext } from "@/hooks/useAppContext";
 import { useTheme } from "@/hooks/useThemeContext";
-import { IContest } from "@/services/contest";
+import { IContest, isShareable, shareContest } from "@/services/contest";
 import { formatNumber, timeAgo } from "@/services/formValidation";
 import { formatNaira } from "@/utitlity/currency";
 import { Media } from "@/services/media";
 import { Router } from "@/services/router";
+import { ShareIcon } from "react-native-heroicons/outline";
 import { Text, TouchableOpacity, View } from "react-native";
 import NetworkImage from "../networkImage";
 
@@ -403,6 +404,30 @@ export const ContestListItem: React.FC<ContestListItemProps> = ({
         >
           {formatNaira(contest.stake)}
         </Text>
+
+        {/* D-04/D-05/E8: inline share glyph for non-terminal contests only.
+            Own onPress isolates the row press — tapping Share opens the OS
+            share sheet and never navigates to the details route. */}
+        {isShareable(contest) && (
+          <TouchableOpacity
+            onPress={(e) => {
+              e.stopPropagation();
+              shareContest(contest);
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Share this contest"
+            style={{
+              width: 44,
+              height: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              marginTop: 4,
+            }}
+          >
+            <ShareIcon size={22} color="#1D9BF0" />
+          </TouchableOpacity>
+        )}
       </View>
     </TouchableOpacity>
   );
