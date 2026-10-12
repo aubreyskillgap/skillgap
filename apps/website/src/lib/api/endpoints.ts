@@ -67,6 +67,11 @@ export const API_ENDPOINTS = {
         UPDATE: '/system-settings',
     },
 
+    // Contest endpoints
+    CONTESTS: {
+        PREVIEW: (id: string) => `/contests/${id}/preview`,
+    },
+
     // Dashboard endpoints
     DASHBOARD: {
         SUMMARY: '/dashboard/summary',

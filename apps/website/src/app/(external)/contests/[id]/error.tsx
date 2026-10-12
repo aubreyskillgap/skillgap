@@ -1,0 +1,48 @@
+'use client';
+
+import { Fragment } from 'react';
+import { useParams } from 'next/navigation';
+import LandingFooter from '@/components/landing/landing-footer';
+import LandingHeader from '@/components/landing/landing-header';
+import { Button } from '@/components/ui/button';
+import OpenInAppButton from './_components/open-in-app-button';
+
+/**
+ * UI-SPEC #6: unexpected render errors on the fallback route show the branded
+ * error block with `Try again` (reset) and `Open in app`, still inside the
+ * page chrome. Fetch failures are swallowed to `null` by `getContestPreview`
+ * (M2) and route to the unavailable branch instead; this boundary covers any
+ * other render-time failure.
+ */
+export default function ContestPreviewError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  const params = useParams<{ id: string }>();
+  const id = typeof params?.id === 'string' ? params.id : '';
+
+  return (
+    <Fragment>
+      <LandingHeader />
+      <main className="pt-[144px] pb-20">
+        <div className="landing-container max-w-4xl mx-auto p-4">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <h1 className="text-3xl font-semibold tracking-tight text-lil-dark-blue">
+              {`We couldn't load this contest.`}
+            </h1>
+            <p className="text-grey-700 text-lg">
+              {`Check your connection and try again, or open it in the Skillgap app anyway.`}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button onClick={() => reset()}>Try again</Button>
+              {id ? <OpenInAppButton id={id} /> : null}
+            </div>
+          </div>
+        </div>
+      </main>
+      <LandingFooter />
+    </Fragment>
+  );
+}
