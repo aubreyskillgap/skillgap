@@ -14,8 +14,19 @@ export class SystemSettingsService {
   private readonly CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
   constructor(private prisma: PrismaService) {
-    // Generate a consistent 32-byte key based on DATABASE_URL or fallback string
-    const secretInput = process.env.DATABASE_URL || 'development_fallback_secret_key_needs_32_bytes!';
+    // WR-05: derive the AES key from an EXPLICIT secret when provided, otherwise
+    // from DATABASE_URL for backwards compatibility with values already
+    // encrypted at rest. There is intentionally NO hardcoded fallback constant:
+    // a known key would silently weaken credential-at-rest protection if the
+    // env were ever unset (the same class of bug as a JWT fallback secret).
+    const secretInput =
+      process.env.SETTINGS_ENCRYPTION_KEY || process.env.DATABASE_URL;
+    if (!secretInput) {
+      throw new Error(
+        'SystemSettingsService: no encryption key material available. ' +
+          'Set SETTINGS_ENCRYPTION_KEY (preferred) or DATABASE_URL.',
+      );
+    }
     this.encryptionKey = crypto.createHash('sha256').update(secretInput).digest();
   }
 
