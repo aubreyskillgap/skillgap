@@ -7,7 +7,13 @@ import * as crypto from 'crypto';
 @Injectable()
 export class SystemSettingsService {
   private readonly encryptionKey: Buffer;
-  
+  // WR-07: keys that may previously have been used to encrypt values at rest.
+  // Tried in order after `encryptionKey` on read so that introducing the
+  // preferred SETTINGS_ENCRYPTION_KEY does not silently invalidate ciphertext
+  // written under the legacy sha256(DATABASE_URL) key (which would otherwise
+  // surface as a decrypt failure and silently blank the credential).
+  private readonly legacyDecryptionKeys: Buffer[] = [];
+
   // In-memory cache
   private cachedSettings: SystemSettings | null = null;
   private cacheExpiresAt: number = 0;
@@ -19,15 +25,31 @@ export class SystemSettingsService {
     // encrypted at rest. There is intentionally NO hardcoded fallback constant:
     // a known key would silently weaken credential-at-rest protection if the
     // env were ever unset (the same class of bug as a JWT fallback secret).
-    const secretInput =
-      process.env.SETTINGS_ENCRYPTION_KEY || process.env.DATABASE_URL;
+    const preferredSecret = process.env.SETTINGS_ENCRYPTION_KEY;
+    const legacySecret = process.env.DATABASE_URL;
+    const secretInput = preferredSecret || legacySecret;
     if (!secretInput) {
       throw new Error(
         'SystemSettingsService: no encryption key material available. ' +
           'Set SETTINGS_ENCRYPTION_KEY (preferred) or DATABASE_URL.',
       );
     }
-    this.encryptionKey = crypto.createHash('sha256').update(secretInput).digest();
+    this.encryptionKey = this.deriveKey(secretInput);
+
+    // WR-07: when an explicit SETTINGS_ENCRYPTION_KEY is configured alongside
+    // DATABASE_URL, keep the legacy DATABASE_URL-derived key available for reads
+    // so pre-existing ciphertext remains decryptable. New writes always use the
+    // preferred key; values are transparently re-encrypted on their next write.
+    if (preferredSecret && legacySecret) {
+      const legacyKey = this.deriveKey(legacySecret);
+      if (!legacyKey.equals(this.encryptionKey)) {
+        this.legacyDecryptionKeys.push(legacyKey);
+      }
+    }
+  }
+
+  private deriveKey(secret: string): Buffer {
+    return crypto.createHash('sha256').update(secret).digest();
   }
 
   // Basic AES-256-CBC encryption
@@ -39,21 +61,26 @@ export class SystemSettingsService {
     return `${iv.toString('hex')}:${encrypted}`;
   }
 
-  // Basic AES-256-CBC decryption
+  // Basic AES-256-CBC decryption. Tries the current key first, then any retired
+  // legacy key (WR-07) so rotating SETTINGS_ENCRYPTION_KEY never silently blanks
+  // stored credentials.
   private decrypt(text: string): string {
     if (!text || !text.includes(':')) return text; // Not encrypted or malformed
-    try {
-      const textParts = text.split(':');
-      const iv = Buffer.from(textParts.shift() as string, 'hex');
-      const encryptedText = Buffer.from(textParts.join(':'), 'hex');
-      const decipher = crypto.createDecipheriv('aes-256-cbc', this.encryptionKey, iv);
-      let decrypted = decipher.update(encryptedText as any, 'hex', 'utf8');
-      decrypted += decipher.final('utf8');
-      return decrypted;
-    } catch (e) {
-      console.error('Failed to decrypt system setting value');
-      return ''; // Return empty rather than crashing if encryption keys change
+    const textParts = text.split(':');
+    const iv = Buffer.from(textParts.shift() as string, 'hex');
+    const encryptedText = Buffer.from(textParts.join(':'), 'hex');
+    for (const key of [this.encryptionKey, ...this.legacyDecryptionKeys]) {
+      try {
+        const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+        let decrypted = decipher.update(encryptedText as any, 'hex', 'utf8');
+        decrypted += decipher.final('utf8');
+        return decrypted;
+      } catch {
+        // Wrong key for this ciphertext — try the next candidate.
+      }
     }
+    console.error('Failed to decrypt system setting value');
+    return ''; // Return empty rather than crashing if encryption keys change
   }
 
   async getSettings() {
@@ -86,12 +113,20 @@ export class SystemSettingsService {
   async updateSettings(dto: UpdateSystemSettingsDto) {
     const dataToUpdate: any = { ...dto };
 
-    // Encrypt sensitive fields
+    // Encrypt sensitive fields. WR-07: a blank/missing secret means "leave the
+    // stored value unchanged", never "erase it". The admin form posts every
+    // field on save and a decrypt failure also yields '', so without this a key
+    // change followed by a form save would persist '' over the stored ciphertext
+    // and permanently destroy the credential.
     if (dataToUpdate.paystackSecretKey) {
       dataToUpdate.paystackSecretKey = this.encrypt(dataToUpdate.paystackSecretKey);
+    } else {
+      delete dataToUpdate.paystackSecretKey;
     }
     if (dataToUpdate.cloudinaryApiSecret) {
       dataToUpdate.cloudinaryApiSecret = this.encrypt(dataToUpdate.cloudinaryApiSecret);
+    } else {
+      delete dataToUpdate.cloudinaryApiSecret;
     }
 
     const settings = await this.prisma.systemSettings.upsert({
