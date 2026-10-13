@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { SystemSettingsService } from './system-settings.service';
 import { Permissions } from '../permissions/decorators/permissions.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
@@ -22,6 +23,7 @@ export class SystemSettingsController {
 
   @Put()
   @Permissions('manage settings')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   updateSettings(@Body() dto: UpdateSystemSettingsDto) {
     return this.settingsService.updateSettings(dto);
   }
