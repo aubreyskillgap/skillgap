@@ -481,7 +481,11 @@ export class DashboardService {
         hour: 'numeric',
         minute: '2-digit',
       }),
-      country: isoToCountryName(user.country) ?? (user.country || 'Nigeria'),
+      // WR-06: never fall back to a hardcoded `'Nigeria'`. The registration
+      // sentinel `''` is an unresolvable region the guard DENIES; displaying
+      // `'Nigeria'` for it misinforms the admin operating the region gate.
+      // Mirror `getPlayers` (:384): keep the raw value, blank -> null.
+      country: isoToCountryName(user.country) ?? (user.country || null),
       avatar: user.image,
       totalEarnings: `₦${totalWinningEarnings.toLocaleString()}`,
       winnings: user.wins,
