@@ -4,6 +4,7 @@ import { ContestsService } from './contests.service';
 import { CreateContestDto, SettleContestDto, AcceptContestDto, DeclineContestDto, UpdateContestDto, CastVoteDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards';
 import { Public } from '../../common/decorators/public.decorator';
+import { RegionGated } from '../../common/decorators/region-gated.decorator';
 import { VotingService } from './services/voting.service';
 
 import { diskStorage } from 'multer';
@@ -24,6 +25,7 @@ export class ContestsController {
   ) {}
 
   @Post()
+  @RegionGated()
   create(@Request() req, @Body() dto: CreateContestDto) {
     return this.contestsService.createContest(req.user.sub, dto);
   }
@@ -90,6 +92,7 @@ export class ContestsController {
   }
 
   @Post(':id/accept')
+  @RegionGated()
   accept(
     @Param('id') id: string,
     @Request() req,

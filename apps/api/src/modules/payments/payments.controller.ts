@@ -42,6 +42,7 @@ export class PaymentsController {
 
   // WR-12: AGENTS.md requires @Throttle on mutating routes. These move money.
   @Post('initialize')
+  @RegionGated()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   initialize(@Request() req, @Body() dto: InitializePaymentDto) {
     return this.paymentsService.initializePayment(req.user.sub, dto);
@@ -55,12 +56,14 @@ export class PaymentsController {
   // suite legitimately issues 11 verifications from one IP across its
   // scenarios; it is still 5x tighter than the global 100 req/60s.
   @Get('verify/:reference')
+  @RegionGated()
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   verify(@Request() req, @Param('reference') reference: string) {
     return this.paymentsService.verifyPayment(req.user.sub, reference);
   }
 
   @Post('recipient')
+  @RegionGated()
   @Permissions('manage payments')
   @ApiOperation({ summary: 'Create a Paystack transfer recipient (account-level operation)' })
   @ApiResponse({ status: 201, description: 'Recipient created' })
@@ -85,12 +88,14 @@ export class PaymentsController {
   }
 
   @Post('transfer')
+  @RegionGated()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   transfer(@Request() req, @Body() dto: InternalTransferDto) {
     return this.paymentsService.initiateInternalTransfer(req.user.sub, dto);
   }
 
   @Post('finalize-withdrawal')
+  @RegionGated()
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Finalize a pending withdrawal transfer (owner-scoped)' })
   @ApiResponse({ status: 200, description: 'Transfer finalized' })
