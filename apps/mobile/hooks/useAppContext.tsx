@@ -10,6 +10,7 @@ import {
 import { useUser } from "./api/queries/useUser";
 import { useTransactionInfo } from "./api/queries/useTransactionInfo";
 import { maintenanceStore } from "@/services/maintenanceStore";
+import { regionStore } from "@/services/regionStore";
 import { useEffect, useState } from "react";
 
 type AppContextType = {
@@ -18,6 +19,7 @@ type AppContextType = {
   getUserBalance: () => { left: string; right: string; currency: string };
   transactionInfo: ITransactionInfo | null;
   isMaintenance: boolean;
+  isRegionBlocked: boolean;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -36,9 +38,14 @@ const AppContextProvider = (props: { children: ReactNode }): ReactElement => {
   const { data: user } = useUser();
   const { data: transactionInfo } = useTransactionInfo();
   const [isMaintenance, setIsMaintenance] = useState(maintenanceStore.getMaintenance());
+  const [isRegionBlocked, setIsRegionBlocked] = useState(regionStore.getRegionBlocked());
 
   useEffect(() => {
     return maintenanceStore.subscribe((val) => setIsMaintenance(val));
+  }, []);
+
+  useEffect(() => {
+    return regionStore.subscribe((val) => setIsRegionBlocked(val));
   }, []);
 
   const getBalance = (): { left: string; right: string; currency: string } => {
@@ -54,7 +61,8 @@ const AppContextProvider = (props: { children: ReactNode }): ReactElement => {
         setUser, 
         getUserBalance: getBalance, 
         transactionInfo: transactionInfo ?? null,
-        isMaintenance
+        isMaintenance,
+        isRegionBlocked
       }}
     >
       {props.children}

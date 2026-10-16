@@ -15,6 +15,7 @@ import Constants from "expo-constants";
 import { useMutation } from "@tanstack/react-query";
 import { AppContextProvider, useUserContext } from "@/hooks/useAppContext";
 import { MaintenanceScreen } from "@/components/maintenance";
+import { RegionBlockScreen } from "@/components/region-block";
 import { ChatProvider } from "@/components/chat/ChatProvider";
 import { Router } from "@/services/router";
 import { CHAT_ROUTE_BASE } from "@/services/chat";
@@ -51,7 +52,7 @@ export default function RootLayout() {
 }
 
 function RootLayoutContent() {
-  const { isMaintenance, user } = useUserContext();
+  const { isMaintenance, isRegionBlocked, user } = useUserContext();
   const pathname = usePathname();
   const pendingContestId = usePendingDeepLink((s) => s.contestId);
   const [one, setOne] = useState<number>(4);
@@ -149,6 +150,10 @@ function RootLayoutContent() {
       );
     }
   }, [user, pathname, pendingContestId]);
+
+  if (isRegionBlocked) {
+    return <RegionBlockScreen />;
+  }
 
   if (isMaintenance) {
     return <MaintenanceScreen />;
