@@ -325,16 +325,25 @@ const NAME_TO_ISO2: Record<string, string> = {
  * Normalize a country input to an ISO 3166-1 alpha-2 code.
  *
  * - Empty/blank/null/undefined -> `null`.
+ * - A KNOWN display name / alias (incl. two-letter aliases like `UK`) -> its
+ *   alpha-2 code. WR-02: this MUST run before the generic two-letter
+ *   passthrough, otherwise `'UK'` matches `/^[A-Za-z]{2}$/` and is returned
+ *   verbatim instead of the canonical `'GB'` — making the `uk: 'GB'` table
+ *   entry dead code and falsely denying a legitimate UK user whose stored value
+ *   is the colloquial `'UK'`.
  * - An already-ISO-2 value (`/^[A-Za-z]{2}$/`) -> upper-cased.
- * - A known display name / alias -> its alpha-2 code.
  * - Anything else -> `null` (never a default; the caller must DENY).
  */
 export function normalizeCountryToIso(input?: string | null): string | null {
   if (input === null || input === undefined) return null;
   const value = String(input).trim();
   if (!value) return null;
+  // WR-02: resolve a known alias first so `UK` -> `GB` (and any other
+  // two-letter alias in the table) is not swallowed by the ISO-2 passthrough.
+  const alias = NAME_TO_ISO2[value.toLowerCase()];
+  if (alias) return alias;
   if (/^[A-Za-z]{2}$/.test(value)) return value.toUpperCase();
-  return NAME_TO_ISO2[value.toLowerCase()] ?? null;
+  return null;
 }
 
 /**

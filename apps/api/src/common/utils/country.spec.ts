@@ -42,6 +42,16 @@ describe('normalizeCountryToIso', () => {
     });
   });
 
+  describe('known two-letter aliases resolve before the ISO-2 passthrough', () => {
+    // WR-02: `UK` must normalize to the canonical `GB`, not be returned
+    // verbatim by the `/^[A-Za-z]{2}$/` passthrough. Otherwise a user stored as
+    // `UK` (a colloquial code) is falsely denied against a `GB` allow-list.
+    it('maps UK -> GB (not UK)', () => {
+      expect(normalizeCountryToIso('UK')).toBe('GB');
+      expect(normalizeCountryToIso('uk')).toBe('GB');
+    });
+  });
+
   describe('unresolvable input -> null', () => {
     it('returns null for an unknown name (never an allow-listed default)', () => {
       expect(normalizeCountryToIso('Atlantis')).toBeNull();
