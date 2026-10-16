@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API } from "./api";
 import { Logger } from "./logger";
 import { Router } from "./router";
+import { regionStore } from "./regionStore";
 
 const TOKENS_KEY = "skill_gap_tokens_key";
 const DEVICE_PUSH_TOKEN_KEY = "skill_gap_device_push_token";
@@ -137,6 +138,15 @@ export class SessionStore {
         useSessionStore.getState().setUser(null);
       } catch (e) {
         Logger.error("Failed to clear user store during logout", e);
+      }
+
+      try {
+        // 4b. Reset the sticky region-block flag (D-12). Without this it is never
+        // cleared, so a different, allow-listed account signing in on the same
+        // device stays behind the full-screen block until an app restart (IN-03).
+        regionStore.setRegionBlocked(false);
+      } catch (e) {
+        Logger.error("Failed to clear region block during logout", e);
       }
 
       // 5. Remove this device's push token (D-20) before clearing local state.
