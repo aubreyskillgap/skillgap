@@ -180,7 +180,14 @@ export class UpdateSystemSettingsDto {
   // is enabled (D-08, EDGE `empty`). T-07-09: the API is the trust boundary —
   // codes are format-validated here, not only in the client form; the guard also
   // upper-cases at comparison. `regionGatingEnabled` defaults false (D-08).
-  @IsOptional()
+  //
+  // WR-05: `@IsOptional()` treats `null` as absent, so a hostile client posting
+  // `{"allowedCountries": null}` / `{"regionGatingEnabled": null}` passed the
+  // DTO and then 500'd at the Prisma layer (non-nullable columns). Use
+  // `@ValidateIf((_o, value) => value !== undefined)` instead: a MISSING field
+  // still skips validation (stays optional) but an explicit `null` proceeds to
+  // the validators below and is rejected with a 400.
+  @ValidateIf((_o, value) => value !== undefined)
   @IsArray()
   @IsString({ each: true })
   @Matches(/^[A-Z]{2}$/, {
@@ -189,7 +196,7 @@ export class UpdateSystemSettingsDto {
   })
   allowedCountries?: string[];
 
-  @IsOptional()
+  @ValidateIf((_o, value) => value !== undefined)
   @IsBoolean()
   regionGatingEnabled?: boolean;
 }
