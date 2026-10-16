@@ -126,6 +126,11 @@ export class ContestsController {
   // winner is an accepted participant.
   @Post(':id/settle')
   @RegionGated()
+  // IN-08: explicit per-route cap on this money route (AGENTS.md). 20/min rather
+  // than 10 because contests.settlement.e2e-spec.ts issues 14 settle calls from
+  // one IP in a single shared per-handler bucket — mirroring the same reason the
+  // payments `verify` route is capped at 20 (its suite issues 11).
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   settle(
     @Param('id') id: string,
     @Request() req,
@@ -150,6 +155,11 @@ export class ContestsController {
   // region-gated alongside `settle`.
   @Post(':id/vote')
   @RegionGated()
+  // IN-08: explicit per-route cap on this payout-triggering route (AGENTS.md).
+  // 30/min because contests.voting.e2e-spec.ts issues 22 vote calls (2 + 5x2 +
+  // 5x2) from one IP in a single shared per-handler bucket; still 3x tighter
+  // than the global 100 req/60s default.
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
   vote(
     @Param('id') id: string,
     @Request() req,
