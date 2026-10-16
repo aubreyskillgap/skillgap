@@ -70,7 +70,7 @@ model User {
   privateMessages       PrivateMessage[]
   expoPushToken         String?
   pushTokens            PushToken[]
-  country               String               @default("Nigeria")
+  country               String               @default("")
   isOnline       Boolean @default(false)
   openToContest  Boolean @default(true)
 
