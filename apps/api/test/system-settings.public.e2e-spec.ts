@@ -130,4 +130,54 @@ describeDb('System settings public read (e2e)', () => {
     const res = await putSettings(token, { totallyUnknownField: 'x' });
     expect(res.status).toBe(400);
   });
+
+  it('admin PUT persists region gating fields and the admin read reflects them', async () => {
+    const admin = await seedUser(prisma, { email: 'settings-region-admin@example.com' });
+    const token = mintToken({
+      sub: admin.id,
+      email: admin.email,
+      permissions: ['manage settings'],
+    });
+
+    // WEB-03 criterion #3 / D-07: the allow-list + toggle round-trip through the
+    // existing `PUT /system-settings` (`manage settings`) with no whitelist 400.
+    const payload = {
+      allowedCountries: ['NG', 'US', 'GB', 'CA', 'GH'],
+      regionGatingEnabled: true,
+    };
+
+    const put = await putSettings(token, payload);
+    expect(put.status).toBe(200);
+    expect(put.body.data.allowedCountries).toEqual(payload.allowedCountries);
+    expect(put.body.data.regionGatingEnabled).toBe(true);
+
+    // The source of truth must round-trip on the admin read.
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/system-settings')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.allowedCountries).toEqual(payload.allowedCountries);
+    expect(res.body.data.regionGatingEnabled).toBe(true);
+
+    // T-07-10: the region config must NOT leak through the anonymous public read.
+    const pub = await getPublic();
+    expect(pub.status).toBe(200);
+    const pubBody = pub.body.data as Record<string, unknown>;
+    expect(pubBody).not.toHaveProperty('allowedCountries');
+    expect(pubBody).not.toHaveProperty('regionGatingEnabled');
+  });
+
+  it('admin PUT rejects a non-ISO-2 country code (400)', async () => {
+    const admin = await seedUser(prisma, { email: 'settings-region-admin2@example.com' });
+    const token = mintToken({
+      sub: admin.id,
+      email: admin.email,
+      permissions: ['manage settings'],
+    });
+
+    // T-07-09: the DTO `@Matches(/^[A-Z]{2}$/, { each: true })` rejects a
+    // lowercase/non-ISO entry rather than persisting it.
+    const res = await putSettings(token, { allowedCountries: ['ng'] });
+    expect(res.status).toBe(400);
+  });
 });

@@ -1,5 +1,6 @@
 import { CommissionType } from '@skillgap/prisma';
 import {
+  IsArray,
   IsBoolean,
   IsEmail,
   IsEnum,
@@ -170,4 +171,25 @@ export class UpdateSystemSettingsDto {
   @ValidateIf((o) => o.socialTiktok !== '')
   @IsUrl({ protocols: ['https'], require_protocol: true })
   socialTiktok?: string;
+
+  // Region gating (Phase 7 / plan 07-03 — WEB-03 criterion #3, D-07).
+  // Each field must be present here or the global `forbidNonWhitelisted`
+  // ValidationPipe 400s a legitimate admin save (T-07-08), and the website form
+  // posts ALL fields on save (Pitfall 9). `allowedCountries` is an ISO 3166-1
+  // alpha-2 list; an empty array is a valid save meaning allow-all while gating
+  // is enabled (D-08, EDGE `empty`). T-07-09: the API is the trust boundary —
+  // codes are format-validated here, not only in the client form; the guard also
+  // upper-cases at comparison. `regionGatingEnabled` defaults false (D-08).
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @Matches(/^[A-Z]{2}$/, {
+    each: true,
+    message: 'allowedCountries must be ISO 3166-1 alpha-2 codes',
+  })
+  allowedCountries?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  regionGatingEnabled?: boolean;
 }
