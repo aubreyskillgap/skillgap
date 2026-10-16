@@ -19,6 +19,7 @@ import { paginate, PaginatedResult } from 'src/common/utils/paginator';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { RolesService } from '../roles/roles.service';
 import { requireConfig } from 'src/common/utils/require-config';
+import { normalizeCountryToIso } from 'src/common/utils/country';
 
 import { MediaService } from '../media/media.service';
 import { MailService } from '../mail/mail.service';
@@ -90,6 +91,15 @@ export class AuthService {
           lastname: registerDto.lastname,
           username: registerDto.username,
           phone: registerDto.phone,
+          // Phase 7 / D-09 — persist the region signal at signup. Normalize the
+          // client-supplied display name / ISO code to a canonical upper-case
+          // ISO-2 code. An unresolvable/unknown value stores the sentinel `''`
+          // (NOT `undefined`): `undefined` would let Prisma apply the schema
+          // default `"Nigeria"`, which is allow-listed, so a registrant from an
+          // unmapped country would silently pass the money gate. `''` normalizes
+          // to `null` at guard comparison and is DENIED (D-02: signup itself
+          // stays open in every country; only money movement is gated).
+          country: normalizeCountryToIso(registerDto.country) ?? '',
           image: imageUrl,
           backgroundImage: backgroundImageUrl,
           balance: 0,
