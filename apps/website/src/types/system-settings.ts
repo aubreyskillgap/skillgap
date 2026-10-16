@@ -37,6 +37,11 @@ export interface SystemSettings {
     maintenanceMode: boolean;
     maintenanceMessage: string | null;
 
+    // Region gating (Phase 7) — ISO 3166-1 alpha-2 allow-list + enforcement
+    // toggle. An empty list while enabled means allow-all (D-08).
+    allowedCountries: string[];
+    regionGatingEnabled: boolean;
+
     // Site contact & social (Phase 6 / plan 06-04) — FLAT, matching the admin
     // `GET /system-settings` row (do NOT overload with the public payload).
     contactPhone: string | null;

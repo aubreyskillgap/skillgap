@@ -17,6 +17,7 @@ import { Separator } from '@/components/ui/separator';
 import { Save } from 'lucide-react';
 import CommissionField from './_components/commission-field';
 import SiteContactSocialCard from './_components/site-contact-social-card';
+import RegionGatingCard from './_components/region-gating-card';
 import Loader from './_components/loader';
 
 /**
@@ -89,6 +90,12 @@ const formSchema = z.object({
   socialInstagram: httpsUrlSchema,
   socialLinkedin: httpsUrlSchema,
   socialTiktok: httpsUrlSchema,
+
+  // Region gating (Phase 7 / plan 07-03, D-07) — ISO 3166-1 alpha-2 allow-list.
+  // The page posts ALL fields on save, so a field missing here breaks the save
+  // (Pitfall 9).
+  allowedCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).default([]),
+  regionGatingEnabled: z.boolean(),
 });
 
 export type FormValues = z.infer<typeof formSchema>;
@@ -132,6 +139,8 @@ export default function SystemSettingsPage() {
       socialInstagram: '',
       socialLinkedin: '',
       socialTiktok: '',
+      allowedCountries: [],
+      regionGatingEnabled: false,
     },
   });
 
@@ -152,6 +161,8 @@ export default function SystemSettingsPage() {
         socialInstagram: settings.socialInstagram || '',
         socialLinkedin: settings.socialLinkedin || '',
         socialTiktok: settings.socialTiktok || '',
+        allowedCountries: settings.allowedCountries ?? [],
+        regionGatingEnabled: settings.regionGatingEnabled ?? false,
       });
     }
   }, [settings, form]);
@@ -357,6 +368,9 @@ export default function SystemSettingsPage() {
 
           {/* SITE CONTACT & SOCIAL */}
           <SiteContactSocialCard control={form.control} />
+
+          {/* REGION GATING */}
+          <RegionGatingCard control={form.control} />
 
           <div className="flex justify-end pt-4 pb-12">
             <Button type="submit" disabled={updateMutation.isPending} size="lg">
