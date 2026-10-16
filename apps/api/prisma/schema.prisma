@@ -568,6 +568,11 @@ model SystemSettings {
   socialLinkedin  String?
   socialTiktok    String?
 
+  // Phase 7 / D-07 — region allow-list (ISO 3166-1 alpha-2 codes). Empty list
+  // while regionGatingEnabled is true = allow-all (D-08 fail-open).
+  allowedCountries    String[] @default([])
+  regionGatingEnabled Boolean  @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
