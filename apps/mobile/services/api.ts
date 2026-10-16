@@ -1,6 +1,7 @@
 import { SessionStore } from "./sessionStore";
 import { Logger } from "./logger";
 import { maintenanceStore } from "./maintenanceStore";
+import { regionStore } from "./regionStore";
 
 const ApiBaseUrl = process.env.EXPO_PUBLIC_BASE_API_URL;
 
@@ -68,6 +69,9 @@ export class API {
           } catch (e) {
             errorData = { message: text || "Unknown error" };
           }
+          if (errorData?.code === "REGION_NOT_ALLOWED") {
+            regionStore.setRegionBlocked(true);
+          }
           throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
         return await response.json();
@@ -94,6 +98,9 @@ export class API {
         }
 
         if (!response.ok) {
+          if (data?.code === "REGION_NOT_ALLOWED") {
+            regionStore.setRegionBlocked(true);
+          }
           throw apiError(data.message || `HTTP ${response.status}`, response.status);
         }
         return data;
@@ -119,6 +126,9 @@ export class API {
       }
 
       if (!response.ok) {
+        if (data?.code === "REGION_NOT_ALLOWED") {
+          regionStore.setRegionBlocked(true);
+        }
         throw apiError(data.message || `HTTP ${response.status}`, response.status);
       }
       return data;
@@ -143,6 +153,9 @@ export class API {
           } catch (e) {
             errorData = { message: text || "Unknown error" };
           }
+          if (errorData?.code === "REGION_NOT_ALLOWED") {
+            regionStore.setRegionBlocked(true);
+          }
           throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
         return await response.json();
@@ -166,6 +179,9 @@ export class API {
             errorData = JSON.parse(text);
           } catch (e) {
             errorData = { message: text || "Unknown error" };
+          }
+          if (errorData?.code === "REGION_NOT_ALLOWED") {
+            regionStore.setRegionBlocked(true);
           }
           throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
@@ -193,6 +209,9 @@ export class API {
         }
 
         if (!response.ok) {
+          if (data?.code === "REGION_NOT_ALLOWED") {
+            regionStore.setRegionBlocked(true);
+          }
           throw apiError(data.message || `HTTP ${response.status}`, response.status);
         }
         return data;
@@ -217,6 +236,9 @@ export class API {
             errorData = JSON.parse(text);
           } catch (e) {
             errorData = { message: text || "Unknown error" };
+          }
+          if (errorData?.code === "REGION_NOT_ALLOWED") {
+            regionStore.setRegionBlocked(true);
           }
           throw apiError(errorData.message || `HTTP ${response.status}`, response.status);
         }
