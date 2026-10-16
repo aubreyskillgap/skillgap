@@ -15,6 +15,17 @@ export class SystemSettingsService {
   private readonly legacyDecryptionKeys: Buffer[] = [];
 
   // In-memory cache
+  //
+  // WR-03 (KNOWN LIMITATION): this cache is PER-PROCESS. `updateSettings`
+  // refreshes it instantly only on the instance that handled the admin PUT;
+  // every other instance (horizontal scale / rolling deploy) keeps serving the
+  // previous value for up to `CACHE_TTL_MS`. That is harmless for cosmetic
+  // settings, but `allowedCountries` / `regionGatingEnabled` gate money
+  // movement (RegionGuard), so enabling the gate — or editing the allow-list —
+  // can take up to 60 s to propagate fleet-wide, and direct DB writes
+  // (seed/scripts) are not seen until expiry. If the gate must be exact across
+  // instances, replace this with a shared (Redis) cache plus pub/sub
+  // invalidation, or read the two region fields uncached on the gated path.
   private cachedSettings: SystemSettings | null = null;
   private cacheExpiresAt: number = 0;
   private readonly CACHE_TTL_MS = 60 * 1000; // 60 seconds

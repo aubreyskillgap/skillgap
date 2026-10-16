@@ -47,6 +47,11 @@ export class RegionGuard implements CanActivate {
     if (roles.includes('admin') || roles.includes('super admin')) return true;
 
     const settings = await this.settings.getSettings();
+    // WR-03: `getSettings()` is backed by a 60 s PER-PROCESS cache, so a toggle
+    // edit on another instance (or a direct DB write) can take up to 60 s to be
+    // observed here. See the KNOWN LIMITATION note on
+    // SystemSettingsService.CACHE_TTL_MS before relying on this gate for
+    // fleet-wide immediate enforcement.
 
     // Fail-open (D-08): gating disabled -> allow.
     if (!settings.regionGatingEnabled) return true;
