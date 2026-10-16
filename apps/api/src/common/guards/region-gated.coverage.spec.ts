@@ -18,9 +18,10 @@ import { ContestsController } from '../../modules/contests/contests.controller';
  * `Reflect.getMetadata` (not a hand-maintained boolean) means a money handler
  * that forgets `@RegionGated()` fails this suite.
  *
- * Enforcement scope is exactly D-04 (money-moving operations only): payments
+ * Enforcement scope is D-04 (money-moving operations only): payments
  * `initialize`/`verify`/`createRecipient`/`withdraw`/`transfer`/`finalizeWithdrawal`
- * plus contest stake operations `create`/`accept`. Reads/browse stay open so a
+ * plus contest money operations `create`/`accept` (escrow debits) and
+ * `vote`/`settle` (payout triggers — CR-01). Reads/browse stay open so a
  * disallowed-region user can still browse.
  *
  * Both controllers are imported at module scope; that pulls in their sibling
@@ -51,10 +52,39 @@ const PAYMENTS_UNGATED_HANDLERS = [
   'deleteSavedAccount',
 ] as const;
 
-/** Contest stake handlers that MUST carry `@RegionGated()`. */
-const CONTESTS_MONEY_HANDLERS = ['create', 'accept'] as const;
+/**
+ * Contest handlers that MUST carry `@RegionGated()`.
+ *
+ * CR-01: `vote` and `settle` are money-moving, not reads. Both reach
+ * `ContestsService.executePayout` (escrow -> winner balance):
+ *   - `settle` -> `settleContest` -> `executePayout` (with no region check of
+ *     its own — only that the winner is an accepted participant).
+ *   - `vote` -> `VotingService.castVote` -> `evaluateVotes` -> `executePayout`
+ *     on a 1v1 self-vote, a team-captain cross-vote, or an absolute-majority.
+ * Gating only `create`/`accept` left the payout triggers open, so a
+ * disallowed-region user could move money while the guard's denial message
+ * claimed money movement was disabled.
+ */
+const CONTESTS_MONEY_HANDLERS = [
+  'create',
+  'accept',
+  'vote',
+  'settle',
+] as const;
 
-/** Contest reads + settle/cancel/refund/referee/vote handlers that MUST NOT. */
+/**
+ * Contest reads + non-payout handlers that MUST NOT carry `@RegionGated()`.
+ *
+ * WR-01 (reviewed decision): `update`/`decline`/`cancel` DO write
+ * `User.balance`, but only to REFUND the user's own already-held stake
+ * (`balance: { increment }` for a released stake / `{ decrement }` for a
+ * re-staked one) — they do not initiate a payout from escrow. Blocking them
+ * would trap the staked funds of a disallowed-region user (they could neither
+ * update, decline, nor cancel to reclaim their stake). Per D-06 admins bypass
+ * the gate, so operators can still force these through. The exemption is
+ * therefore a deliberate scope decision, not an oversight — keep it documented
+ * here so a future reviewer does not "fix" it back open accidentally.
+ */
 const CONTESTS_UNGATED_HANDLERS = [
   'update',
   'getUserContests',
@@ -65,10 +95,8 @@ const CONTESTS_UNGATED_HANDLERS = [
   'decline',
   'cancel',
   'start',
-  'settle',
   'acceptReferee',
   'declineReferee',
-  'vote',
   'getVotes',
   'dispute',
   'getDispute',

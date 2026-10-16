@@ -120,7 +120,12 @@ export class ContestsController {
     return this.contestsService.startContest(id, req.user.sub);
   }
 
+  // CR-01: `settle` reaches `ContestsService.executePayout` (credits the winner
+  // from escrow), so it is a money-moving route and MUST be region-gated. The
+  // service performs no region check of its own — it only validates that the
+  // winner is an accepted participant.
   @Post(':id/settle')
+  @RegionGated()
   settle(
     @Param('id') id: string,
     @Request() req,
@@ -139,7 +144,12 @@ export class ContestsController {
     return this.contestsService.declineReferee(id, req.user.sub);
   }
 
+  // CR-01: a vote can settle the contest and trigger `executePayout` (1v1
+  // self-vote, team captain cross-vote, or an absolute-majority vote — see
+  // VotingService.evaluateVotes), so it is a money-moving route and MUST be
+  // region-gated alongside `settle`.
   @Post(':id/vote')
+  @RegionGated()
   vote(
     @Param('id') id: string,
     @Request() req,
