@@ -247,7 +247,10 @@ export class DashboardService {
     const totalRegionalUsers = regionalUsersData.reduce((sum, item) => sum + item._count.id, 0);
     const regionalUsers = regionalUsersData
       .map((item) => ({
-        country: isoToCountryName(item.country) ?? item.country,
+        // D-09 display-only mapping; the registration sentinel `''` normalizes to
+        // null and would otherwise surface as a blank map key/label, so render it
+        // as an explicit neutral bucket ("Unknown") rather than an empty string.
+        country: isoToCountryName(item.country) ?? (item.country || 'Unknown'),
         count: item._count.id,
         percentage: totalRegionalUsers > 0 ? (item._count.id / totalRegionalUsers) * 100 : 0,
       }))

@@ -201,7 +201,16 @@ export class UsersService {
     ]);
 
     return {
-      data: users.map((user) => new UserEntity(user)),
+      // D-09 display-only mapping (list read edge): `User.country` is stored ISO,
+      // so render the canonical display name here too — mirroring getUserById /
+      // getUserByUsername — instead of leaking the raw code to admin clients.
+      data: users.map(
+        (user) =>
+          new UserEntity({
+            ...user,
+            country: isoToCountryName(user.country) ?? user.country,
+          }),
+      ),
       meta: {
         currentPage: page,
         totalPages: Math.ceil(total / perPage),
