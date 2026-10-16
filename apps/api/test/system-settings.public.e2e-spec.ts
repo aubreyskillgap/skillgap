@@ -24,6 +24,16 @@ describeDb('System settings public read (e2e)', () => {
   });
 
   afterAll(async () => {
+    // WR-04: the region-gating test below sets `regionGatingEnabled: true`.
+    // `cleanDatabase` does NOT clear `systemSettings` and e2e suites run with
+    // `maxWorkers: 1` against one shared database, so without this reset a later
+    // suite boots with gating ENABLED (order-dependent cross-file coupling).
+    // Restore fail-open (mirrors region-gating.e2e-spec.ts).
+    await prisma.systemSettings.upsert({
+      where: { id: 'default' },
+      update: { regionGatingEnabled: false, allowedCountries: [] },
+      create: { id: 'default' },
+    });
     await app.close();
   });
 
