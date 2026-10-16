@@ -21,6 +21,7 @@ import { InitializePaymentDto, CreateRecipientDto, InitiateWithdrawalDto, Finali
 import { JwtAuthGuard } from '../auth/guards';
 import { Public } from '../../common/decorators/public.decorator';
 import { MaintenanceExempt } from '../../common/decorators/maintenance-exempt.decorator';
+import { RegionGated } from '../../common/decorators/region-gated.decorator';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 import { Permissions } from '../permissions/decorators/permissions.decorator';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -77,6 +78,7 @@ export class PaymentsController {
   }
 
   @Post('withdraw')
+  @RegionGated()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   withdraw(@Request() req, @Body() dto: InitiateWithdrawalDto) {
     return this.paymentsService.initiateWithdrawal(req.user.sub, dto);

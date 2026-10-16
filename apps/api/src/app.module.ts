@@ -12,6 +12,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { RolesGuard } from './modules/roles/guards/roles.guard';
 import { PermissionsGuard } from './modules/permissions/guards/permissions.guard';
 import { JwtAuthGuard } from './modules/auth/guards';
+import { RegionGuard } from './common/guards/region.guard';
 import { MaintenanceInterceptor } from './common/interceptors/maintenance.interceptor';
 import { ContestsModule } from './modules/contests/contests.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -83,6 +84,9 @@ import { BroadcastModule } from './modules/broadcast/broadcast.module';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    // Phase 7 / D-05 — opt-in region gate. After auth/permission (req.user populated),
+    // before throttling so region denials short-circuit ahead of the rate limiter.
+    { provide: APP_GUARD, useClass: RegionGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: MaintenanceInterceptor },
   ],

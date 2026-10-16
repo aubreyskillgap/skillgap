@@ -10,6 +10,7 @@ export interface SeedUserOptions {
   firstname?: string;
   lastname?: string;
   balance?: number;
+  country?: string;
 }
 
 /**
@@ -29,6 +30,7 @@ export async function seedUser(prisma: PrismaService, options: SeedUserOptions =
       password: 'test-password-hash',
       status: 'active',
       balance: options.balance ?? 0,
+      country: options.country ?? 'Nigeria',
       expoPushToken: null,
     },
   });

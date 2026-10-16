@@ -37,6 +37,10 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       throw new ForbiddenException('Your account has been suspended. Please contact support.');
     }
 
+    // Phase 7 / D-01 — expose the region signal to RegionGuard (which runs after
+    // this guard). The user row is already loaded, so this costs no extra query.
+    request.user.country = user.country;
+
     return true;
   }
 }
