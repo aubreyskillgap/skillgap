@@ -21,6 +21,7 @@ import { BlocksService } from '../blocks/blocks.service';
 import { PresenceService } from '../events/presence.service';
 import { ExpoPushService } from '../broadcast/services/expo-push.service';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
+import { isoToCountryName } from 'src/common/utils/country';
 import { Multer } from 'multer';
 
 @Injectable()
@@ -134,7 +135,14 @@ export class UsersService {
 
     const lastGame = await this.getLastGame(id, currentUserId);
 
-    return new UserEntity({ ...user, lastGame });
+    // D-09 display-only mapping: `User.country` is now stored ISO, so render the
+    // canonical display name at this read edge (backs `/users/me` and
+    // `/users/:id`) without changing the stored value.
+    return new UserEntity({
+      ...user,
+      country: isoToCountryName(user.country) ?? user.country,
+      lastGame,
+    });
   }
 
   async getAllUsers(pagination: PaginationDto, currentUserId?: string) {
@@ -237,7 +245,12 @@ export class UsersService {
 
     const lastGame = await this.getLastGame(user.id, currentUserId);
 
-    return new UserEntity({ ...user, lastGame });
+    // D-09 display-only mapping (public profile read edge) — see getUserById.
+    return new UserEntity({
+      ...user,
+      country: isoToCountryName(user.country) ?? user.country,
+      lastGame,
+    });
   }
 
   async updateProfile(

@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PresenceService } from '../events/presence.service';
 import { EventsGateway } from '../events/events.gateway';
+import { isoToCountryName } from '../../common/utils/country';
 import * as argon from 'argon2';
 
 @Injectable()
@@ -246,7 +247,7 @@ export class DashboardService {
     const totalRegionalUsers = regionalUsersData.reduce((sum, item) => sum + item._count.id, 0);
     const regionalUsers = regionalUsersData
       .map((item) => ({
-        country: item.country,
+        country: isoToCountryName(item.country) ?? item.country,
         count: item._count.id,
         percentage: totalRegionalUsers > 0 ? (item._count.id / totalRegionalUsers) * 100 : 0,
       }))
@@ -380,7 +381,7 @@ export class DashboardService {
           hour: 'numeric',
           minute: '2-digit',
         }),
-        country: p.country,
+        country: isoToCountryName(p.country) ?? p.country,
         avatar: p.image,
         totalEarnings: `₦${totalWinningEarnings.toLocaleString()}`,
         winnings: p.wins,
@@ -480,7 +481,7 @@ export class DashboardService {
         hour: 'numeric',
         minute: '2-digit',
       }),
-      country: user.country || 'Nigeria',
+      country: isoToCountryName(user.country) ?? (user.country || 'Nigeria'),
       avatar: user.image,
       totalEarnings: `₦${totalWinningEarnings.toLocaleString()}`,
       winnings: user.wins,

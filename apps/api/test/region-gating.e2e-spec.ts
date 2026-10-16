@@ -204,4 +204,18 @@ describeDb('Region gating (e2e)', () => {
     expect(moneyRes.status).toBe(403);
     expect(moneyRes.body.code).toBe('REGION_NOT_ALLOWED');
   });
+
+  it('(h) preserves the user-visible country display at /users/me (stored NG -> Nigeria)', async () => {
+    // MEDIUM review fix: the ISO representation switch must not leak a bare code
+    // into the UI. `/users/me` reads through UsersService.getUserById, which maps
+    // the stored ISO back to a display name.
+    const ng = await seedUser(prisma, { country: 'NG' });
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/users/me')
+      .set('Authorization', `Bearer ${mintToken({ sub: ng.id, email: ng.email })}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.country).toBe('Nigeria'); // not the raw ISO 'NG'
+  });
 });

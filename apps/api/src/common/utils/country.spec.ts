@@ -1,4 +1,4 @@
-import { normalizeCountryToIso } from './country';
+import { normalizeCountryToIso, isoToCountryName } from './country';
 
 /**
  * Phase 7 / D-09 — unit coverage for country normalization.
@@ -53,5 +53,26 @@ describe('normalizeCountryToIso', () => {
       expect(normalizeCountryToIso(undefined)).toBeNull();
       expect(normalizeCountryToIso(null)).toBeNull();
     });
+  });
+});
+
+describe('isoToCountryName', () => {
+  it('maps the core markets back to their canonical display names', () => {
+    expect(isoToCountryName('NG')).toBe('Nigeria');
+    expect(isoToCountryName('US')).toBe('United States');
+    expect(isoToCountryName('GB')).toBe('United Kingdom');
+    expect(isoToCountryName('CA')).toBe('Canada');
+    expect(isoToCountryName('GH')).toBe('Ghana');
+  });
+
+  it('is case-insensitive', () => {
+    expect(isoToCountryName('ng')).toBe('Nigeria');
+  });
+
+  it('returns null for unknown/blank/undefined/null', () => {
+    expect(isoToCountryName('ZZ')).toBeNull();
+    expect(isoToCountryName(undefined)).toBeNull();
+    expect(isoToCountryName(null)).toBeNull();
+    expect(isoToCountryName('')).toBeNull();
   });
 });

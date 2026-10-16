@@ -64,6 +64,11 @@ export class UserEntity {
   // strategy) so already-shipped builds that read the flat shape keep working.
   twitter?: string | null;
 
+  // Phase 7 / D-09: `User.country` is stored as ISO. Declared so read-edge
+  // services can override it with the display name via `{ ...user, country }`
+  // (see `UsersService.getUserById`); populated verbatim by Object.assign.
+  country?: string | null;
+
   tikTok?: string | null;
 
   instagram?: string | null;

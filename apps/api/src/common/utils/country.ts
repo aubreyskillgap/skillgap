@@ -336,3 +336,39 @@ export function normalizeCountryToIso(input?: string | null): string | null {
   if (/^[A-Za-z]{2}$/.test(value)) return value.toUpperCase();
   return NAME_TO_ISO2[value.toLowerCase()] ?? null;
 }
+
+/**
+ * Reverse of `NAME_TO_ISO2`: canonical ISO-2 -> English display name. Several
+ * aliases can map to one ISO (e.g. `united states` / `united states of america`
+ * / `usa` -> `US`); FIRST-wins keeps the simplest canonical alias as the display
+ * name. Built once from the same comprehensive table so the two directions share
+ * one source of truth.
+ */
+const ISO2_TO_NAME: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  for (const [name, iso] of Object.entries(NAME_TO_ISO2)) {
+    if (!map[iso]) map[iso] = name;
+  }
+  return map;
+})();
+
+/** Title-case a lower-cased display name (e.g. `united states` -> `United States`). */
+function toDisplayName(name: string): string {
+  return name.replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+/**
+ * Map a stored ISO 3166-1 alpha-2 code back to its canonical English display
+ * name for user-visible read edges (`dashboard`, `/users/me`, public profiles).
+ *
+ * Display-only: the STORED `User.country` stays ISO (D-09) — this only rebuilds
+ * the name the UI used to show before the representation switch. Case-insensitive;
+ * blank/unknown -> `null` so the caller keeps its existing fallback.
+ */
+export function isoToCountryName(iso?: string | null): string | null {
+  if (iso === null || iso === undefined) return null;
+  const value = String(iso).trim().toUpperCase();
+  if (!value) return null;
+  const name = ISO2_TO_NAME[value];
+  return name ? toDisplayName(name) : null;
+}
