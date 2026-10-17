@@ -8,7 +8,7 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Get('summary')
-  // @Permissions('view dashboard')
+  @Permissions('view dashboard')
   getSummary(
     @Query('period') period?: 'weekly' | 'monthly' | 'yearly',
     @Query('year') year?: number,

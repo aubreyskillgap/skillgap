@@ -123,7 +123,9 @@ async function seedRolesAndPermissions() {
     'manage disputes',
     'manage rewards',
     'manage categories',
-    'manage notifications'
+    'manage notifications',
+    // Phase 8 / SEC-03 — gates GET /dashboard/summary (D-09/D-10).
+    'view dashboard'
   ];
 
   // 1. Merge permissions by name. The old `if (permsCount === 0)` gate is a
