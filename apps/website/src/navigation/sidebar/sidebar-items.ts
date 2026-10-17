@@ -61,7 +61,7 @@ export const sidebarItems: NavGroup[] = [
         title: "Dashboard",
         url: "/dashboard",
         icon: LayoutDashboard,
-        // requiredPermissions: ["view dashboard"],
+        requiredPermissions: ["view dashboard"],
       },
       {
         title: "Categories",
