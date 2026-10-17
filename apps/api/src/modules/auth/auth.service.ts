@@ -233,18 +233,6 @@ export class AuthService {
       }
     }
 
-    // Admin PIN Verification
-    // const userRoleNames = user.roles.map(ur => ur.role.name);
-    // if (userRoleNames.includes('admin') || userRoleNames.includes('super admin')) {
-    //   if (!dto.pin) throw new ForbiddenException('PIN is required for admin login');
-      
-    //   let validPin = false;
-    //   if (userRoleNames.includes('admin') && dto.pin === this.config.get<string>('ADMIN_PIN')) validPin = true;
-    //   if (userRoleNames.includes('super admin') && dto.pin === this.config.get<string>('SUPERADMIN_PIN')) validPin = true;
-
-    //   if (!validPin) throw new ForbiddenException('Invalid PIN');
-    // }
-
     await this.activity.recordActivity(user.id, 'login', 'Logged in', {
       ip,
       device,
