@@ -279,7 +279,11 @@ export class PaymentsService {
         }),
       });
       const data = await response.json();
-      this.logger.log(`Paystack create recipient for ${dto.account_number}: status=${data?.status}`);
+      // CR-06: log the gateway status and the returned recipient code only —
+      // never the recipient's account_number / account_name / bank_name.
+      this.logger.log(
+        `Paystack create recipient: status=${data?.status} code=${data?.data?.recipient_code ?? 'n/a'}`,
+      );
       if (!response.ok) throw new BadRequestException(data.message);
       return data;
     } catch (error) {

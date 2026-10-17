@@ -24,7 +24,11 @@ import { PaymentsService } from './payments.service';
 const FIXTURE_ACCOUNT_NUMBER = '0123456789';
 const FIXTURE_ACCOUNT_NAME = 'Jane Doe';
 const FIXTURE_BANK_NAME = 'Test Bank';
-const SECRETS = [FIXTURE_ACCOUNT_NUMBER, FIXTURE_ACCOUNT_NAME, FIXTURE_BANK_NAME];
+const SECRETS = [
+  FIXTURE_ACCOUNT_NUMBER,
+  FIXTURE_ACCOUNT_NAME,
+  FIXTURE_BANK_NAME,
+];
 
 const DETAILS = {
   account_number: FIXTURE_ACCOUNT_NUMBER,
