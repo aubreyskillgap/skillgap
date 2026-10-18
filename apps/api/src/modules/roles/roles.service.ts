@@ -62,6 +62,37 @@ export async function ensureDefaultAdminPermission(
   });
 }
 
+/**
+ * Phase 8 / plan 08-07 follow-up (ME-01) — revoke the auto-granted direct
+ * `view dashboard` grant once the user no longer holds an `admin`/`super admin`
+ * role.
+ *
+ * Because the API login claim is the UNION of direct + role-derived grants
+ * (HIGH-01), a stale direct grant would keep a demoted/revoked admin authorized
+ * for `GET /dashboard/summary` after the role check no longer applies. This is
+ * a no-op while the user still holds an admin role, and a no-op when the
+ * permission row does not exist.
+ */
+export async function revokeDefaultAdminPermissionIfNotAdmin(
+  client: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  const stillAdmin = await client.userRole.findFirst({
+    where: { userId, role: { name: { in: DEFAULT_ADMIN_ROLES } } },
+    select: { userId: true },
+  });
+  if (stillAdmin) return;
+
+  const permission = await client.permission.findUnique({
+    where: { name: DEFAULT_ADMIN_PERMISSION },
+  });
+  if (!permission) return;
+
+  await client.userPermission.deleteMany({
+    where: { userId, permissionId: permission.id },
+  });
+}
+
 @Injectable()
 export class RolesService {
   constructor(
@@ -234,6 +265,9 @@ export class RolesService {
     );
     if (hasRole) {
       await ensureDefaultAdminPermission(this.prisma, userId, role.name);
+      // ME-01: keep the invariant even on the early-return path — a non-admin
+      // role must never leave a stale direct grant behind.
+      await revokeDefaultAdminPermissionIfNotAdmin(this.prisma, userId);
       return { message: `User already has the '${roleName}' role` };
     }
 
@@ -253,6 +287,11 @@ export class RolesService {
 
       // Ensure the direct grant for admin/super admin (role-scoped no-op else).
       await ensureDefaultAdminPermission(tx, userId, role.name);
+
+      // ME-01: drop the auto-granted direct grant when the newly assigned role
+      // is not an admin role, so a demoted account does not retain effective
+      // dashboard access via a stale direct grant.
+      await revokeDefaultAdminPermissionIfNotAdmin(tx, userId);
 
       return created;
     });
@@ -281,10 +320,19 @@ export class RolesService {
         `This user does not have the role '${roleName}'`,
       );
 
-    return this.prisma.userRole.delete({
-      where: {
-        userId_roleId: { userId, roleId: role.id },
-      },
+    // ME-01: delete the role AND revoke the auto-granted direct `view
+    // dashboard` grant once the user no longer holds admin/super admin, in the
+    // same transaction so the two writes cannot diverge.
+    return this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.userRole.delete({
+        where: {
+          userId_roleId: { userId, roleId: role.id },
+        },
+      });
+
+      await revokeDefaultAdminPermissionIfNotAdmin(tx, userId);
+
+      return deleted;
     });
   }
 
