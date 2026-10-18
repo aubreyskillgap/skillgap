@@ -48,14 +48,19 @@ describeDb('Dashboard authorization (e2e) — SEC-03', () => {
     app = await createTestApp();
     prisma = app.get(PrismaService);
 
-    // Deterministic provisioning on a fresh test database (plan 08-07): the
-    // migration's role-link insert is a cross-join over existing `roles` rows,
-    // and `cleanDatabase` never deletes `permission`/`role`/`rolePermissions`.
-    // Create the roles, the `view dashboard` permission, and the admin/super
-    // admin role→permission links here (idempotent upserts mirroring seed.ts)
-    // so BOTH the pre-existing provisioning assertion (case 6) and the new
-    // role-only login case are stable regardless of prior seeding — the
-    // pre-existing assertion must not depend on the new test's side effects.
+    // Deterministic provisioning on a fresh test database (plan 08-07): on a
+    // fresh database `prisma migrate deploy` runs BEFORE `seed.ts` creates the
+    // roles, so the migration's role-link insert matches zero rows — it is a
+    // BACKFILL for pre-existing `roles` rows, not fresh-install provisioning.
+    // The `view dashboard` permission and its `admin`/`super admin` links are
+    // therefore provisioned deterministically HERE (idempotent upserts
+    // mirroring seed.ts, whose `predefinedPermissions` loop is the real
+    // fresh-install path). This keeps BOTH the pre-existing provisioning
+    // assertion (case 6) and the role-only login case stable regardless of
+    // prior seeding: case 6 proves the permission is linked to `admin` after
+    // THIS `beforeAll` provisioning — it does NOT prove the migration's own
+    // insert did it on a fresh DB. `cleanDatabase` never deletes
+    // `permission`/`role`/`rolePermissions`, so these upserts are stable.
     for (const name of ['admin', 'super admin']) {
       await prisma.role.upsert({
         where: { name },
