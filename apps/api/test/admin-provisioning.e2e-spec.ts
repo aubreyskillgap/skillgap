@@ -33,6 +33,9 @@ import { DashboardService } from '../src/modules/dashboard/dashboard.service';
  *      `view dashboard` -> no composite-PK P2002, exactly one direct grant.
  *   9. assignRoleToUser demotes admin -> user -> the direct grant is revoked.
  *  10. revokeRoleFromUser('admin') -> the direct grant is revoked.
+ *  11. assignRoleToUser demotes admin -> user -> the prior session is deleted
+ *      (ME-03 live-credential invalidation).
+ *  12. revokeRoleFromUser('admin') -> the prior session is deleted (ME-03).
  */
 describeDb('Admin provisioning default grant (e2e) — SEC-03 / 08-07', () => {
   const VIEW_DASHBOARD = 'view dashboard';
@@ -258,6 +261,47 @@ describeDb('Admin provisioning default grant (e2e) — SEC-03 / 08-07', () => {
     });
     expect(await countGrants(user.id)).toBe(0);
     expect(await rolesService.listUserRoles(user.id)).not.toContain('admin');
+  });
+
+  it('deletes the prior session when an admin is demoted to the user role (ME-03)', async () => {
+    const user = await seedUser(prisma);
+    await rolesService.assignRoleToUser({ userId: user.id, roleName: 'admin' });
+
+    await prisma.userSession.create({
+      data: { userId: user.id, refreshToken: 'hashed-refresh-token', device: 'test' },
+    });
+    expect(
+      await prisma.userSession.count({ where: { userId: user.id } }),
+    ).toBe(1);
+
+    // Demotion changes the effective claim set; the pre-existing session must
+    // not survive it, so the refresh path re-derives clean claims from the DB.
+    await rolesService.assignRoleToUser({ userId: user.id, roleName: 'user' });
+
+    expect(
+      await prisma.userSession.count({ where: { userId: user.id } }),
+    ).toBe(0);
+  });
+
+  it('deletes the prior session when the admin role is revoked (ME-03)', async () => {
+    const user = await seedUser(prisma);
+    await rolesService.assignRoleToUser({ userId: user.id, roleName: 'admin' });
+
+    await prisma.userSession.create({
+      data: { userId: user.id, refreshToken: 'hashed-refresh-token', device: 'test' },
+    });
+    expect(
+      await prisma.userSession.count({ where: { userId: user.id } }),
+    ).toBe(1);
+
+    await rolesService.revokeRoleFromUser({
+      userId: user.id,
+      roleName: 'admin',
+    });
+
+    expect(
+      await prisma.userSession.count({ where: { userId: user.id } }),
+    ).toBe(0);
   });
 
   // Runs last: it deletes the shared `view dashboard` permission row (and its
