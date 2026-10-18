@@ -24,6 +24,32 @@ const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+/**
+ * Phase 8 / ME-04 — direct `user_permissions` grants for the seeded super-admin
+ * USER exist ONLY for the website sidebar: `GET /users/me` reads direct rows,
+ * while the API login claim is the union of direct + role-derived permissions
+ * (HIGH-01). The `super admin` ROLE already carries every permission, so
+ * seeding every permission directly leaves redundant copies that survive a later
+ * role demotion (an over-grant — see 08-REVIEW ME-04). Seed exactly the
+ * permission set the sidebar gates on, so a demotion cannot retain unstaged
+ * admin powers such as `manage payments` / `manage users`.
+ *
+ * Mirror of `apps/website/src/navigation/sidebar/sidebar-items.ts`; keep the two
+ * in sync if the sidebar gates change.
+ */
+const SIDEBAR_REQUIRED_PERMISSIONS = [
+  'view dashboard',
+  'manage categories',
+  'manage disputes',
+  'manage players',
+  'manage referees',
+  'manage admins',
+  'manage roles',
+  'manage permissions',
+  'manage settings',
+  'manage notifications',
+];
+
 const rewardSeedData = [
   {
     title: 'Beginners Luck',
@@ -208,9 +234,16 @@ async function seedSuperAdmin() {
     console.log('✅ Super Admin role assigned');
   }
 
-  // 3. Assign All Permissions to User
-  const allPermissions = await prisma.permission.findMany();
-  for (const perm of allPermissions) {
+  // 3. Assign the sidebar-required permissions directly to the user (ME-04).
+  //    The `super admin` ROLE already carries every permission, so the direct
+  //    rows exist only for the website `GET /users/me` sidebar gate. Granting
+  //    every permission directly would leave redundant admin powers
+  //    (`manage payments`, `manage users`, …) that survive a later role
+  //    demotion; scope them to the sidebar set instead.
+  const sidebarPermissions = await prisma.permission.findMany({
+    where: { name: { in: SIDEBAR_REQUIRED_PERMISSIONS } },
+  });
+  for (const perm of sidebarPermissions) {
     await prisma.userPermission.upsert({
       where: {
         userId_permissionId: {
@@ -225,7 +258,7 @@ async function seedSuperAdmin() {
       }
     });
   }
-  console.log('✅ All permissions assigned to Super Admin user');
+  console.log('✅ Sidebar permissions assigned to Super Admin user');
 }
 
 async function main() {
