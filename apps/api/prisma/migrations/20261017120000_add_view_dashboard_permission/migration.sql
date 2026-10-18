@@ -4,10 +4,16 @@
 -- there is no DDL here — no table, column, role, permission, or existing grant
 -- is altered, dropped, or renamed. Re-executing this file changes no row count.
 --
--- Sequencing (deploy-ordering note for 08-06): scripts/deploy.sh runs
--- `prisma migrate deploy` and the seed BEFORE the new API code starts, so the
--- permission and its grants exist before `@Permissions('view dashboard')` is
--- reachable. The controller decorator is therefore never live-and-ungranted.
+-- Ordering (backfill, not fresh-install). Inserts 2 (`role_permissions`) and 3
+-- (`user_permissions`) SELECT FROM `roles`/`user_roles`; on a FRESH database
+-- `prisma migrate deploy` runs BEFORE `seed.ts` creates the predefined roles,
+-- so those inserts match zero rows and are a BACKFILL for `roles` rows that
+-- already exist at deploy time. A fresh install relies on `seed.ts` for the
+-- role links: its `predefinedPermissions` loop upserts the permission and links
+-- it to `super admin`/`admin` (seed.ts:114-165). Only insert 1 (the permission
+-- row) applies unconditionally on a fresh DB; scripts/deploy.sh brings the API
+-- container up (step 3) before running migrate/seed (steps 5-6), so the grants
+-- must not be assumed to pre-exist the running API.
 --
 -- The third insert is an INTENTIONAL, ACCEPTED extension of D-09/RESEARCH A2
 -- (review finding 5): the website reads DIRECT `user_permissions` only from
