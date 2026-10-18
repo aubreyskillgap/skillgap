@@ -976,14 +976,48 @@ export class DashboardService {
       return { success: true, message: 'Admin invite updated successfully' };
     }
 
-    // Check if user
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    // Check if user (roles + direct permissions are needed to tell whether this
+    // edit actually changes authorization — M-01).
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      include: {
+        roles: { include: { role: true } },
+        permissions: { include: { permission: true } },
+      },
+    });
     if (!user) throw new NotFoundException('Admin not found');
 
     let hashedPassword = undefined;
     if (data.password) {
       hashedPassword = await argon.hash(data.password);
     }
+
+    // M-01 — align this provisioning path with the ME-03 invalidation contract
+    // used by RolesService: a role/permission change must invalidate the user's
+    // live sessions so the refresh path re-derives the new claim set from the
+    // DB. A name/password-only edit must NOT log the user out, so detect the
+    // authorization change up-front.
+    const targetRoleName = data.roleName.toLowerCase();
+    const targetIsDefaultAdminRole = ['admin', 'super admin'].includes(
+      targetRoleName,
+    );
+    const targetPermissionNames = new Set(
+      (data.permissionNames ?? []).map((name) => name.toLowerCase()),
+    );
+    if (targetIsDefaultAdminRole) {
+      targetPermissionNames.add(DEFAULT_ADMIN_PERMISSION);
+    }
+
+    const currentRoleName = user.roles[0]?.role?.name?.toLowerCase() ?? null;
+    const currentPermissionNames = new Set(
+      user.permissions.map((p: any) => p.permission.name.toLowerCase()),
+    );
+    const authorizationChanged =
+      currentRoleName !== targetRoleName ||
+      currentPermissionNames.size !== targetPermissionNames.size ||
+      [...targetPermissionNames].some(
+        (name) => !currentPermissionNames.has(name),
+      );
 
     await this.prisma.$transaction(async (tx) => {
       // Update names and password
@@ -1039,6 +1073,12 @@ export class DashboardService {
 
       // Create-or-fail-closed for a missing permission row; no-op for non-admin.
       await ensureDefaultAdminPermission(tx, user.id, role.name);
+
+      // M-01: mirror RolesService — drop live sessions when the effective
+      // authorization changed, so a stale claim set cannot outlive the edit.
+      if (authorizationChanged) {
+        await tx.userSession.deleteMany({ where: { userId: user.id } });
+      }
     }, { maxWait: 5000, timeout: 15000 });
 
     // Notify user to refetch their permissions
