@@ -157,11 +157,18 @@ export class AdminInvitesService {
             where: { name: { in: invite.permissionNames } }
           });
           
+          // HI-01: the default `view dashboard` grant written above may already
+          // be present in `invite.permissionNames` (the website admin dialog
+          // populates the list from the selected role's permissions, which
+          // includes `view dashboard`). `skipDuplicates` makes this insert
+          // idempotent so the `(userId, permissionId)` composite-PK collision no
+          // longer throws P2002 and permanently fails invite completion.
           await tx.userPermission.createMany({
             data: permissions.map(p => ({
               userId: user.id,
               permissionId: p.id
-            }))
+            })),
+            skipDuplicates: true,
           });
         }
 
