@@ -29,6 +29,10 @@ import { DashboardService } from '../src/modules/dashboard/dashboard.service';
  *      direct grant for the created user.
  *   6. updateAdmin(id, admin, []) -> the destructive replace preserves the grant.
  *   7. updateAdmin(id, user, []) -> NO view dashboard grant (default must not leak).
+ *   8. completeInvite for an `admin` invite whose permissionNames INCLUDE
+ *      `view dashboard` -> no composite-PK P2002, exactly one direct grant.
+ *   9. assignRoleToUser demotes admin -> user -> the direct grant is revoked.
+ *  10. revokeRoleFromUser('admin') -> the direct grant is revoked.
  */
 describeDb('Admin provisioning default grant (e2e) — SEC-03 / 08-07', () => {
   const VIEW_DASHBOARD = 'view dashboard';
@@ -156,6 +160,47 @@ describeDb('Admin provisioning default grant (e2e) — SEC-03 / 08-07', () => {
     expect(await countGrants(created!.id)).toBe(1);
   });
 
+  it('completes an admin invite whose permissionNames INCLUDE view dashboard (HI-01: no duplicate-insert P2002)', async () => {
+    const suffix = randomUUID();
+    const email = `invited-admin-with-perm-${suffix}@example.com`;
+    const token = `invite-token-perm-${suffix}`;
+
+    await prisma.adminInvite.create({
+      data: {
+        email,
+        firstName: 'Invited',
+        lastName: 'Admin',
+        roleName: 'admin',
+        // The website admin dialog populates this from the selected role's
+        // permission list, which (Phase 8) includes `view dashboard`. This must
+        // NOT collide with the default grant written by
+        // ensureDefaultAdminPermission (composite PK (userId, permissionId)).
+        permissionNames: [VIEW_DASHBOARD],
+        token,
+        status: 'pending',
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    // Must resolve (no ConflictException / P2002) and must not double-insert.
+    await adminInvitesService.completeInvite(token, {
+      firstName: 'Invited',
+      lastName: 'Admin',
+      username: `invited_admin_perm_${suffix.replace(/-/g, '').slice(0, 10)}`,
+      phone: `+234${suffix.replace(/\D/g, '').slice(0, 10)}`,
+      password: ADMIN_PASSWORD,
+      confirmPassword: ADMIN_PASSWORD,
+    });
+
+    const created = await prisma.user.findUnique({ where: { email } });
+    expect(created).not.toBeNull();
+    // Exactly one direct grant — the default and the invite's own entry dedupe.
+    expect(await countGrants(created!.id)).toBe(1);
+
+    const invite = await prisma.adminInvite.findUnique({ where: { token } });
+    expect(invite?.status).toBe('accepted');
+  });
+
   it('preserves the direct grant when updateAdmin keeps an admin role and omits it', async () => {
     const user = await seedUser(prisma);
     const adminRole = await roleByName('admin');
@@ -187,6 +232,32 @@ describeDb('Admin provisioning default grant (e2e) — SEC-03 / 08-07', () => {
     });
 
     expect(await countGrants(user.id)).toBe(0);
+  });
+
+  it('revokes the direct grant when an admin is demoted to the user role (ME-01)', async () => {
+    const user = await seedUser(prisma);
+
+    await rolesService.assignRoleToUser({ userId: user.id, roleName: 'admin' });
+    expect(await countGrants(user.id)).toBe(1);
+
+    // Demotion replaces the role set with `user`; the auto-granted direct
+    // `view dashboard` grant must not survive the demotion.
+    await rolesService.assignRoleToUser({ userId: user.id, roleName: 'user' });
+    expect(await countGrants(user.id)).toBe(0);
+  });
+
+  it('revokes the direct grant when the admin role is revoked (ME-01)', async () => {
+    const user = await seedUser(prisma);
+
+    await rolesService.assignRoleToUser({ userId: user.id, roleName: 'admin' });
+    expect(await countGrants(user.id)).toBe(1);
+
+    await rolesService.revokeRoleFromUser({
+      userId: user.id,
+      roleName: 'admin',
+    });
+    expect(await countGrants(user.id)).toBe(0);
+    expect(await rolesService.listUserRoles(user.id)).not.toContain('admin');
   });
 
   // Runs last: it deletes the shared `view dashboard` permission row (and its
