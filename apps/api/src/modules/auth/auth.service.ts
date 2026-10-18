@@ -202,7 +202,12 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       include: { 
-        roles: { include: { role: { include: { permissions: true } } } },
+        // Phase 8 / plan 08-07 (HIGH-01): load the nested `permission` relation
+        // so role-derived permissions reach the JWT claim set. `Role.permissions`
+        // is `RolePermission[]` (join rows only) — without the nested include,
+        // extractUserAuthData reads `undefined` and drops every role permission.
+        // This matches the `refreshTokens`/`createSession` includes below.
+        roles: { include: { role: { include: { permissions: { include: { permission: true } } } } } },
         permissions: { include: { permission: true } },
         preferredCategories: true,
       },
