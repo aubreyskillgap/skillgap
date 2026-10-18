@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -29,6 +30,20 @@ import { Prisma, PrismaClient } from '@skillgap/prisma';
 export const DEFAULT_ADMIN_PERMISSION = 'view dashboard';
 
 const DEFAULT_ADMIN_ROLES = ['admin', 'super admin'];
+
+/**
+ * Phase 8 / H-01 — the authenticated principal that is performing a role
+ * assignment. Derived from the JWT payload (`JwtPayload`): `sub` is the
+ * caller's user id and `roles` is the caller's role claim set.
+ *
+ * Optional so trusted in-process callers (provisioning flows, unit/e2e specs
+ * that invoke the service directly) keep working; `RolesController` always
+ * supplies `req.user` so every HTTP path is authorized.
+ */
+export interface RoleAssignmentCaller {
+  sub?: string;
+  roles?: string[];
+}
 
 /**
  * Idempotently ensure a direct `view dashboard` grant for `userId` when
@@ -239,10 +254,46 @@ export class RolesService {
     });
   }
 
-  async assignRoleToUser({ userId, roleName }: AssignRoleDto) {
+  async assignRoleToUser(
+    { userId, roleName }: AssignRoleDto,
+    caller?: RoleAssignmentCaller,
+  ) {
+    const normalizedRoleName = roleName?.toLowerCase();
+
+    // H-01 — privilege re-escalation guard.
+    //
+    // `POST /roles/assign` is gated by an any-of `manage admins`/`manage roles`
+    // check (PermissionsGuard), and a demoted seeded super admin can still hold
+    // a direct `manage roles` grant (it is sidebar-required, so the ME-04 seed
+    // narrowing keeps it). Without this guard that account could simply
+    // re-assign itself `super admin` and restore the PermissionsGuard bypass,
+    // defeating the demotion.
+    //
+    // Enforcement lives in the service (not only the controller) so every entry
+    // point is covered. Only a caller whose token carries `super admin` may
+    // grant an admin-tier role, and a caller may never assign an admin-tier
+    // role to their own account.
+    if (caller && DEFAULT_ADMIN_ROLES.includes(normalizedRoleName)) {
+      const callerIsSuperAdmin = (caller.roles ?? [])
+        .map((role) => role?.toLowerCase())
+        .includes('super admin');
+
+      if (!callerIsSuperAdmin) {
+        throw new ForbiddenException(
+          `You do not have permission to assign the '${roleName}' role`,
+        );
+      }
+
+      if (caller.sub && caller.sub === userId) {
+        throw new ForbiddenException(
+          'You cannot assign an admin role to your own account',
+        );
+      }
+    }
+
     // Find the role to be assigned
     const role = await this.prisma.role.findUnique({
-      where: { name: roleName.toLowerCase() },
+      where: { name: normalizedRoleName },
     });
     if (!role) throw new NotFoundException(`Role '${roleName}' not found`);
 

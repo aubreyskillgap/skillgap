@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { RolesService } from './roles.service';
 import type { PrismaService } from 'src/prisma/prisma.service';
 import type { EventsGateway } from '../events/events.gateway';
@@ -130,5 +131,106 @@ describe('RolesService — ME-03 live-credential invalidation', () => {
     await service.assignRoleToUser({ userId: USER_ID, roleName: 'admin' });
 
     expect(tx.userSession.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Phase 8 / H-01 — privilege re-escalation regression (DB-free, runs
+ * unconditionally).
+ *
+ * A demoted seeded super admin can still carry a direct `manage roles` grant in
+ * its token (`POST /roles/assign` is gated by an any-of check). These cases lock
+ * the service-layer guard that refuses admin-tier grants from a non-super-admin
+ * caller and refuses any self-targeted admin-tier assignment.
+ */
+describe('RolesService — H-01 privilege re-escalation guard', () => {
+  const TARGET_ID = 'target-user';
+
+  it('rejects a demoted super admin re-assigning itself super admin', async () => {
+    const { service, prisma } = createHarness();
+
+    // The demoted account still holds `manage roles` in its token, but its
+    // token no longer carries the `super admin` role.
+    await expect(
+      service.assignRoleToUser(
+        { userId: USER_ID, roleName: 'super admin' },
+        { sub: USER_ID, roles: ['user'] },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    // The guard rejects before any lookup or write.
+    expect(prisma.role.findUnique).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects an admin (non-super-admin) granting the admin role to another user', async () => {
+    const { service } = createHarness();
+
+    await expect(
+      service.assignRoleToUser(
+        { userId: TARGET_ID, roleName: 'admin' },
+        { sub: USER_ID, roles: ['admin'] },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('rejects a non-super-admin granting super admin to another user', async () => {
+    const { service } = createHarness();
+
+    await expect(
+      service.assignRoleToUser(
+        { userId: TARGET_ID, roleName: 'super admin' },
+        { sub: USER_ID, roles: ['admin'] },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('rejects a super admin assigning an admin role to their own account', async () => {
+    const { service } = createHarness();
+
+    await expect(
+      service.assignRoleToUser(
+        { userId: USER_ID, roleName: 'super admin' },
+        { sub: USER_ID, roles: ['super admin'] },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('allows a super admin to grant an admin-tier role to another account', async () => {
+    const { service, prisma, tx } = createHarness();
+    prisma.role.findUnique.mockResolvedValue({
+      id: 'role-admin',
+      name: 'admin',
+    });
+    prisma.user.findUnique.mockResolvedValue({ id: TARGET_ID, roles: [] });
+
+    await expect(
+      service.assignRoleToUser(
+        { userId: TARGET_ID, roleName: 'admin' },
+        { sub: USER_ID, roles: ['super admin'] },
+      ),
+    ).resolves.toBeDefined();
+
+    expect(tx.userRole.create).toHaveBeenCalledWith({
+      data: { userId: TARGET_ID, roleId: 'role-admin' },
+    });
+  });
+
+  it('still allows a non-super-admin to assign a non-admin role', async () => {
+    const { service, prisma, tx } = createHarness();
+    prisma.role.findUnique.mockResolvedValue({ id: 'role-user', name: 'user' });
+    prisma.user.findUnique.mockResolvedValue({ id: TARGET_ID, roles: [] });
+    tx.userRole.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.assignRoleToUser(
+        { userId: TARGET_ID, roleName: 'user' },
+        { sub: USER_ID, roles: ['user'] },
+      ),
+    ).resolves.toBeDefined();
+
+    expect(tx.userRole.create).toHaveBeenCalledWith({
+      data: { userId: TARGET_ID, roleId: 'role-user' },
+    });
   });
 });

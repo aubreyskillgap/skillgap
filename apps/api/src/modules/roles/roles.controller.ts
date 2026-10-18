@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, Req } from '@nestjs/common';
 import { RolesService } from './roles.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
@@ -7,6 +7,7 @@ import { AssignRoleDto } from './dto/assign-role.dto';
 import { RevokeRoleDto } from './dto/revoke-role.dto';
 import { ResponseMessage } from 'src/common/decorators/response-message.decorator';
 import { Permissions } from '../permissions/decorators/permissions.decorator';
+import type { JwtPayload } from '../auth/types';
 
 @Controller('roles')
 export class RolesController {
@@ -34,8 +35,13 @@ export class RolesController {
 
   @Post('assign')
   @Permissions('manage admins', 'manage roles')
-  assignRoleToUser(@Body() assignRoleDto: AssignRoleDto) {
-    return this.rolesService.assignRoleToUser(assignRoleDto);
+  assignRoleToUser(
+    @Body() assignRoleDto: AssignRoleDto,
+    @Req() req: { user?: JwtPayload },
+  ) {
+    // H-01: pass the authenticated principal so the service can refuse
+    // admin-tier grants from non-super-admin callers.
+    return this.rolesService.assignRoleToUser(assignRoleDto, req.user);
   }
 
   @Post('revoke')
