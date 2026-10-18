@@ -12,6 +12,55 @@ import { paginate } from 'src/common/utils/paginator';
 import { AssignRoleDto } from './dto/assign-role.dto';
 import { RevokeRoleDto } from './dto/revoke-role.dto';
 import { EventsGateway } from '../events/events.gateway';
+import { Prisma, PrismaClient } from '@skillgap/prisma';
+
+/**
+ * Phase 8 / plan 08-07 — canonical default admin grant (SEC-03).
+ *
+ * The API login claim is the UNION of direct `user_permissions` and
+ * role-derived permissions, but the website `GET /users/me` reads direct rows
+ * only. Every admin/super-admin provisioning write path must therefore ensure a
+ * DIRECT `view dashboard` grant so the two surfaces agree.
+ *
+ * The grant is strictly role-scoped: any role outside `admin`/`super admin` is a
+ * no-op — the `user` role (and every other role) is NEVER granted
+ * `view dashboard` by this default.
+ */
+export const DEFAULT_ADMIN_PERMISSION = 'view dashboard';
+
+const DEFAULT_ADMIN_ROLES = ['admin', 'super admin'];
+
+/**
+ * Idempotently ensure a direct `view dashboard` grant for `userId` when
+ * `roleName` is `admin`/`super admin`. Create-or-fail-closed: a MISSING
+ * permission row is upserted (mirroring `seed.ts`) rather than dereferenced, so
+ * a null `permission.id` can never throw a raw 500 out of a provisioning path.
+ *
+ * `client` accepts either the root `PrismaClient` (outside a transaction) or a
+ * `Prisma.TransactionClient` (inside one), so the same export is shared by
+ * `RolesService`, `AdminInvitesService`, and `DashboardService` with no drift.
+ */
+export async function ensureDefaultAdminPermission(
+  client: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  roleName: string,
+): Promise<void> {
+  if (!DEFAULT_ADMIN_ROLES.includes(roleName?.toLowerCase())) return;
+
+  const permission = await client.permission.upsert({
+    where: { name: DEFAULT_ADMIN_PERMISSION },
+    update: {},
+    create: { name: DEFAULT_ADMIN_PERMISSION },
+  });
+
+  await client.userPermission.upsert({
+    where: {
+      userId_permissionId: { userId, permissionId: permission.id },
+    },
+    update: {},
+    create: { userId, permissionId: permission.id },
+  });
+}
 
 @Injectable()
 export class RolesService {
@@ -176,29 +225,41 @@ export class RolesService {
       throw new NotFoundException(`We could not find a user with this id`);
     }
 
-    // If user already has this role, return early
+    // If user already has this role, return early. This branch is exactly the
+    // population the gap names — an existing admin with no direct grant — so we
+    // still ensure the default grant (a single idempotent upsert, safe to
+    // repeat) before returning.
     const hasRole = user.roles.some(
       (userRole) => userRole.role.name === roleName.toLowerCase(),
     );
     if (hasRole) {
+      await ensureDefaultAdminPermission(this.prisma, userId, role.name);
       return { message: `User already has the '${roleName}' role` };
     }
 
-    // Remove all existing roles
-    if (user.roles.length > 0) {
-      await this.prisma.userRole.deleteMany({
-        where: { userId },
-      });
-    }
+    // Replace the role(s) AND ensure the default grant atomically.
+    const newRole = await this.prisma.$transaction(async (tx) => {
+      // Remove all existing roles
+      if (user.roles.length > 0) {
+        await tx.userRole.deleteMany({
+          where: { userId },
+        });
+      }
 
-    // Assign the new role
-    const newRole = await this.prisma.userRole.create({
-      data: { userId, roleId: role.id },
+      // Assign the new role
+      const created = await tx.userRole.create({
+        data: { userId, roleId: role.id },
+      });
+
+      // Ensure the direct grant for admin/super admin (role-scoped no-op else).
+      await ensureDefaultAdminPermission(tx, userId, role.name);
+
+      return created;
     });
 
-    // Notify user to refetch their permissions
+    // Notify user to refetch their permissions (after the transaction resolves)
     this.eventsGateway.emitToUser(userId, 'permissions:changed', { action: 'assigned', role: roleName });
-    
+
     return newRole;
   }
 

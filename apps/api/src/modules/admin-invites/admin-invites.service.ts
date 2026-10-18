@@ -8,7 +8,7 @@ import {
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { AuthService } from '../auth/auth.service';
-import { RolesService } from '../roles/roles.service';
+import { RolesService, ensureDefaultAdminPermission } from '../roles/roles.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { CreateAdminInviteDto, CompleteAdminInviteDto } from './dto';
 import * as crypto from 'crypto';
@@ -144,6 +144,12 @@ export class AdminInvitesService {
         await tx.userRole.create({
           data: { userId: user.id, roleId: role.id }
         });
+
+        // Phase 8 / plan 08-07: ensure the direct `view dashboard` grant for the
+        // admin/super-admin invite role (role-scoped no-op otherwise) inside the
+        // same transaction, so the website direct-only surface agrees with the
+        // merged login JWT even when the invite omits the permission.
+        await ensureDefaultAdminPermission(tx, user.id, invite.roleName);
 
         // 3. Assign Permissions
         if (invite.permissionNames.length > 0) {

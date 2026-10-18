@@ -4,6 +4,10 @@ import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PresenceService } from '../events/presence.service';
 import { EventsGateway } from '../events/events.gateway';
 import { isoToCountryName } from '../../common/utils/country';
+import {
+  DEFAULT_ADMIN_PERMISSION,
+  ensureDefaultAdminPermission,
+} from '../roles/roles.service';
 import * as argon from 'argon2';
 
 @Injectable()
@@ -1002,11 +1006,28 @@ export class DashboardService {
       await tx.userRole.deleteMany({ where: { userId: user.id } });
       await tx.userRole.create({ data: { userId: user.id, roleId: role.id } });
 
-      // Update Permissions
+      // Update Permissions. For admin/super-admin roles the effective set is the
+      // UNION of the submitted names and the canonical default, so the
+      // destructive delete-all-then-recreate can never strip `view dashboard`.
+      // Every other role keeps the exact previous behavior (no union, no
+      // default) — see ensureDefaultAdminPermission's role gate.
       await tx.userPermission.deleteMany({ where: { userId: user.id } });
-      if (data.permissionNames && data.permissionNames.length > 0) {
+
+      const isDefaultAdminRole = ['admin', 'super admin'].includes(
+        role.name.toLowerCase(),
+      );
+      const effectivePermissionNames = isDefaultAdminRole
+        ? [
+            ...new Set([
+              ...(data.permissionNames ?? []),
+              DEFAULT_ADMIN_PERMISSION,
+            ]),
+          ]
+        : data.permissionNames;
+
+      if (effectivePermissionNames && effectivePermissionNames.length > 0) {
         const permissions = await tx.permission.findMany({
-          where: { name: { in: data.permissionNames } }
+          where: { name: { in: effectivePermissionNames } }
         });
         await tx.userPermission.createMany({
           data: permissions.map((p: any) => ({
@@ -1015,6 +1036,9 @@ export class DashboardService {
           }))
         });
       }
+
+      // Create-or-fail-closed for a missing permission row; no-op for non-admin.
+      await ensureDefaultAdminPermission(tx, user.id, role.name);
     }, { maxWait: 5000, timeout: 15000 });
 
     // Notify user to refetch their permissions
