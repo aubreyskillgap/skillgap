@@ -72,25 +72,31 @@ export async function ensureDefaultAdminPermission(
  * for `GET /dashboard/summary` after the role check no longer applies. This is
  * a no-op while the user still holds an admin role, and a no-op when the
  * permission row does not exist.
+ *
+ * Returns the number of direct grants actually removed (0 on every no-op path).
+ * `assignRoleToUser`'s early-return branch uses the count to decide whether a
+ * real authorization change occurred and therefore whether live sessions must
+ * be invalidated (ME-03).
  */
 export async function revokeDefaultAdminPermissionIfNotAdmin(
   client: PrismaClient | Prisma.TransactionClient,
   userId: string,
-): Promise<void> {
+): Promise<number> {
   const stillAdmin = await client.userRole.findFirst({
     where: { userId, role: { name: { in: DEFAULT_ADMIN_ROLES } } },
     select: { userId: true },
   });
-  if (stillAdmin) return;
+  if (stillAdmin) return 0;
 
   const permission = await client.permission.findUnique({
     where: { name: DEFAULT_ADMIN_PERMISSION },
   });
-  if (!permission) return;
+  if (!permission) return 0;
 
-  await client.userPermission.deleteMany({
+  const { count } = await client.userPermission.deleteMany({
     where: { userId, permissionId: permission.id },
   });
+  return count;
 }
 
 @Injectable()
@@ -264,10 +270,20 @@ export class RolesService {
       (userRole) => userRole.role.name === roleName.toLowerCase(),
     );
     if (hasRole) {
-      await ensureDefaultAdminPermission(this.prisma, userId, role.name);
-      // ME-01: keep the invariant even on the early-return path — a non-admin
-      // role must never leave a stale direct grant behind.
-      await revokeDefaultAdminPermissionIfNotAdmin(this.prisma, userId);
+      await this.prisma.$transaction(async (tx) => {
+        await ensureDefaultAdminPermission(tx, userId, role.name);
+        // ME-01: keep the invariant even on the early-return path — a non-admin
+        // role must never leave a stale direct grant behind.
+        const revoked = await revokeDefaultAdminPermissionIfNotAdmin(tx, userId);
+
+        // ME-03: a revoke on this path is a real authorization change even
+        // though the role set itself did not move, so any live credentials
+        // carry a stale (over-granted) claim set. Drop the sessions so the
+        // refresh path re-derives a clean claim set from the DB.
+        if (revoked > 0) {
+          await tx.userSession.deleteMany({ where: { userId } });
+        }
+      });
       return { message: `User already has the '${roleName}' role` };
     }
 
@@ -292,6 +308,12 @@ export class RolesService {
       // is not an admin role, so a demoted account does not retain effective
       // dashboard access via a stale direct grant.
       await revokeDefaultAdminPermissionIfNotAdmin(tx, userId);
+
+      // ME-03: the role set was replaced, so every already-issued token carries
+      // the previous roles/permissions claim set. Invalidate the sessions so the
+      // refresh path re-derives the new claim set from the DB (the live access
+      // token itself is bounded by `getTokens`'s 1d `expiresIn`).
+      await tx.userSession.deleteMany({ where: { userId } });
 
       return created;
     });
@@ -331,6 +353,11 @@ export class RolesService {
       });
 
       await revokeDefaultAdminPermissionIfNotAdmin(tx, userId);
+
+      // ME-03: revoking a role changes the effective claim set; invalidate the
+      // live sessions so the refresh path re-derives the reduced permissions
+      // from the DB instead of continuing to authorize from the stale token.
+      await tx.userSession.deleteMany({ where: { userId } });
 
       return deleted;
     });
