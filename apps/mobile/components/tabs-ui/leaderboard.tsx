@@ -1,7 +1,7 @@
 import { useTheme } from "@/hooks/useThemeContext";
 import { IDirectoryUser } from "@/services/user";
 import React, { useCallback, useEffect } from "react";
-import { ScrollView, Text, View, Image, TouchableOpacity } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity } from "react-native";
 import NetworkImage from "@/components/tabs-ui/networkImage";
 import { Media } from "@/services/media";
 import { YouTubeSkeletonCard } from "@/components/tabs-ui/skelentonLoader";
@@ -154,15 +154,6 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
                 >
                   @{user.username}
                 </Text>
-                <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
-                  <Image
-                    source={require("../../assets/icons/sk-coin.png")}
-                    style={{ width: 18, height: 18, marginRight: 4 }}
-                  />
-                  <Text style={{ color: "#8B8B8B", fontSize: 12, fontWeight: "500" }}>
-                    {user.wins * 100}
-                  </Text>
-                </View>
               </TouchableOpacity>
             ))}
           </View>
