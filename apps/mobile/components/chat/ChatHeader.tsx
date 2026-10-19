@@ -10,6 +10,7 @@ import {
   ChevronLeftIcon,
   EllipsisHorizontalIcon,
 } from "react-native-heroicons/outline";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import NetworkImage from "@/components/tabs-ui/networkImage";
 import { Media } from "@/services/media";
 import { Router } from "@/services/router";
@@ -37,6 +38,10 @@ const ChatHeader = ({
 }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const blockUser = useBlockUser();
+  // The chat screen is a full-screen tab route with no navigation header, so it
+  // must reserve the status-bar/notch inset itself. Without this the row starts
+  // at y=0 and the status bar clips the avatar and covers the username line.
+  const insets = useSafeAreaInsets();
 
   return (
     <>
@@ -44,7 +49,7 @@ const ChatHeader = ({
         style={{
           flexDirection: "row",
           alignItems: "center",
-          paddingTop: 16,
+          paddingTop: insets.top + 16,
           paddingHorizontal: 16,
           paddingBottom: 12,
           gap: 8,

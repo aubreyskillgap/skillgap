@@ -15,6 +15,7 @@ import { PaperAirplaneIcon } from "react-native-heroicons/solid";
 import { useTheme } from "@/hooks/useThemeContext";
 import { useSessionStore } from "@/services/user";
 import { usePresence } from "@/hooks/usePresence";
+import { useUser } from "@/hooks/api/queries/useUser";
 import { useChat } from "@/hooks/useChat";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import MessageBubble, { BubbleMessage } from "@/components/chat/MessageBubble";
@@ -66,6 +67,12 @@ export default function ChatScreen() {
 
   const presence = usePresence(userId ? [userId] : []);
   const isOnline = userId ? !!presence[userId] : false;
+
+  // The header must identify the peer even before a thread exists (opened from
+  // a profile CTA / push deep-link). `useChat().counterparty` is only populated
+  // for an existing conversation, so fall back to the profile query keyed by
+  // the route's userId, which always tells us the @username and avatar.
+  const { data: peer } = useUser(userId || undefined);
 
   const [input, setInput] = useState("");
 
@@ -139,8 +146,8 @@ export default function ChatScreen() {
     >
       <ChatHeader
         userId={userId}
-        username={counterparty?.username ?? null}
-        image={counterparty?.image ?? null}
+        username={counterparty?.username ?? peer?.username ?? null}
+        image={counterparty?.image ?? peer?.image ?? null}
         isOnline={isOnline}
         isDark={isDark}
       />
