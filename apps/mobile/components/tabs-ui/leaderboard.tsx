@@ -15,10 +15,16 @@ interface LeaderBoardProps {
 }
 
 const CAROUSEL_LIMIT = 10;
+// Mirrors the directory query's staleTime. The focus refetch exists only to
+// refresh presence, but `refetch()` on an infinite query re-fetches EVERY
+// loaded page; doing that on every focus drained the directory route's
+// 30 req/min budget after the user browsed the full-screen list, so the next
+// refetch 429'd. Only pay for it when the cached data is actually stale.
+const DIRECTORY_STALE_MS = 1000 * 60;
 
 const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
   const { theme } = useTheme();
-  const { players, isLoading, isError, refetch } = useDirectory();
+  const { players, dataUpdatedAt, isLoading, refetch } = useDirectory();
   // Server caps the directory ordering; the carousel only ever shows the
   // first 10 rows of page 1 in server order (no client re-sort/merge — D-05).
   const data = players.slice(0, CAROUSEL_LIMIT);
@@ -36,13 +42,17 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
   // than the `enabled: isFocused` form (review cycle-6 LOW).
   useFocusEffect(
     useCallback(() => {
-      refetch();
-    }, [refetch]),
+      if (Date.now() - dataUpdatedAt >= DIRECTORY_STALE_MS) {
+        refetch();
+      }
+    }, [dataUpdatedAt, refetch]),
   );
 
-  // First-page failure intentionally degrades to the same muted empty copy;
-  // recovery is via the home RefreshControl (UI-SPEC A).
-  const showEmpty = !isLoading && (isError || data.length === 0);
+  // Cached players stay on screen through a failed background refetch: an
+  // empty carousel must mean "the directory has no players", not "a refresh
+  // failed". A first-page failure still degrades to the same muted copy
+  // because there is no data to show (recovery via the home RefreshControl).
+  const showEmpty = !isLoading && data.length === 0;
 
   return (
     <View style={{ marginTop: 20, marginBottom: 12 }}>

@@ -14,6 +14,7 @@ import { queryKeys } from "../keys";
 export const useDirectory = () => {
   const {
     data,
+    dataUpdatedAt,
     fetchNextPage,
     hasNextPage,
     isLoading,
@@ -30,6 +31,17 @@ export const useDirectory = () => {
         : undefined,
     initialPageParam: null as string | null,
     staleTime: 1000 * 60, // 60 seconds
+    // A refetch of an infinite query re-fetches EVERY loaded page. Retrying a
+    // 4xx (notably the directory route's 30 req/min 429) multiplies the request
+    // storm that caused it and delays recovery; only transient 5xx/network
+    // failures are worth a retry.
+    retry: (failureCount, error) => {
+      const status = (error as Error & { status?: number } | null)?.status;
+      if (typeof status === "number" && status >= 400 && status < 500) {
+        return false;
+      }
+      return failureCount < 2;
+    },
   });
 
   const players = useMemo(
@@ -39,6 +51,7 @@ export const useDirectory = () => {
 
   return {
     players,
+    dataUpdatedAt,
     isLoading,
     isFetching,
     isFetchingNextPage,

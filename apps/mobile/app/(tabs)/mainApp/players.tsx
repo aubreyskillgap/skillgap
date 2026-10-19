@@ -1,13 +1,15 @@
 import PageContainer from "@/components/Containers";
 import NetworkImage from "@/components/tabs-ui/networkImage";
 import { Shimmer } from "@/components/tabs-ui/skelentonLoader";
+import { queryKeys } from "@/hooks/api/keys";
 import { useDirectory } from "@/hooks/api/queries/useDirectory";
 import { useTheme } from "@/hooks/useThemeContext";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { Media } from "@/services/media";
 import { useProfileModalStore } from "@/services/profileModalStore";
 import { Router } from "@/services/router";
-import { IDirectoryUser } from "@/services/user";
+import { IDirectoryPage, IDirectoryUser } from "@/services/user";
+import { InfiniteData, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -133,10 +135,12 @@ const PlayerRowSkeleton = ({ dark }: { dark: boolean }) => (
 const Players = () => {
   const { theme } = useTheme();
   const isDark = theme !== false;
+  const queryClient = useQueryClient();
 
   const {
     players,
     isLoading,
+    isFetching,
     isFetchingNextPage,
     hasNextPage,
     isError,
@@ -150,11 +154,29 @@ const Players = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    isLoading,
+    // Also block while ANY fetch is in flight (not just the first load or the
+    // next page): a `fetchNextPage` started during a refetch cancels the
+    // refetch, overwrites refreshed pages with stale ones, and doubles the
+    // request count against the directory's 30 req/min throttle.
+    isFetching,
   );
 
   const onRefresh = () => {
     setRefreshing(true);
+    // `refetch()` on an infinite query re-fetches EVERY loaded page. Pull-to-
+    // refresh is supposed to show the newest first page, so trim the cache to
+    // page 1 first — otherwise a user who browsed several pages issues N
+    // requests per pull and can exhaust the route's 30 req/min throttle.
+    queryClient.setQueryData<InfiniteData<IDirectoryPage, string | null>>(
+      queryKeys.users.directory,
+      (old) =>
+        old && old.pages.length > 1
+          ? {
+              pages: old.pages.slice(0, 1),
+              pageParams: old.pageParams.slice(0, 1),
+            }
+          : old,
+    );
     Promise.resolve(refetch()).finally(() => setRefreshing(false));
   };
 
