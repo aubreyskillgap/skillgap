@@ -14,6 +14,7 @@ import { User } from "@/services/user";
 import Constants from "expo-constants";
 import { useMutation } from "@tanstack/react-query";
 import { AppContextProvider, useUserContext } from "@/hooks/useAppContext";
+import { ThemeContextProvider } from "@/hooks/useThemeContext";
 import { MaintenanceScreen } from "@/components/maintenance";
 import { RegionBlockScreen } from "@/components/region-block";
 import { ChatProvider } from "@/components/chat/ChatProvider";
@@ -43,10 +44,12 @@ const toastConfig = {
 export default function RootLayout() {
   return (
     <AppContextProvider>
-      <ChatProvider>
-        <RootLayoutContent />
-        <Toast config={toastConfig} />
-      </ChatProvider>
+      <ThemeContextProvider>
+        <ChatProvider>
+          <RootLayoutContent />
+          <Toast config={toastConfig} />
+        </ChatProvider>
+      </ThemeContextProvider>
     </AppContextProvider>
   );
 }
