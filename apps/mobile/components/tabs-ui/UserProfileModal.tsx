@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   footerActions: {
-    flexDirection: "column",
+    flexDirection: "row",
     gap: 12,
   },
   inviteButton: {
