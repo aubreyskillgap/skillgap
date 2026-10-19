@@ -51,7 +51,6 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({ refreshing }) => {
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: 16,
         }}
       >
         <Text
