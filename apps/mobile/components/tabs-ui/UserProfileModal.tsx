@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   footerActions: {
-    flexDirection: "row",
+    flexDirection: "column",
     gap: 12,
   },
   inviteButton: {
@@ -553,10 +553,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   messageButton: {
-    backgroundColor: "#1D9BF0",
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: "#1D9BF0",
   },
   messageButtonText: {
-    color: "#FFFFFF",
+    color: "#1D9BF0",
     fontSize: 14,
     fontWeight: "500",
   },
