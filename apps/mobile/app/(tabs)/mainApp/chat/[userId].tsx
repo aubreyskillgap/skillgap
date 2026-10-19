@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Platform,
   Text,
   TextInput,
   TouchableOpacity,
@@ -140,9 +139,15 @@ export default function ChatScreen() {
     ) : null;
 
   return (
+    // Android runs edge-to-edge (SDK 54), so the OS no longer resizes the
+    // window for the IME (adjustResize is inert). `behavior` must therefore be
+    // set on Android too — `undefined` makes KeyboardAvoidingView a no-op and
+    // leaves the composer underneath the keyboard. "padding" lifts the
+    // composer by (frame bottom - keyboard top) using keyboardDidShow's
+    // screenY, which is the same calculation iOS needs.
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: isDark ? "#0A0A0A" : "#FAFAFA" }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <ChatHeader
         userId={userId}

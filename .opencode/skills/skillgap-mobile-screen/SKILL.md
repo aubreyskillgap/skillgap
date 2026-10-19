@@ -61,6 +61,10 @@ Add new domain methods to the relevant service (`services/contest.ts`, `services
 - Follow existing component patterns in `apps/mobile/components/`.
 - Icons: prefer `react-native-heroicons` / `@expo/vector-icons`. Avoid the abandoned `heroicons-react`.
 
+## Keyboard handling (Android edge-to-edge)
+
+Android runs edge-to-edge (`app.json` → `android.edgeToEdgeEnabled: true`), so the OS no longer shrinks the window for the IME and `adjustResize` is inert. Any screen with a bottom-anchored input must set `behavior` on `KeyboardAvoidingView` for Android too — `behavior={Platform.OS === "ios" ? "padding" : undefined}` leaves the input hidden behind the keyboard. Use `behavior="padding"` on both platforms and keep the KAV at the screen root; add `keyboardVerticalOffset` only when the KAV starts below the screen top (e.g. under a stack header).
+
 ## Utilities
 
 - Logging: `services/logger.ts` — do not use raw `console.log`.
@@ -80,5 +84,6 @@ Add new domain methods to the relevant service (`services/contest.ts`, `services
 - [ ] Session via `sessionStore`; no new ad-hoc token storage
 - [ ] TanStack Query for server state; socket handlers invalidate queries
 - [ ] NativeWind `className` styling matching existing components
+- [ ] Bottom-anchored inputs use `KeyboardAvoidingView` with `behavior` set on Android (edge-to-edge)
 - [ ] No new folder named `utitlity`
 - [ ] `pnpm --filter @skillgap/mobile lint` passes

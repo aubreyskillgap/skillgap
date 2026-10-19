@@ -94,6 +94,7 @@ export default function MainAppTabLayout() {
             headerShown: false,
             tabBarButton: HapticTab,
             tabBarBackground: TabBarBackground,
+            tabBarHideOnKeyboard: true,
             tabBarStyle: {
               height: 65 + insets.bottom,
               paddingBottom: insets.bottom,
