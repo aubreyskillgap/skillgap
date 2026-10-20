@@ -229,8 +229,22 @@ export const useChat = ({
   }, [outboxItems, conversationId, userId, user]);
 
   const messages = useMemo(() => {
+    // Reconcile optimistic outbox bubbles against server history by BOTH keys.
+    // A temp bubble is keyed by `tempId`, while the server stores the same id as
+    // `clientId` (exactly-once send) and returns a different row `id`. Filtering
+    // on `id` alone leaves the temp bubble and the server copy on screen at the
+    // same time until the outbox state is refreshed — the visible duplicate.
     const serverIds = new Set(history.map((m) => m.id));
-    const temps = outboxBubbles.filter((m) => !serverIds.has(m.id));
+    const acknowledgedClientIds = new Set(
+      history
+        .map((m) => m.clientId)
+        .filter((clientId): clientId is string => !!clientId),
+    );
+    const temps = outboxBubbles.filter(
+      (m) =>
+        !serverIds.has(m.id) &&
+        (!m.clientId || !acknowledgedClientIds.has(m.clientId)),
+    );
     return [...temps, ...history];
   }, [history, outboxBubbles]);
 
