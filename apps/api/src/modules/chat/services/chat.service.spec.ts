@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ChatService } from './chat.service';
 
 /**
@@ -11,6 +15,7 @@ describe('ChatService (unit)', () => {
   let eventsGateway: any;
   let notifications: any;
   let blocksService: any;
+  let mediaService: any;
   let service: ChatService;
 
   const date = new Date('2026-01-01T00:00:00.000Z');
@@ -57,11 +62,17 @@ describe('ChatService (unit)', () => {
     eventsGateway = { emitToConversation: jest.fn(), emitToUser: jest.fn() };
     notifications = { create: jest.fn().mockResolvedValue({}) };
     blocksService = { getMutualBlockIds: jest.fn().mockResolvedValue([]) };
+    mediaService = {
+      uploadImage: jest
+        .fn()
+        .mockResolvedValue({ secure_url: 'https://cdn.test/chat.jpg' }),
+    };
     service = new ChatService(
       prisma,
       eventsGateway,
       notifications,
       blocksService,
+      mediaService,
     );
   });
 
@@ -160,6 +171,82 @@ describe('ChatService (unit)', () => {
       'b',
       expect.any(Object),
       { push: 'none' },
+    );
+  });
+
+  it('rejects a message with neither body nor attachments', async () => {
+    prisma.conversationParticipant.findUnique.mockResolvedValue({ id: 'p-a' });
+    prisma.conversationParticipant.findMany.mockResolvedValue([
+      { userId: 'a' },
+      { userId: 'b' },
+    ]);
+
+    await expect(
+      service.sendMessage('conv-1', 'a', { body: '   ' } as any, []),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('uploads attachments and persists their secure URLs for an attachment-only message', async () => {
+    prisma.conversationParticipant.findUnique.mockResolvedValue({ id: 'p-a' });
+    prisma.conversationParticipant.findMany.mockResolvedValue([
+      { userId: 'a' },
+      { userId: 'b' },
+    ]);
+    mediaService.uploadImage
+      .mockResolvedValueOnce({ secure_url: 'https://cdn.test/one.jpg' })
+      .mockResolvedValueOnce({ secure_url: 'https://cdn.test/two.jpg' });
+
+    const created = {
+      id: 'm2',
+      conversationId: 'conv-1',
+      senderId: 'a',
+      body: '',
+      attachments: ['https://cdn.test/one.jpg', 'https://cdn.test/two.jpg'],
+      clientId: null,
+      createdAt: date,
+      sender: { id: 'a', username: 'alice', image: null },
+    };
+    const tx = {
+      privateMessage: { create: jest.fn().mockResolvedValue(created) },
+      conversation: { update: jest.fn().mockResolvedValue({}) },
+      conversationParticipant: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+    prisma.user.findUnique.mockResolvedValue({ isOnline: true });
+
+    const files = [
+      { buffer: Buffer.from('a') },
+      { buffer: Buffer.from('b') },
+    ] as any;
+
+    const result = await service.sendMessage(
+      'conv-1',
+      'a',
+      { body: '' } as any,
+      files,
+    );
+
+    expect(result).toBe(created);
+    expect(mediaService.uploadImage).toHaveBeenCalledTimes(2);
+    expect(tx.privateMessage.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          body: '',
+          attachments: [
+            'https://cdn.test/one.jpg',
+            'https://cdn.test/two.jpg',
+          ],
+        }),
+      }),
+    );
+    expect(notifications.create).toHaveBeenCalledWith(
+      'b',
+      expect.objectContaining({ info: 'Sent an attachment' }),
+      expect.any(Object),
     );
   });
 });

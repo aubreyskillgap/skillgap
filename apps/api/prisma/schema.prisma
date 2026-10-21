@@ -617,6 +617,7 @@ model PrivateMessage {
   conversationId String
   senderId       String
   body           String
+  attachments    String[]     @default([])
   clientId       String?
   createdAt      DateTime     @default(now())
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

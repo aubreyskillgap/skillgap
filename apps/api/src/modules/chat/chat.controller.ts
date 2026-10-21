@@ -8,9 +8,18 @@ import {
   Post,
   Query,
   Request,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiTags,
+} from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards';
 import { ResponseMessage } from 'src/common/decorators/response-message.decorator';
@@ -18,6 +27,12 @@ import { ChatService } from './services/chat.service';
 import { CreateConversationDto, HistoryQueryDto, SendMessageDto } from './dto';
 
 type AuthedRequest = { user: { sub: string } };
+
+/** 10MB per file, max 5 files — media is uploaded from a phone camera roll. */
+const CHAT_UPLOAD = {
+  storage: memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+};
 
 /**
  * Private 1:1 chat REST surface (CHAT-03/04/05).
@@ -72,13 +87,30 @@ export class ChatController {
 
   @Post('conversations/:id/messages')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @UseInterceptors(FilesInterceptor('attachments', 5, CHAT_UPLOAD))
+  @ApiConsumes('application/json', 'multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        body: { type: 'string', maxLength: 2000 },
+        clientId: { type: 'string', maxLength: 64 },
+        attachments: {
+          type: 'array',
+          maxItems: 5,
+          items: { type: 'string', format: 'binary' },
+        },
+      },
+    },
+  })
   @ResponseMessage('Sent')
   async sendMessage(
     @Request() req: AuthedRequest,
     @Param('id') id: string,
     @Body() dto: SendMessageDto,
+    @UploadedFiles() files?: Express.Multer.File[],
   ) {
-    return this.chatService.sendMessage(id, req.user.sub, dto);
+    return this.chatService.sendMessage(id, req.user.sub, dto, files);
   }
 
   @Patch('conversations/:id/read')

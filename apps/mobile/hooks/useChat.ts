@@ -5,6 +5,7 @@ import { useAuthenticatedInfiniteQuery } from "./api/useAuthenticatedQuery";
 import { queryKeys } from "./api/keys";
 import {
   Chat,
+  IChatAttachment,
   IChatCounterparty,
   IChatMessage,
   IMessagesPage,
@@ -14,6 +15,23 @@ import { ToastBox } from "@/services/toast";
 import { useChatContext } from "@/components/chat/ChatProvider";
 import { useSessionStore } from "@/services/user";
 import { BubbleMessage } from "@/components/chat/MessageBubble";
+
+/**
+ * A media message that is being uploaded right now. Deliberately NOT written to
+ * the durable AsyncStorage outbox: the picked file lives in the OS cache and its
+ * URI is not guaranteed to survive an app restart, so persisting it would leave
+ * an un-flushable item wedging the queue. It is shown as an optimistic bubble
+ * and retried in-session.
+ */
+interface DirectPendingItem {
+  tempId: string;
+  recipientId: string;
+  conversationId?: string;
+  body: string;
+  attachments: IChatAttachment[];
+  createdAt: number;
+  failed?: boolean;
+}
 
 /**
  * Per-conversation history + send + reconnect + dedupe + durable offline outbox
@@ -45,6 +63,7 @@ export const useChat = ({
   );
   const [isResolving, setIsResolving] = useState(!providedConversationId);
   const [outboxItems, setOutboxItems] = useState<OutboxItem[]>([]);
+  const [directPending, setDirectPending] = useState<DirectPendingItem[]>([]);
   const [isFlushing, setIsFlushing] = useState(false);
   const flushingRef = useRef(false);
 
@@ -93,6 +112,67 @@ export const useChat = ({
   const refreshOutbox = useCallback(async () => {
     setOutboxItems(await ChatOutbox.list());
   }, []);
+
+  /** Insert a server-confirmed message at the head of the cached first page. */
+  const appendMessage = useCallback(
+    (cid: string, message: IChatMessage) => {
+      queryClient.setQueryData<InfiniteData<IMessagesPage>>(
+        queryKeys.chats.messages(cid),
+        (old) => {
+          if (!old) return old;
+          const exists = old.pages.some((p) =>
+            p.data.some((m) => m.id === message.id),
+          );
+          if (exists) return old;
+          const pages = [...old.pages];
+          pages[0] = {
+            ...pages[0],
+            data: [message, ...(pages[0]?.data ?? [])],
+          };
+          return { ...old, pages };
+        },
+      );
+    },
+    [queryClient],
+  );
+
+  /**
+   * Upload + send a media message. Resolves the thread on first contact when the
+   * route only supplied a `userId`. The optimistic bubble is owned by
+   * `directPending`; on success it is dropped and the confirmed message is
+   * inserted into the history cache (the socket echo is deduped by id).
+   */
+  const deliver = useCallback(
+    async (item: DirectPendingItem) => {
+      try {
+        let cid = item.conversationId ?? conversationId ?? undefined;
+        if (!cid) {
+          const conversation = await Chat.findOrCreateConversation(
+            item.recipientId,
+          );
+          cid = conversation.id;
+          setConversationId((prev) => prev ?? conversation.id);
+        }
+        const message = await Chat.sendMessage(
+          cid,
+          item.body,
+          item.tempId,
+          item.attachments,
+        );
+        setDirectPending((prev) =>
+          prev.filter((i) => i.tempId !== item.tempId),
+        );
+        appendMessage(cid, message);
+      } catch {
+        setDirectPending((prev) =>
+          prev.map((i) =>
+            i.tempId === item.tempId ? { ...i, failed: true } : i,
+          ),
+        );
+      }
+    },
+    [appendMessage, conversationId],
+  );
 
   const flushOutbox = useCallback(async () => {
     if (flushingRef.current) return;
@@ -228,9 +308,33 @@ export const useChat = ({
     }));
   }, [outboxItems, conversationId, userId, user]);
 
+  // In-flight media messages, mapped to the same optimistic bubble shape. Their
+  // attachment URIs are local files, rendered from `localAttachments`.
+  const directBubbles = useMemo<BubbleMessage[]>(
+    () =>
+      directPending.map((i) => ({
+        id: i.tempId,
+        conversationId: i.conversationId ?? conversationId ?? "",
+        senderId: user?.id ?? "",
+        body: i.body,
+        clientId: i.tempId,
+        createdAt: new Date(i.createdAt).toISOString(),
+        sender: {
+          id: user?.id ?? "",
+          username: user?.username ?? null,
+          image: user?.image ?? null,
+        },
+        localAttachments: i.attachments.map((a) => a.uri),
+        pending: !i.failed,
+        failed: !!i.failed,
+        failedNonRetryable: false,
+      })),
+    [directPending, conversationId, user],
+  );
+
   const messages = useMemo(() => {
-    // Reconcile optimistic outbox bubbles against server history by BOTH keys.
-    // A temp bubble is keyed by `tempId`, while the server stores the same id as
+    // Reconcile optimistic bubbles against server history by BOTH keys. A temp
+    // bubble is keyed by `tempId`, while the server stores the same id as
     // `clientId` (exactly-once send) and returns a different row `id`. Filtering
     // on `id` alone leaves the temp bubble and the server copy on screen at the
     // same time until the outbox state is refreshed — the visible duplicate.
@@ -245,40 +349,83 @@ export const useChat = ({
         !serverIds.has(m.id) &&
         (!m.clientId || !acknowledgedClientIds.has(m.clientId)),
     );
-    return [...temps, ...history];
-  }, [history, outboxBubbles]);
+    const direct = directBubbles.filter(
+      (m) => !acknowledgedClientIds.has(m.clientId ?? m.id),
+    );
+    return [...direct, ...temps, ...history];
+  }, [history, outboxBubbles, directBubbles]);
 
   const send = useCallback(
-    async (body: string) => {
+    async (body: string, attachments: IChatAttachment[] = []) => {
       const text = body.trim();
-      if (!text || !userId) return;
-      const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      await ChatOutbox.enqueue({
-        tempId,
+      if ((!text && attachments.length === 0) || !userId) return;
+
+      // Text-only keeps the durable, ordered offline outbox. Media uses a
+      // direct multipart upload (see `DirectPendingItem` for why it is not
+      // persisted).
+      if (attachments.length === 0) {
+        const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        await ChatOutbox.enqueue({
+          tempId,
+          recipientId: userId,
+          conversationId: conversationId ?? undefined,
+          body: text,
+          createdAt: Date.now(),
+        });
+        await refreshOutbox();
+        await flushOutbox();
+        return;
+      }
+
+      const item: DirectPendingItem = {
+        tempId: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         recipientId: userId,
         conversationId: conversationId ?? undefined,
         body: text,
+        attachments,
         createdAt: Date.now(),
-      });
-      await refreshOutbox();
-      await flushOutbox();
+      };
+      setDirectPending((prev) => [item, ...prev]);
+      await deliver(item);
     },
-    [conversationId, userId, refreshOutbox, flushOutbox],
+    [conversationId, userId, refreshOutbox, flushOutbox, deliver],
   );
 
-  const retry = useCallback(() => {
-    void flushOutbox();
-  }, [flushOutbox]);
+  const retry = useCallback(
+    (message?: BubbleMessage) => {
+      const mediaItem = message
+        ? directPending.find((i) => i.tempId === message.id)
+        : undefined;
+      if (mediaItem) {
+        setDirectPending((prev) =>
+          prev.map((i) =>
+            i.tempId === mediaItem.tempId ? { ...i, failed: false } : i,
+          ),
+        );
+        void deliver({ ...mediaItem, failed: false });
+        return;
+      }
+      void flushOutbox();
+    },
+    [directPending, deliver, flushOutbox],
+  );
 
   const discard = useCallback(
     async (message: BubbleMessage) => {
+      if (directPending.some((i) => i.tempId === message.id)) {
+        setDirectPending((prev) =>
+          prev.filter((i) => i.tempId !== message.id),
+        );
+        return;
+      }
       await ChatOutbox.remove(message.id);
       await refreshOutbox();
     },
-    [refreshOutbox],
+    [directPending, refreshOutbox],
   );
 
-  const pendingCount = outboxBubbles.length;
+  const pendingCount =
+    outboxBubbles.length + directPending.filter((i) => !i.failed).length;
 
   return {
     conversationId,
@@ -289,7 +436,7 @@ export const useChat = ({
     discard,
     isLoading: historyQuery.isLoading || isResolving,
     isError: historyQuery.isError,
-    isSending: isFlushing,
+    isSending: isFlushing || directPending.some((i) => !i.failed),
     isOffline: netInfo.isConnected === false,
     pendingCount,
     refetch: historyQuery.refetch,

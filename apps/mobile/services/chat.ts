@@ -29,9 +29,21 @@ export interface IChatMessage {
   conversationId: string;
   senderId: string;
   body: string;
+  /** Cloudinary secure URLs uploaded with the message (may be empty). */
+  attachments?: string[];
   clientId: string | null;
   createdAt: string;
   sender?: { id: string; username: string | null; image: string | null };
+}
+
+/**
+ * A locally-picked file ready for multipart upload. Mirrors the shape already
+ * used by contest chat (`services/contest.ts#sendChatMessage`).
+ */
+export interface IChatAttachment {
+  uri: string;
+  type?: string;
+  name?: string;
 }
 
 export interface IConversationsPage {
@@ -100,15 +112,45 @@ export class Chat {
     return response.data as IMessagesPage;
   };
 
+  /**
+   * Send a private message. Text-only sends stay JSON (the durable offline
+   * outbox path). When `attachments` are present the request becomes
+   * multipart/form-data so the API can upload them through `MediaService`,
+   * mirroring `Contest.sendChatMessage`.
+   */
   static sendMessage = async (
     conversationId: string,
     body: string,
     clientId?: string,
+    attachments?: IChatAttachment[],
   ): Promise<IChatMessage> => {
-    const response = await API.POST(
-      `/chat/conversations/${conversationId}/messages`,
-      { body, ...(clientId ? { clientId } : {}) },
-    );
+    const path = `/chat/conversations/${conversationId}/messages`;
+
+    if (attachments && attachments.length > 0) {
+      const formData = new FormData();
+      if (body) formData.append("body", body);
+      if (clientId) formData.append("clientId", clientId);
+
+      attachments.forEach((file) => {
+        // @ts-ignore React Native accepts a { uri, type, name } file descriptor.
+        formData.append("attachments", {
+          uri: file.uri,
+          type: file.type || "image/jpeg",
+          name: file.name || `chat-${Date.now()}.jpg`,
+        });
+      });
+
+      const response = await API.PostFormData(path, formData);
+      if (!response.success) {
+        throw new Error(response.message || "Failed to send message");
+      }
+      return response.data as IChatMessage;
+    }
+
+    const response = await API.POST(path, {
+      body,
+      ...(clientId ? { clientId } : {}),
+    });
     if (!response.success) {
       throw new Error(response.message || "Failed to send message");
     }

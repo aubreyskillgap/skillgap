@@ -88,7 +88,9 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         setArrival((prev) => ({
           count: (prev?.count ?? 0) + 1,
           username: message.sender?.username ?? prev?.username ?? null,
-          preview: message.body,
+          preview:
+            message.body.trim() ||
+            (message.attachments?.length ? "Sent an attachment" : ""),
           conversationId: message.conversationId,
           userId: message.senderId,
         }));
@@ -112,7 +114,9 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
               found = true;
               return {
                 ...conversation,
-                lastMessageSnippet: message.body,
+                lastMessageSnippet:
+                  message.body.trim() ||
+                  (message.attachments?.length ? "Attachment" : ""),
                 lastMessageAt: message.createdAt,
                 unreadCount:
                   isMine || isActive

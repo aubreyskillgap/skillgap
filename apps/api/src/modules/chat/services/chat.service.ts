@@ -10,6 +10,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { EventsGateway } from 'src/modules/events/events.gateway';
 import { NotificationsService } from 'src/modules/notifications/notifications.service';
 import { BlocksService } from 'src/modules/blocks/blocks.service';
+import { MediaService } from 'src/modules/media/media.service';
 import { HistoryQueryDto, SendMessageDto } from '../dto';
 import {
   buildKeysetWhere,
@@ -39,6 +40,7 @@ export class ChatService {
     private readonly eventsGateway: EventsGateway,
     private readonly notifications: NotificationsService,
     private readonly blocksService: BlocksService,
+    private readonly mediaService: MediaService,
   ) {}
 
   /** Normalized ordered pair: `[a,b].sort().join(':')` (D-02). */
@@ -51,6 +53,22 @@ export class ChatService {
     if (blocked.includes(otherId)) {
       throw new ForbiddenException("You can't message this player.");
     }
+  }
+
+  /**
+   * Upload chat media through the shared MediaService (Cloudinary
+   * `resource_type: 'auto'`, so images, video and files are all accepted).
+   * Runs before the DB transaction; a failed upload aborts the send rather than
+   * persisting a message with a dangling attachment.
+   */
+  private async uploadAttachments(
+    files?: Express.Multer.File[],
+  ): Promise<string[]> {
+    if (!files || files.length === 0) return [];
+    const results = await Promise.all(
+      files.map((file) => this.mediaService.uploadImage(file.buffer)),
+    );
+    return results.map((result) => result.secure_url);
   }
 
   /**
@@ -164,6 +182,7 @@ export class ChatService {
     conversationId: string,
     senderId: string,
     dto: SendMessageDto,
+    files?: Express.Multer.File[],
   ) {
     await this.requireParticipant(conversationId, senderId);
 
@@ -178,6 +197,14 @@ export class ChatService {
 
     await this.assertNotBlocked(senderId, other.userId);
 
+    // Upload BEFORE the transaction: Cloudinary is an external side effect and
+    // must never run inside `$transaction` (money/chats share this rule).
+    const attachments = await this.uploadAttachments(files);
+    const body = dto.body ?? '';
+    if (!body.trim() && attachments.length === 0) {
+      throw new BadRequestException('Message or attachment is required');
+    }
+
     let message: Prisma.PrivateMessageGetPayload<{
       include: { sender: { select: typeof SENDER_SELECT } };
     }>;
@@ -187,7 +214,8 @@ export class ChatService {
           data: {
             conversationId,
             senderId,
-            body: dto.body,
+            body,
+            attachments,
             clientId: dto.clientId || null,
           },
           include: { sender: { select: SENDER_SELECT } },
@@ -239,9 +267,12 @@ export class ChatService {
       select: { isOnline: true },
     });
 
+    const preview = message.body.trim()
+      ? message.body.slice(0, 140)
+      : 'Sent an attachment';
     const notificationDto = {
       header: message.sender.username,
-      info: message.body.slice(0, 140),
+      info: preview,
       type: 'chat',
     };
 
@@ -454,7 +485,11 @@ export class ChatService {
           isOnline: boolean;
         } | null;
       }>;
-      messages?: Array<{ body: string; createdAt: Date }>;
+      messages?: Array<{
+        body: string;
+        attachments?: string[];
+        createdAt: Date;
+      }>;
     },
     callerId: string,
     callerUnread?: number,
@@ -466,10 +501,16 @@ export class ChatService {
     const callerParticipant = conversation.participants.find(
       (p) => p.userId === callerId,
     );
+    // Attachment-only messages have an empty body: show a neutral snippet
+    // instead of a blank conversation row.
+    const snippet = lastMessage
+      ? lastMessage.body.trim() ||
+        (lastMessage.attachments?.length ? 'Attachment' : '')
+      : null;
     return {
       id: conversation.id,
       counterparty,
-      lastMessageSnippet: lastMessage?.body ?? null,
+      lastMessageSnippet: snippet || null,
       lastMessageAt: lastMessage?.createdAt ?? conversation.lastMessageAt,
       unreadCount: callerUnread ?? callerParticipant?.unreadCount ?? 0,
     };

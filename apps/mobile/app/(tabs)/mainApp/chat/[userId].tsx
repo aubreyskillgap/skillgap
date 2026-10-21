@@ -2,7 +2,9 @@ import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   KeyboardAvoidingView,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -10,6 +12,8 @@ import {
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { isSameDay } from "date-fns";
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import { PaperAirplaneIcon } from "react-native-heroicons/solid";
 import { useTheme } from "@/hooks/useThemeContext";
 import { useSessionStore } from "@/services/user";
@@ -17,6 +21,7 @@ import { usePresence } from "@/hooks/usePresence";
 import { useUser } from "@/hooks/api/queries/useUser";
 import { useChat } from "@/hooks/useChat";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { IChatAttachment } from "@/services/chat";
 import MessageBubble, { BubbleMessage } from "@/components/chat/MessageBubble";
 import DaySeparator from "@/components/chat/DaySeparator";
 import ChatHeader from "@/components/chat/ChatHeader";
@@ -74,6 +79,7 @@ export default function ChatScreen() {
   const { data: peer } = useUser(userId || undefined);
 
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<IChatAttachment[]>([]);
 
   const { onEndReached, onMomentumScrollBegin } = useInfiniteScroll(
     fetchNextPage,
@@ -106,12 +112,44 @@ export default function ChatScreen() {
     return out;
   }, [messages, currentUser?.id]);
 
+  /**
+   * Pick images for a media message. Same picker options as contest chat, with
+   * the 5-file cap enforced client-side to match the API `FilesInterceptor`.
+   */
+  const pickImages = async () => {
+    const remaining = 5 - attachments.length;
+    if (remaining <= 0) return;
+
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") return;
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      selectionLimit: remaining,
+      quality: 0.8,
+    });
+    if (result.canceled) return;
+
+    const picked = result.assets.slice(0, remaining).map((asset) => ({
+      uri: asset.uri,
+      type: asset.mimeType ?? "image/jpeg",
+      name:
+        asset.fileName ??
+        asset.uri.split("/").pop() ??
+        `chat-${Date.now()}.jpg`,
+    }));
+    setAttachments((prev) => [...prev, ...picked]);
+  };
+
   const handleSend = async () => {
     const text = input.trim();
-    if (!text || isSending) return;
+    if ((!text && attachments.length === 0) || isSending) return;
+    const files = attachments;
     setInput("");
+    setAttachments([]);
     try {
-      await send(text);
+      await send(text, files);
     } catch {
       // The optimistic bubble renders the failed state + retry.
     }
@@ -215,52 +253,119 @@ export default function ChatScreen() {
 
       <View
         style={{
-          flexDirection: "row",
-          alignItems: "flex-end",
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          gap: 8,
           borderTopWidth: 1,
           borderTopColor: isDark ? "#27292B" : "#F7F7F7",
         }}
       >
-        <TextInput
-          value={input}
-          onChangeText={setInput}
-          placeholder="Type a message…"
-          placeholderTextColor="#8F8F8F"
-          multiline
+        {attachments.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              gap: 10,
+            }}
+          >
+            {attachments.map((item, index) => (
+              <View key={`${item.uri}-${index}`} style={{ position: "relative" }}>
+                <Image
+                  source={{ uri: item.uri }}
+                  style={{ width: 56, height: 56, borderRadius: 8 }}
+                  resizeMode="cover"
+                />
+                <TouchableOpacity
+                  onPress={() =>
+                    setAttachments((prev) =>
+                      prev.filter((_, i) => i !== index),
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove attachment"
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -6,
+                    backgroundColor: isDark ? "#0A0A0A" : "#FFFFFF",
+                    borderRadius: 10,
+                  }}
+                >
+                  <Ionicons name="close-circle" size={18} color="#EF4444" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+
+        <View
           style={{
-            flex: 1,
-            maxHeight: 100,
-            minHeight: 44,
-            borderRadius: 22,
-            paddingHorizontal: 16,
-            paddingVertical: 10,
-            fontSize: 14,
-            color: isDark ? "#FFFFFF" : "#020B12",
-            backgroundColor: isDark ? "#1D1F20" : "#FFFFFF",
-            borderWidth: 1,
-            borderColor: isDark ? "#27292B" : "#E7F4FD",
-          }}
-        />
-        <TouchableOpacity
-          onPress={handleSend}
-          disabled={!input.trim() || isSending}
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: "#1D9BF0",
-            justifyContent: "center",
-            alignItems: "center",
-            opacity: !input.trim() || isSending ? 0.5 : 1,
+            flexDirection: "row",
+            alignItems: "flex-end",
+            paddingHorizontal: 12,
+            paddingVertical: 12,
+            gap: 8,
           }}
         >
-          <PaperAirplaneIcon size={20} color="#FFFFFF" />
-        </TouchableOpacity>
+          <TouchableOpacity
+            onPress={pickImages}
+            disabled={isSending}
+            accessibilityRole="button"
+            accessibilityLabel="Attach media"
+            style={{
+              width: 36,
+              height: 44,
+              justifyContent: "center",
+              alignItems: "center",
+              opacity: isSending ? 0.5 : 1,
+            }}
+          >
+            <Ionicons name="attach-outline" size={24} color="#1D9BF0" />
+          </TouchableOpacity>
+          <TextInput
+            value={input}
+            onChangeText={setInput}
+            placeholder="Type a message…"
+            placeholderTextColor="#8F8F8F"
+            multiline
+            style={{
+              flex: 1,
+              maxHeight: 100,
+              minHeight: 44,
+              borderRadius: 22,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              fontSize: 14,
+              color: isDark ? "#FFFFFF" : "#020B12",
+              backgroundColor: isDark ? "#1D1F20" : "#FFFFFF",
+              borderWidth: 1,
+              borderColor: isDark ? "#27292B" : "#E7F4FD",
+            }}
+          />
+          <TouchableOpacity
+            onPress={handleSend}
+            disabled={(!input.trim() && attachments.length === 0) || isSending}
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: "#1D9BF0",
+              justifyContent: "center",
+              alignItems: "center",
+              opacity:
+                (!input.trim() && attachments.length === 0) || isSending
+                  ? 0.5
+                  : 1,
+            }}
+          >
+            {isSending ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <PaperAirplaneIcon size={20} color="#FFFFFF" />
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );

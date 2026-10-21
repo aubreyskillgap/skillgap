@@ -1,24 +1,20 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class SendMessageDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     maxLength: 2000,
-    description: 'Message body (trimmed; non-empty)',
+    description:
+      'Message body (trimmed). Required unless at least one `attachments` file is uploaded.',
   })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(2000)
-  body: string;
+  body?: string;
 
   @ApiPropertyOptional({
     description: 'Client-generated id for offline outbox idempotency',
