@@ -1,3 +1,11 @@
 packages:
   - 'apps/*'
   - 'libs/*'
+
+overrides:
+  # react-async-hook@3.6.1 (pinned by react-native-country-picker-modal) ships a
+  # package.json `module` field pointing at a root-level ESM file that was never
+  # published. Expo web resolves `module` before `main`, so Metro fails to bundle.
+  # 3.6.2 is a packaging-only patch that points `module` at dist/.
+  react-async-hook: 3.6.2
+  nativewind>tailwindcss: 3.4.19
