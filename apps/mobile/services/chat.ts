@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { API } from "./api";
 
 /**
@@ -38,12 +39,59 @@ export interface IChatMessage {
 
 /**
  * A locally-picked file ready for multipart upload. Mirrors the shape already
- * used by contest chat (`services/contest.ts#sendChatMessage`).
+ * used by contest chat (`services/contest.ts#sendChatMessage`), plus the real
+ * DOM `File` that `expo-image-picker` exposes on web (`ImagePickerAsset.file`).
  */
 export interface IChatAttachment {
   uri: string;
   type?: string;
   name?: string;
+  /**
+   * Web-only. Browser `FormData` cannot serialise the native
+   * `{ uri, type, name }` descriptor — it stringifies the object into a text
+   * field (`[object Object]`) — so on web we must append this File/Blob
+   * instead, with a filename, for Multer to treat it as a file part.
+   */
+  file?: Blob;
+}
+
+const DEFAULT_ATTACHMENT_TYPE = "image/jpeg";
+
+/**
+ * Append one attachment to a multipart `FormData` in the shape the current
+ * runtime understands:
+ *
+ * - Web: append a real `File`/`Blob` with a filename so the browser emits a
+ *   file part. If the picker did not provide `file` (e.g. an older picker or a
+ *   non-image source), fetch the `blob:` URI, which the browser can always do.
+ * - Native (iOS/Android): React Native's `FormData` understands the
+ *   `{ uri, type, name }` descriptor and streams the file from disk.
+ */
+async function appendAttachment(
+  formData: FormData,
+  field: string,
+  attachment: IChatAttachment,
+  index: number,
+): Promise<void> {
+  const name =
+    attachment.name ||
+    attachment.uri.split("/").pop() ||
+    `chat-${Date.now()}-${index}.jpg`;
+  const type = attachment.type || DEFAULT_ATTACHMENT_TYPE;
+
+  if (attachment.file) {
+    formData.append(field, attachment.file, name);
+    return;
+  }
+
+  if (Platform.OS === "web") {
+    const response = await fetch(attachment.uri);
+    formData.append(field, await response.blob(), name);
+    return;
+  }
+
+  // React Native accepts a { uri, type, name } file descriptor.
+  formData.append(field, { uri: attachment.uri, type, name } as any);
 }
 
 export interface IConversationsPage {
@@ -131,14 +179,14 @@ export class Chat {
       if (body) formData.append("body", body);
       if (clientId) formData.append("clientId", clientId);
 
-      attachments.forEach((file) => {
-        // @ts-ignore React Native accepts a { uri, type, name } file descriptor.
-        formData.append("attachments", {
-          uri: file.uri,
-          type: file.type || "image/jpeg",
-          name: file.name || `chat-${Date.now()}.jpg`,
-        });
-      });
+      for (let index = 0; index < attachments.length; index += 1) {
+        await appendAttachment(
+          formData,
+          "attachments",
+          attachments[index],
+          index,
+        );
+      }
 
       const response = await API.PostFormData(path, formData);
       if (!response.success) {

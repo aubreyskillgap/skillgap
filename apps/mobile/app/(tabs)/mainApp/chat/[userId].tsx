@@ -138,6 +138,9 @@ export default function ChatScreen() {
         asset.fileName ??
         asset.uri.split("/").pop() ??
         `chat-${Date.now()}.jpg`,
+      // Web-only: carry the real DOM File through so the service can append a
+      // genuine file part instead of a stringified object (undefined on native).
+      file: asset.file,
     }));
     setAttachments((prev) => [...prev, ...picked]);
   };
