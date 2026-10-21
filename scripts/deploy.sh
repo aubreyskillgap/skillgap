@@ -69,10 +69,18 @@ done
 echo -e "${GREEN}  DB is ready!${NC}"
 
 # 5. Run Database Migrations
+echo -e "${YELLOW}🔄 Backing up the database before migrations...${NC}"
+mkdir -p backups
+docker exec $DB_CONTAINER pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc \
+    > "backups/predeploy-$(date +%Y%m%d-%H%M%S).dump"
+
 echo -e "${YELLOW}🔄 Running database migrations...${NC}"
+# Production runs `migrate deploy` only. Never add `prisma db push` here: it
+# bypasses migration history and causes schema drift. See
+# docs/prisma-migrations-production.md.
 docker exec $API_CONTAINER npx prisma migrate deploy
-docker exec $API_CONTAINER npx prisma migrate status || echo -e "${RED}⚠️ Migration status check failed. Please check manually.${NC}"
-docker exec $API_CONTAINER npx prisma db push
+docker exec $API_CONTAINER npx prisma generate
+docker exec $API_CONTAINER npx prisma migrate status
 
 # 6. Seed Database
 echo -e "${YELLOW}🔄 Seeding database...${NC}"
