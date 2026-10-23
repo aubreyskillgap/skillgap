@@ -18,6 +18,7 @@ import {
   useBroadcastRecipients,
 } from '@/hooks/api/queries/use-broadcasts';
 import type { RecipientStatus } from '@/types/broadcast';
+import { describeAudience, formatAudienceLabel } from './audience-label';
 import { BroadcastStatusBadge } from './broadcast-status-badge';
 import { useState } from 'react';
 
@@ -116,6 +117,9 @@ export function BroadcastDetail({ id }: { id: string }) {
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-4 text-sm">
+          <span title={describeAudience(broadcast.segment, broadcast.pickedUserIds)}>
+            Audience: {formatAudienceLabel(broadcast.segment, broadcast.pickedUserIds)}
+          </span>
           <span>
             {broadcast.recipientCount} {broadcast.recipientCount === 1 ? 'recipient' : 'recipients'}{' '}
             (devices)

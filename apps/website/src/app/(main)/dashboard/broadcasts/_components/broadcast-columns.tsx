@@ -11,15 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { AudienceSegment, Broadcast } from '@/types/broadcast';
+import type { Broadcast } from '@/types/broadcast';
+import { describeAudience, formatAudienceLabel } from './audience-label';
 import { BroadcastStatusBadge } from './broadcast-status-badge';
-
-export const SEGMENT_LABELS: Record<AudienceSegment, string> = {
-  all: 'All users',
-  openToContest: 'Open to contest',
-  onlineNow: 'Online now',
-  playersOnly: 'Players only',
-};
 
 const formatDate = (value: string | null) =>
   value ? new Date(value).toLocaleString() : '—';
@@ -52,8 +46,11 @@ export function buildBroadcastColumns(
       accessorKey: 'segment',
       header: 'Audience',
       cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">
-          {SEGMENT_LABELS[row.original.segment] ?? row.original.segment}
+        <span
+          className="text-sm text-muted-foreground"
+          title={describeAudience(row.original.segment, row.original.pickedUserIds)}
+        >
+          {formatAudienceLabel(row.original.segment, row.original.pickedUserIds)}
         </span>
       ),
     },
