@@ -11,7 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { User } from "@/services/user";
-import Constants from "expo-constants";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { useMutation } from "@tanstack/react-query";
 import { AppContextProvider, useUserContext } from "@/hooks/useAppContext";
 import { ThemeContextProvider } from "@/hooks/useThemeContext";
@@ -179,6 +179,21 @@ function RootLayoutContent() {
 }
 
 async function registerForPushNotificationsAsync() {
+  // Expo Go on Android cannot receive remote push (SDK 53+) and, when it does,
+  // registers a token for the Expo Go app (`host.exp.exponent`) instead of this
+  // app. Those notifications bypass the app's `default` channel and the
+  // development-build richContent image handling. Register only from a
+  // development/standalone build.
+  if (
+    Platform.OS === 'android' &&
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  ) {
+    Logger.info(
+      'Push notifications require a development build — skipping Expo Go token registration.'
+    );
+    return null;
+  }
+
   let token;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {

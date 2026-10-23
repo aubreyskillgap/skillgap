@@ -69,6 +69,19 @@ export class SendBatchProcessor extends WorkerHost {
       sound: 'default',
       title: broadcast.title,
       body: broadcast.body,
+      // Android: route to the MAX-importance channel the app registers in
+      // `registerForPushNotificationsAsync()` (apps/mobile/app/_layout.tsx).
+      // Without an explicit channelId, FCM falls back to its generic
+      // `fcm_fallback_notification_channel` ("Miscellaneous", importance 3)
+      // instead of the app's own channel.
+      channelId: 'default',
+      // iOS: lets a Notification Service Extension mutate the payload, which is
+      // what attaches `richContent.image` on iOS. This app ships no NSE yet, so
+      // iOS still renders text only.
+      mutableContent: true,
+      // Android renders `richContent.image` only as a `largeIcon` thumbnail in
+      // expo-notifications (SDK 54 hard-codes BigTextStyle, so no
+      // BigPictureStyle banner). iOS requires an NSE for any image at all.
       ...(broadcast.imageUrl
         ? { richContent: { image: broadcast.imageUrl } }
         : {}),

@@ -51,7 +51,13 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#0E80CE"
+        }
+      ],
       "expo-router",
       [
         "expo-splash-screen",
