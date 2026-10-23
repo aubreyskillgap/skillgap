@@ -256,19 +256,7 @@ const UserProfileModal = () => {
 
                     {/* Last game (CHAT-02 / D-16) — hidden when null. */}
                     {user.lastGame ? (
-                      <TouchableOpacity
-                        activeOpacity={user.lastGame.viewable ? 0.7 : 1}
-                        disabled={!user.lastGame.viewable}
-                        accessibilityRole="button"
-                        accessibilityLabel="Last game"
-                        onPress={() => {
-                          const game = user.lastGame;
-                          if (!game || !game.viewable) return;
-                          hideProfile();
-                          Router.push(
-                            `/(tabs)/components/contest/myContestDetails?contestId=${game.contestId}`,
-                          );
-                        }}
+                      <View
                         style={[
                           styles.lastGameRow,
                           {
@@ -294,14 +282,8 @@ const UserProfileModal = () => {
                           ]}
                         >
                           {user.lastGame.categoryName ?? "Contest"}
-                          {user.lastGame.opponentUsername
-                            ? ` · @${user.lastGame.opponentUsername}`
-                            : ""}
-                          {user.lastGame.outcome
-                            ? ` · ${user.lastGame.outcome === "won" ? "Won" : "Lost"}`
-                            : ""}
                         </Text>
-                      </TouchableOpacity>
+                      </View>
                     ) : null}
 
                     {/* Bio */}
