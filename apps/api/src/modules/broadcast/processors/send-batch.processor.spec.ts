@@ -77,6 +77,7 @@ describe('SendBatchProcessor payload', () => {
         title: 'New contest!',
         body: 'Tap to join',
         channelId: 'default',
+        priority: 'high',
         mutableContent: true,
         richContent: { image: imageUrl },
         data: { broadcastId: 'broadcast-1', imageUrl },

@@ -75,6 +75,10 @@ export class SendBatchProcessor extends WorkerHost {
       // `fcm_fallback_notification_channel` ("Miscellaneous", importance 3)
       // instead of the app's own channel.
       channelId: 'default',
+      // High priority lets FCM deliver while the device is in Doze. The default
+      // (normal) priority can be deferred until the next maintenance window,
+      // which is why a broadcast could arrive many minutes late.
+      priority: 'high',
       // iOS: lets a Notification Service Extension mutate the payload, which is
       // what attaches `richContent.image` on iOS. This app ships no NSE yet, so
       // iOS still renders text only.
