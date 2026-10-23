@@ -9,16 +9,20 @@ import { SendBatchProcessor } from './send-batch.processor';
  * to render an attached image:
  *   - Android: `channelId` pointing at the app's MAX-importance channel (not
  *     FCM's generic fallback channel) + `richContent.image`.
- *   - iOS: `mutableContent` so a Notification Service Extension can attach the
- *     image (the app does not ship an NSE yet, so iOS still renders text only).
+ *   - iOS: `mutableContent` triggers the app's Notification Service Extension
+ *     (`apps/mobile/targets/notification-service`), which downloads the URL in
+ *     `data.imageUrl` and attaches it to the notification.
  */
 describe('SendBatchProcessor payload', () => {
   const imageUrl =
     'https://res.cloudinary.com/demo/image/upload/v1/image/broadcast.jpg';
 
-  const buildProcessor = (
-    broadcast: { id: string; title: string; body: string; imageUrl: string | null },
-  ) => {
+  const buildProcessor = (broadcast: {
+    id: string;
+    title: string;
+    body: string;
+    imageUrl: string | null;
+  }) => {
     const prisma = {
       broadcast: { findUnique: jest.fn().mockResolvedValue(broadcast) },
       broadcastRecipient: {
@@ -48,7 +52,11 @@ describe('SendBatchProcessor payload', () => {
 
   const job = () =>
     ({
-      data: { broadcastId: 'broadcast-1', recipientIds: ['recipient-1'], batchIndex: 0 },
+      data: {
+        broadcastId: 'broadcast-1',
+        recipientIds: ['recipient-1'],
+        batchIndex: 0,
+      },
     }) as never;
 
   it('sends the image plus Android channel and iOS mutable-content fields', async () => {
@@ -71,7 +79,7 @@ describe('SendBatchProcessor payload', () => {
         channelId: 'default',
         mutableContent: true,
         richContent: { image: imageUrl },
-        data: { broadcastId: 'broadcast-1' },
+        data: { broadcastId: 'broadcast-1', imageUrl },
       }),
     ]);
   });
@@ -89,5 +97,6 @@ describe('SendBatchProcessor payload', () => {
     const messages = expoPush.sendBatch.mock.calls[0][0] as ExpoPushMessage[];
     expect(messages[0].richContent).toBeUndefined();
     expect(messages[0].channelId).toBe('default');
+    expect(messages[0].data).toEqual({ broadcastId: 'broadcast-1' });
   });
 });

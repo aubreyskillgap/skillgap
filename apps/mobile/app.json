@@ -14,6 +14,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.skillgap.game.app",
+      "appleTeamId": "9PMB5HFJ46",
       "associatedDomains": ["applinks:skillgap.co"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -69,7 +70,8 @@
         }
       ],
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true

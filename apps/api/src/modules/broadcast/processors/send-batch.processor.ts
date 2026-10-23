@@ -85,7 +85,12 @@ export class SendBatchProcessor extends WorkerHost {
       ...(broadcast.imageUrl
         ? { richContent: { image: broadcast.imageUrl } }
         : {}),
-      data: { broadcastId },
+      // iOS Notification Service Extension reads the image from the custom data
+      // payload (Expo's `richContent` is Android-only). Android ignores it.
+      data: {
+        broadcastId,
+        ...(broadcast.imageUrl ? { imageUrl: broadcast.imageUrl } : {}),
+      },
     }));
 
     const tickets = await this.expoPush.sendBatch(messages);
