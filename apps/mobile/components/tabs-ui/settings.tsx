@@ -6,6 +6,7 @@ import { Router } from '@/services/router';
 import { User } from '@/services/user';
 import { Logger } from '@/services/logger';
 import { useState } from 'react';
+import Entypo from '@expo/vector-icons/Entypo';
 import { PersonalizedSettingsModal } from './personalized-settings/PersonalizedSettingsModal';
 import {
     Image,
@@ -16,10 +17,22 @@ import {
     View,
     ActivityIndicator,
 } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 
 // ... (omitted)
 
-const settingsOptions = [
+type SettingsOption = {
+    id: string;
+    title: string;
+    /** Badge PNG for rows that ship a designed asset. */
+    icon?: ImageSourcePropType;
+    /** Entypo glyph name for rows rendered with the shared blue tile. */
+    glyph?: 'chat';
+    route: string;
+    tags: string[];
+};
+
+const settingsOptions: SettingsOption[] = [
     {
         id: '1',
         title: 'Account Settings',
@@ -44,7 +57,7 @@ const settingsOptions = [
     {
         id: '4',
         title: 'Chats',
-        icon: require('@/assets/icons/Send.png'),
+        glyph: 'chat',
         route: '/(tabs)/mainApp/chats',
         tags: ['Conversations', 'Messages'],
     },
@@ -120,10 +133,20 @@ const Settings = () => {
                             borderColor: theme == false ? '#F7F7F7' : '#27292B',
                         }}
                     >
-                        <Image
-                            source={setting.icon}
-                            style={{ width: 20, height: 20 }}
-                        />
+                        {setting.icon ? (
+                            <Image
+                                source={setting.icon}
+                                style={{ width: 20, height: 20 }}
+                            />
+                        ) : (
+                            <View style={styles.glyphIconTile}>
+                                <Entypo
+                                    name={setting.glyph ?? 'chat'}
+                                    size={12}
+                                    color='#FFFFFF'
+                                />
+                            </View>
+                        )}
 
                         <View style={{ flex: 1 }}>
                             <Text
@@ -393,6 +416,14 @@ const Settings = () => {
 };
 
 const styles = StyleSheet.create({
+    glyphIconTile: {
+        width: 20,
+        height: 20,
+        borderRadius: 3,
+        backgroundColor: '#1D9BF0',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     modalContainer: {
         flex: 1,
         justifyContent: 'center',
