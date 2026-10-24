@@ -61,8 +61,9 @@ export default async function ContestPreviewPage({ params }: Props) {
   return (
     <Fragment>
       <LandingHeader />
-      <main className="pt-[144px] pb-20">
-        <div className="landing-container max-w-4xl mx-auto p-4">
+      {/* pt matches the fixed LandingHeader height (103px), same as the home page. */}
+      <main className="pt-[104px] pb-20">
+        <div className="landing-container mx-auto max-w-4xl py-10">
           <Suspense fallback={<PreviewSkeleton />}>
             <PreviewContent id={id} />
           </Suspense>

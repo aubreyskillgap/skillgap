@@ -1,7 +1,5 @@
 import Image from "next/image";
-import appstore from "@/assets/images/appstore.jpg";
-import playstore from "@/assets/images/playstore.jpg";
-import { Button } from "../ui/button";
+import AppDownloadCtas from "@/components/shared/app-download-ctas";
 
 export default function LandingJumbo() {
   return (
@@ -27,50 +25,7 @@ export default function LandingJumbo() {
 
             <div className="flex flex-col items-center justify-center my-8">
               <h2 className="text-2xl font-bold mb-4">Get It On</h2>
-              <div className="flex flex-wrap items-center justify-center gap-2 gap-x-4">
-                <a
-                  href="https://apps.apple.com/ng/app/skillgap-app/id6760603637"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center text-white rounded-lg"
-                >
-                  <Image
-                    src={appstore}
-                    alt="Download on the App Store"
-                    width={200}
-                    height={80}
-                  />
-                </a>
-                {/* <a
-                  href="https://play.google.com/store/apps/details?id=YOUR_APP_PACKAGE"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center text-white rounded-lg "
-                >
-                  <Image
-                    src={playstore}
-                    alt="Download on the playStore"
-                    width={200}
-                    height={80}
-                  />
-                </a> */}
-                <a
-                  href="https://skillgap.co/downloads/app-v1.0.3.apk"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center text-white rounded-lg "
-                >
-                  <Button className="h-15 rounded-lg bg-gray-950 hover:bg-black text-lg">
-                    <Image
-                      src={`/images/google-play.png`}
-                      alt="Download on the playStore"
-                      width={35}
-                      height={35}
-                    />
-                    Download App
-                  </Button>
-                </a>
-              </div>
+              <AppDownloadCtas />
             </div>
           </div>
 
