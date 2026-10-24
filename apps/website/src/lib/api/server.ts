@@ -17,6 +17,18 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.skillgap.co/api/v1';
 
 /**
+ * Cache tag for the secret-free public settings payload consumed by the
+ * marketing footer and the policy page.
+ *
+ * The read is intentionally still time-cached (`revalidate: 300`), but the tag
+ * makes that cache purgeable: `POST /api/revalidate/public-settings` (called by
+ * the System Settings save mutation) calls `revalidateTag` with this tag, so an
+ * admin save propagates on the next normal load/navigation instead of waiting
+ * out the TTL or requiring a hard refresh.
+ */
+export const PUBLIC_SETTINGS_CACHE_TAG = 'public-settings';
+
+/**
  * Fetch the anonymous contest preview for SSR / Open Graph unfurling.
  * Returns `null` (never throws) when the contest is unavailable or the API
  * cannot be reached.
@@ -43,13 +55,19 @@ export async function getContestPreview(
  * Fetch the secret-free public contact/social settings for SSR rendering of
  * the footer/policy pages. Returns `null` (never throws) on any error so a
  * build-time/API failure falls back to the hardcoded `constants.ts` values
- * (D-15 / review M2). Server-only, `revalidate: 300` (D-14).
+ * (D-15 / review M2). Server-only, `revalidate: 300` (D-14) plus a cache tag so
+ * an admin save can purge it on demand (see `PUBLIC_SETTINGS_CACHE_TAG`).
  */
 export async function getPublicSettings(): Promise<PublicSystemSettings | null> {
   try {
     const res = await fetch(
       `${API_BASE_URL}${API_ENDPOINTS.SYSTEM_SETTINGS.PUBLIC}`,
-      { next: { revalidate: 300 } },
+      {
+        next: {
+          revalidate: 300,
+          tags: [PUBLIC_SETTINGS_CACHE_TAG],
+        },
+      },
     );
     if (!res.ok) {
       return null;
