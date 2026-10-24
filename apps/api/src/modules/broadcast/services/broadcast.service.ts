@@ -20,6 +20,41 @@ export interface ResolvedRecipient {
   token: string;
 }
 
+type RecipientStatus = 'queued' | 'sent' | 'failed' | 'pruned';
+
+type RecipientStatusCounts = Record<RecipientStatus, number>;
+
+export interface BroadcastRecipientGroup {
+  userId: string;
+  firstname: string | null;
+  lastname: string | null;
+  username: string | null;
+  deviceCount: number;
+  counts: RecipientStatusCounts;
+  lastUpdatedAt: string;
+}
+
+export interface BroadcastRecipientSummary {
+  /** Distinct users with at least one delivery row. */
+  users: number;
+  /** Total device deliveries (the old device-level row count). */
+  devices: number;
+  sent: number;
+  failed: number;
+  pruned: number;
+  queued: number;
+}
+
+const EMPTY_COUNTS = (): RecipientStatusCounts => ({
+  queued: 0,
+  sent: 0,
+  failed: 0,
+  pruned: 0,
+});
+
+const isRecipientStatus = (value: string): value is RecipientStatus =>
+  value === 'queued' || value === 'sent' || value === 'failed' || value === 'pruned';
+
 /**
  * Broadcast compose + audience resolution + dispatch orchestration
  * (NOTF-01/NOTF-02).
@@ -130,15 +165,150 @@ export class BroadcastService {
     return broadcast;
   }
 
-  /** Per-recipient delivery drill-down (D-17/D-22). */
-  async findRecipients(id: string, query: BroadcastQueryDto) {
+  /**
+   * Per-recipient delivery drill-down (D-17/D-22), grouped by USER.
+   *
+   * A broadcast fans out one `BroadcastRecipient` row per device token, so the
+   * raw table is device-level and carries no human identity. Paginating those
+   * rows showed admins a wall of UUIDs and split a multi-device user across
+   * pages. We instead page DISTINCT users (ordered by their most recent device
+   * activity) and aggregate each user's delivery rows into per-status counts,
+   * then resolve the display fields from `User`. `summary` carries whole-
+   * broadcast totals so the header counts are not page-scoped.
+   */
+  async findRecipients(
+    id: string,
+    query: BroadcastQueryDto,
+  ): Promise<{
+    data: BroadcastRecipientGroup[];
+    meta: {
+      total: number;
+      perPage: number;
+      currentPage: number;
+      lastPage: number;
+      from: number | null;
+      to: number | null;
+    };
+    links: {
+      first: number;
+      last: number;
+      prev: number | null;
+      next: number | null;
+    };
+    summary: BroadcastRecipientSummary;
+  }> {
     await this.findOne(id);
-    return paginate(
-      this.prisma,
-      'broadcastRecipient',
-      { where: { broadcastId: id }, orderBy: { updatedAt: 'desc' } },
-      { page: query.page, perPage: query.perPage },
-    );
+
+    const page = query.page || 1;
+    const perPage = query.perPage || 10;
+    const skip = (page - 1) * perPage;
+    const where: Prisma.BroadcastRecipientWhereInput = { broadcastId: id };
+
+    const [userGroups, allUserGroups, statusGroups, devices] = await Promise.all([
+      this.prisma.broadcastRecipient.groupBy({
+        by: ['userId'],
+        where,
+        _max: { updatedAt: true },
+        orderBy: { _max: { updatedAt: 'desc' } },
+        skip,
+        take: perPage,
+      }),
+      this.prisma.broadcastRecipient.groupBy({ by: ['userId'], where }),
+      this.prisma.broadcastRecipient.groupBy({
+        by: ['status'],
+        where,
+        _count: { _all: true },
+      }),
+      this.prisma.broadcastRecipient.count({ where }),
+    ]);
+
+    const pageUserIds = userGroups.map((group) => group.userId);
+
+    const [rows, users] = await Promise.all([
+      this.prisma.broadcastRecipient.findMany({
+        where: { broadcastId: id, userId: { in: pageUserIds } },
+        select: { userId: true, status: true, updatedAt: true },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: pageUserIds } },
+        select: { id: true, firstname: true, lastname: true, username: true },
+      }),
+    ]);
+
+    const aggregates = new Map<
+      string,
+      { counts: RecipientStatusCounts; deviceCount: number; lastUpdatedAt: Date | null }
+    >();
+    for (const row of rows) {
+      const aggregate = aggregates.get(row.userId) ?? {
+        counts: EMPTY_COUNTS(),
+        deviceCount: 0,
+        lastUpdatedAt: null,
+      };
+      aggregate.deviceCount += 1;
+      if (isRecipientStatus(row.status)) {
+        aggregate.counts[row.status] += 1;
+      }
+      if (!aggregate.lastUpdatedAt || row.updatedAt > aggregate.lastUpdatedAt) {
+        aggregate.lastUpdatedAt = row.updatedAt;
+      }
+      aggregates.set(row.userId, aggregate);
+    }
+
+    const userById = new Map(users.map((user) => [user.id, user]));
+
+    const data: BroadcastRecipientGroup[] = userGroups.map((group) => {
+      const aggregate = aggregates.get(group.userId);
+      const user = userById.get(group.userId);
+      const counts = aggregate?.counts ?? EMPTY_COUNTS();
+      const lastUpdatedAt =
+        aggregate?.lastUpdatedAt ?? group._max.updatedAt ?? new Date(0);
+      return {
+        userId: group.userId,
+        firstname: user?.firstname ?? null,
+        lastname: user?.lastname ?? null,
+        username: user?.username ?? null,
+        deviceCount: aggregate?.deviceCount ?? 0,
+        counts,
+        lastUpdatedAt: lastUpdatedAt.toISOString(),
+      };
+    });
+
+    const summary: BroadcastRecipientSummary = {
+      users: allUserGroups.length,
+      devices,
+      sent: 0,
+      failed: 0,
+      pruned: 0,
+      queued: 0,
+    };
+    for (const group of statusGroups) {
+      if (isRecipientStatus(group.status)) {
+        summary[group.status] = group._count._all;
+      }
+    }
+
+    const total = allUserGroups.length;
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+
+    return {
+      data,
+      meta: {
+        total,
+        perPage,
+        currentPage: page,
+        lastPage,
+        from: total > 0 ? skip + 1 : null,
+        to: Math.min(skip + perPage, total),
+      },
+      links: {
+        first: 1,
+        last: lastPage,
+        prev: page > 1 ? page - 1 : null,
+        next: page < lastPage ? page + 1 : null,
+      },
+      summary,
+    };
   }
 
   /** Cancel a scheduled broadcast (D-11): remove the delayed job, mark cancelled. */

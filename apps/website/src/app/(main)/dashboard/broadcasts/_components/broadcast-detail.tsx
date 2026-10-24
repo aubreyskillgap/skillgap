@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -17,10 +19,15 @@ import {
   useBroadcast,
   useBroadcastRecipients,
 } from '@/hooks/api/queries/use-broadcasts';
-import type { RecipientStatus } from '@/types/broadcast';
+import type {
+  BroadcastRecipientGroup,
+  BroadcastRecipientSummary,
+  RecipientStatus,
+  RecipientStatusCounts as RecipientStatusCountsMap,
+} from '@/types/broadcast';
 import { describeAudience, formatAudienceLabel } from './audience-label';
 import { BroadcastStatusBadge } from './broadcast-status-badge';
-import { useState } from 'react';
+import { formatUserLabel } from './user-label';
 
 const RECIPIENT_STYLES: Record<RecipientStatus, string> = {
   queued: 'bg-muted text-muted-foreground',
@@ -29,13 +36,46 @@ const RECIPIENT_STYLES: Record<RecipientStatus, string> = {
   pruned: 'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
 };
 
-function RecipientStatusBadge({ status }: { status: RecipientStatus }) {
+const RECIPIENT_STATUS_ORDER: RecipientStatus[] = ['queued', 'sent', 'failed', 'pruned'];
+
+const EMPTY_COUNTS = (): RecipientStatusCountsMap => ({
+  queued: 0,
+  sent: 0,
+  failed: 0,
+  pruned: 0,
+});
+
+/**
+ * Per-user delivery breakdown. A user can own several device rows, so one
+ * user's row shows every status it accumulated (e.g. "Sent 1 · Failed 1")
+ * instead of a single device's status.
+ */
+function RecipientStatusCounts({ counts }: { counts: RecipientStatusCountsMap }) {
+  const present = RECIPIENT_STATUS_ORDER.filter((status) => counts[status] > 0);
+
+  if (present.length === 0) {
+    return <span className="text-sm text-muted-foreground">—</span>;
+  }
+
   return (
-    <Badge variant="outline" className={cn('border-transparent', RECIPIENT_STYLES[status])}>
-      {status}
-    </Badge>
+    <div className="flex flex-wrap items-center gap-1">
+      {present.map((status) => (
+        <Badge variant="outline" key={status} className={cn('gap-1 border-transparent', RECIPIENT_STYLES[status])}>
+          <span className="capitalize">{status}</span>
+          <span className="font-mono text-xs">{counts[status]}</span>
+        </Badge>
+      ))}
+    </div>
   );
 }
+
+const sumCounts = (rows: BroadcastRecipientGroup[]): RecipientStatusCountsMap =>
+  rows.reduce((acc, row) => {
+    for (const status of RECIPIENT_STATUS_ORDER) {
+      acc[status] += row.counts[status] ?? 0;
+    }
+    return acc;
+  }, EMPTY_COUNTS());
 
 const formatDate = (value: string | null) =>
   value ? new Date(value).toLocaleString() : '—';
@@ -89,13 +129,14 @@ export function BroadcastDetail({ id }: { id: string }) {
 
   const rows = recipients?.data ?? [];
   const meta = recipients?.meta;
-  const counts = rows.reduce(
-    (acc, r) => {
-      acc[r.status] = (acc[r.status] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>,
-  );
+
+  // `summary` is whole-broadcast; the fallback is page-scoped and only used
+  // against an older API that has not shipped the grouped shape yet.
+  const summary: BroadcastRecipientSummary = recipients?.summary ?? {
+    users: meta?.total ?? rows.length,
+    devices: broadcast.recipientCount,
+    ...sumCounts(rows),
+  };
 
   return (
     <div className="space-y-4">
@@ -121,12 +162,12 @@ export function BroadcastDetail({ id }: { id: string }) {
             Audience: {formatAudienceLabel(broadcast.segment, broadcast.pickedUserIds)}
           </span>
           <span>
-            {broadcast.recipientCount} {broadcast.recipientCount === 1 ? 'recipient' : 'recipients'}{' '}
-            (devices)
+            {summary.users} {summary.users === 1 ? 'recipient' : 'recipients'} · {summary.devices}{' '}
+            {summary.devices === 1 ? 'device' : 'devices'}
           </span>
-          <span className="text-green-700 dark:text-green-400">Sent: {counts.sent ?? 0}</span>
-          <span className="text-destructive">Failed: {counts.failed ?? 0}</span>
-          <span className="text-orange-700 dark:text-orange-400">Pruned: {counts.pruned ?? 0}</span>
+          <span className="text-green-700 dark:text-green-400">Sent: {summary.sent}</span>
+          <span className="text-destructive">Failed: {summary.failed}</span>
+          <span className="text-orange-700 dark:text-orange-400">Pruned: {summary.pruned}</span>
         </CardContent>
       </Card>
 
@@ -135,7 +176,7 @@ export function BroadcastDetail({ id }: { id: string }) {
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-[220px]">Recipient</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Delivery</TableHead>
               <TableHead>Updated</TableHead>
             </TableRow>
           </TableHeader>
@@ -147,24 +188,34 @@ export function BroadcastDetail({ id }: { id: string }) {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((recipient) => (
-                <TableRow key={recipient.id}>
-                  <TableCell className="min-w-[220px]">
-                    <span
-                      className="block max-w-[220px] truncate font-mono text-xs"
-                      title={recipient.userId}
-                    >
-                      {recipient.userId}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <RecipientStatusBadge status={recipient.status} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                    {formatDate(recipient.updatedAt)}
-                  </TableCell>
-                </TableRow>
-              ))
+              rows.map((recipient) => {
+                const displayName = formatUserLabel(recipient);
+                const secondary = [
+                  recipient.username && displayName !== recipient.username ? `@${recipient.username}` : null,
+                  `${recipient.deviceCount} ${recipient.deviceCount === 1 ? 'device' : 'devices'}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+
+                return (
+                  <TableRow key={recipient.userId}>
+                    <TableCell className="min-w-[220px]">
+                      <div className="max-w-[280px]">
+                        <span className="block truncate font-medium" title={recipient.userId}>
+                          {displayName}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">{secondary}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <RecipientStatusCounts counts={recipient.counts} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {formatDate(recipient.lastUpdatedAt)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

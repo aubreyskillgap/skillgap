@@ -42,6 +42,28 @@ export interface BroadcastRecipient {
   updatedAt: string;
 }
 
+export type RecipientStatusCounts = Record<RecipientStatus, number>;
+
+/** A user's delivery rows collapsed into one dialog row (device-level detail aggregated). */
+export interface BroadcastRecipientGroup {
+  userId: string;
+  firstname: string | null;
+  lastname: string | null;
+  username: string | null;
+  deviceCount: number;
+  counts: RecipientStatusCounts;
+  lastUpdatedAt: string;
+}
+
+export interface BroadcastRecipientSummary {
+  users: number;
+  devices: number;
+  sent: number;
+  failed: number;
+  pruned: number;
+  queued: number;
+}
+
 export interface PaginationMeta {
   total: number;
   perPage: number;
@@ -57,8 +79,9 @@ export interface PaginatedBroadcasts {
 }
 
 export interface PaginatedBroadcastRecipients {
-  data: BroadcastRecipient[];
+  data: BroadcastRecipientGroup[];
   meta: PaginationMeta;
+  summary?: BroadcastRecipientSummary;
 }
 
 export interface AudienceUser {

@@ -66,9 +66,12 @@ export const useBroadcastRecipients = (
       return response.data.data!;
     },
     enabled: !!id,
-    // Refresh while any recipient row is still non-terminal.
+    // Refresh while any user still has a non-terminal (queued) device row. The
+    // response is grouped per user, so look at the aggregated counts.
     refetchInterval: (query) =>
-      query.state.data?.data.some((r) => r.status === 'queued') ? 5000 : false,
+      query.state.data?.data.some((recipient) => (recipient.counts?.queued ?? 0) > 0)
+        ? 5000
+        : false,
   });
 };
 

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAudienceUsers } from '@/hooks/api/queries/use-broadcasts';
 import type { AudienceSegment } from '@/types/broadcast';
 import { AUDIENCE_SEGMENT_OPTIONS } from './broadcast-schema';
+import { formatUserLabel } from './user-label';
 
 interface AudiencePickerProps {
   segment: AudienceSegment;
@@ -94,10 +95,7 @@ export function AudiencePicker({
             <p className="p-4 text-sm text-muted-foreground">No users match your search.</p>
           ) : (
             users.map((user) => {
-              const label =
-                [user.firstname, user.lastname].filter(Boolean).join(' ') ||
-                user.username ||
-                user.id;
+              const label = formatUserLabel(user);
               return (
                 <label
                   key={user.id}
