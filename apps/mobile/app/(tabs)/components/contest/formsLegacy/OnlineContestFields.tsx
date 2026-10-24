@@ -1,9 +1,10 @@
 import Input from "@/components/ui/Input";
+import ThemedSwitch from "@/components/ui/ThemedSwitch";
 import { IOtherUserRecord } from "@/services/user";
 import { AntDesign, Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Control, Controller } from "react-hook-form";
-import { Switch, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface OnlineContestFieldsProps {
   control: Control<any>;
@@ -78,7 +79,7 @@ const OnlineContestFields: React.FC<OnlineContestFieldsProps> = ({
           control={control}
           name="isOpen"
           render={({ field: { onChange, value } }) => (
-            <Switch
+            <ThemedSwitch
               value={value}
               onValueChange={(val) => {
                 onChange(val);
@@ -177,7 +178,7 @@ const OnlineContestFields: React.FC<OnlineContestFieldsProps> = ({
           control={control}
           name="isTeamBased"
           render={({ field: { onChange, value } }) => (
-            <Switch
+            <ThemedSwitch
               value={value}
               disabled={categoryIsTeamBased}
               onValueChange={(val) => {

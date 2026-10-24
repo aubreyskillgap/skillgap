@@ -1,6 +1,7 @@
 import React from "react";
 import { Controller } from "react-hook-form";
-import { StyleSheet, Text, View, Switch } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import ThemedSwitch from "@/components/ui/ThemedSwitch";
 import { SectionProps, CreateContestFormValues } from "../types";
 
 interface DiscoveryToggleProps extends SectionProps {}
@@ -52,11 +53,7 @@ const DiscoveryToggle: React.FC<DiscoveryToggleProps> = ({
                 Allow anyone to discover and join your contest from the Arena.
               </Text>
             </View>
-            <Switch
-              value={value}
-              onValueChange={onChange}
-              trackColor={{ false: "#767577", true: "#1D9BF0" }}
-            />
+            <ThemedSwitch value={value} onValueChange={onChange} />
           </View>
         </View>
       )}

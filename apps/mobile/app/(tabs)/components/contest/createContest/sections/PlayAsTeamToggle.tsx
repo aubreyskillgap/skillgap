@@ -1,6 +1,7 @@
 import React from "react";
 import { Controller, Control } from "react-hook-form";
-import { StyleSheet, Text, View, Switch } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import ThemedSwitch from "@/components/ui/ThemedSwitch";
 import { CreateContestFormValues } from "../types";
 
 interface PlayAsTeamToggleProps {
@@ -48,11 +49,10 @@ const PlayAsTeamToggle: React.FC<PlayAsTeamToggleProps> = ({
               Form teams with your friends for a group vs group contest.
             </Text>
           </View>
-          <Switch
+          <ThemedSwitch
             value={value}
             disabled={categoryIsTeamBased}
             onValueChange={onChange}
-            trackColor={{ false: "#767577", true: "#1D9BF0" }}
           />
         </View>
       )}

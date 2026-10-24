@@ -2,7 +2,8 @@ import { useUserContext } from "@/hooks/useAppContext";
 import { useTheme } from "@/hooks/useThemeContext";
 import { useUpdatePreferences } from "@/hooks/api/mutations/useUpdatePreferences";
 import { useState, useEffect } from "react";
-import { Switch, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import ThemedSwitch from "@/components/ui/ThemedSwitch";
 
 const Utilities = () => {
   const { theme, setTheme } = useTheme();
@@ -59,7 +60,7 @@ const Utilities = () => {
           >
             Open to contest
           </Text>
-          <Switch
+          <ThemedSwitch
             value={isOpenToContest}
             onValueChange={() => {
               const newContest = !isOpenToContest;
@@ -105,7 +106,7 @@ const Utilities = () => {
           >
             Light or Dark Mode
           </Text>
-          <Switch
+          <ThemedSwitch
             value={isDarkMode}
             onValueChange={() => {
               const newMode = !isDarkMode;

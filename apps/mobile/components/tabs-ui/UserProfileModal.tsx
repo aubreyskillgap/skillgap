@@ -24,8 +24,7 @@ import NetworkImage from "./networkImage";
 import { Media } from "@/services/media";
 import { ChevronLeftIcon } from "react-native-heroicons/outline";
 import { widthPercentageToDP as wp, heightPercentageToDP as hp } from "react-native-responsive-screen";
-
-type SocialType = "twitter" | "instagram" | "tikTok" | "youtube" | "facebook";
+import { normalizeSocialUrl, type SocialType } from "@/services/social";
 
 /** Fixed render order for the social-handles row (D-13). */
 const SOCIAL_ORDER: SocialType[] = ["twitter", "instagram", "tikTok", "youtube", "facebook"];
@@ -36,57 +35,6 @@ const SOCIAL_LABELS: Record<SocialType, string> = {
   tikTok: "Open TikTok profile",
   youtube: "Open YouTube profile",
   facebook: "Open Facebook profile",
-};
-
-/** Hosts a platform icon is allowed to open, per social type (WR-06). */
-const SOCIAL_ALLOWED_HOSTS: Record<SocialType, string[]> = {
-  twitter: ["twitter.com", "x.com"],
-  instagram: ["instagram.com"],
-  tikTok: ["tiktok.com"],
-  youtube: ["youtube.com", "youtu.be"],
-  facebook: ["facebook.com"],
-};
-
-/**
- * Normalize a stored social handle to an explicit platform URL before opening.
- * A value that already looks like an absolute URL is only accepted when its
- * host is the platform's own domain — otherwise the profile owner could point a
- * labelled social icon at an arbitrary external site (open-redirect/phishing).
- * A bare handle (optionally prefixed with `@`) is mapped to the per-platform
- * template. Returns null for an empty or disallowed handle so nothing is opened.
- */
-export const normalizeSocialUrl = (
-  type: SocialType,
-  handle: string | null | undefined,
-): string | null => {
-  const trimmed = handle?.trim();
-  if (!trimmed) return null;
-
-  const absolute = trimmed.match(/^https?:\/\/([^/?#]+)/i);
-  if (absolute) {
-    const host = absolute[1]
-      .replace(/^.*@/, "") // drop any userinfo
-      .split(":")[0] // drop any port
-      .replace(/^www\./i, "")
-      .toLowerCase();
-    return SOCIAL_ALLOWED_HOSTS[type].includes(host) ? trimmed : null;
-  }
-
-  const username = trimmed.replace(/^@/, "");
-  switch (type) {
-    case "twitter":
-      return `https://twitter.com/${username}`;
-    case "instagram":
-      return `https://instagram.com/${username}`;
-    case "facebook":
-      return `https://facebook.com/${username}`;
-    case "tikTok":
-      return `https://www.tiktok.com/@${username}`;
-    case "youtube":
-      return `https://www.youtube.com/@${username}`;
-    default:
-      return null;
-  }
 };
 
 const UserProfileModal = () => {

@@ -5,96 +5,65 @@ import React from "react";
 import { Image, Linking, Text, TouchableOpacity, View } from "react-native";
 import CountryPicker from "react-native-country-picker-modal";
 import { Router } from "@/services/router";
+import { normalizeSocialUrl, type SocialType } from "@/services/social";
 import SkIcon from "../../assets/icons/sk.svg";
 
-const socials = [
+const socials: { type: SocialType; icon: number }[] = [
   {
-    id: "3",
+    type: "instagram",
     icon: require("../../assets/icons/instagram.png"),
-    url: "https://www.instagram.com",
   },
   {
-    id: "2",
+    type: "twitter",
     icon: require("../../assets/icons/twitter.png"),
-    url: "https://www.twitter.com",
   },
   {
-    id: "4",
+    type: "tikTok",
     icon: require("../../assets/icons/tiktok.png"),
-    url: "https://www.tiktok.com",
   },
   {
-    id: "1",
+    type: "youtube",
     icon: require("../../assets/icons/youtube.png"),
-    url: "https://www.youtube.com",
   },
   {
-    id: "5", // Facebook
+    type: "facebook",
     icon: require("../../assets/icons/facebook-icon.png"),
-    url: "https://www.facebook.com",
   },
 ];
 
 const UserDetails = () => {
   const { theme } = useTheme();
   const { user } = useUserContext();
-  const openSocialLink = (social: any) => {
-    let link = "";
 
-    Logger.info(link);
-    switch (social.id) {
-      case "1":
-        link = user?.socials?.youtube ?? "";
-        break;
-      case "2":
-        link = user?.socials?.twitter ?? "";
-        break;
-      case "3":
-        link = user?.socials?.instagram ?? "";
-        break;
-      case "4":
-        link = user?.socials?.tikTok ?? "";
-        break;
-      case "5":
-        link = "https://facebook.com";
-        break;
-    }
+  /**
+   * A social icon is only shown/opened when the profile actually stores a value
+   * for it. Normalizing through the shared helper gives handles a platform URL
+   * and rejects absolute URLs that point at a foreign host.
+   */
+  const getSocialUrl = (social: { type: SocialType }) =>
+    normalizeSocialUrl(social.type, user?.socials?.[social.type]);
 
-    link = link.toLowerCase();
+  const openSocialLink = (social: { type: SocialType }) => {
+    const link = getSocialUrl(social);
+    if (!link) return;
 
-    link &&
-      Linking.canOpenURL(link).then((supported) => {
+    Linking.canOpenURL(link)
+      .then((supported) => {
         if (supported) {
-          Linking.openURL(link);
-        } else {
-          Logger.error("Failed to open link:", link);
+          return Linking.openURL(link);
         }
+        Logger.error("Failed to open link:", link);
+      })
+      .catch((error) => {
+        Logger.error("Failed to open link:", link, error);
       });
   };
 
-  const hasSocialLink = (social: any) => {
-    let link = "";
+  const hasSocialLink = (social: { type: SocialType }) =>
+    Boolean(getSocialUrl(social));
 
-    switch (social.id) {
-      case "1":
-        link = user?.socials?.youtube ?? "";
-        break;
-      case "2":
-        link = user?.socials?.twitter ?? "";
-        break;
-      case "3":
-        link = user?.socials?.instagram ?? "";
-        break;
-      case "4":
-        link = user?.socials?.tikTok ?? "";
-        break;
-      case "5":
-        link = "https://facebook.com"; // Always show for now as requested
-        break;
-    }
-
-    return link.length > 0;
-  };
+  // Trim so whitespace-only bios are treated the same as a missing bio.
+  const bio = user?.bio?.trim();
 
   return (
     <View
@@ -317,36 +286,38 @@ const UserDetails = () => {
         </View>
       </View>
 
-      <View
-        style={{
-          borderRadius: 10,
-          padding: 16,
-          borderWidth: 1,
-          borderColor: theme == false ? "#E7F4FD" : "#313335",
-          backgroundColor: theme == false ? "#FAFAFA" : "#27292B",
-        }}
-      >
-        <Text
+      {bio ? (
+        <View
           style={{
-            marginBottom: 8,
-            fontWeight: "500",
-            textAlign: "center",
-            color: theme == false ? "#000" : "#fff",
+            borderRadius: 10,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: theme == false ? "#E7F4FD" : "#313335",
+            backgroundColor: theme == false ? "#FAFAFA" : "#27292B",
           }}
         >
-          Bio
-        </Text>
-        <Text
-          style={{
-            color: "#8F8F8F",
-            fontSize: 12,
-            textAlign: "center",
-            lineHeight: 15,
-          }}
-        >
-          {user?.bio ?? "- - - "}
-        </Text>
-      </View>
+          <Text
+            style={{
+              marginBottom: 8,
+              fontWeight: "500",
+              textAlign: "center",
+              color: theme == false ? "#000" : "#fff",
+            }}
+          >
+            Bio
+          </Text>
+          <Text
+            style={{
+              color: "#8F8F8F",
+              fontSize: 12,
+              textAlign: "center",
+              lineHeight: 15,
+            }}
+          >
+            {bio}
+          </Text>
+        </View>
+      ) : null}
 
       <View
         style={{
@@ -358,8 +329,11 @@ const UserDetails = () => {
       >
         {socials
           .filter((item) => hasSocialLink(item))
-          .map((item, index) => (
-            <TouchableOpacity key={index} onPress={() => openSocialLink(item)}>
+          .map((item) => (
+            <TouchableOpacity
+              key={item.type}
+              onPress={() => openSocialLink(item)}
+            >
               <Image
                 source={item.icon}
                 style={{ width: 20, height: 15, marginHorizontal: 3 }}
