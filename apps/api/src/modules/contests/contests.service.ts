@@ -791,6 +791,7 @@ export class ContestsService {
           where: { id: contestId },
           data: {
             state: 'cancelled',
+            isOpen: false,
             escrowTotal: 0,
           },
           include: {
@@ -925,6 +926,7 @@ export class ContestsService {
       where: { id: contestId },
       data: {
         state: 'cancelled',
+        isOpen: false,
         escrowTotal: 0,
         hiddenBy: {
           push: userId,
@@ -1162,6 +1164,7 @@ export class ContestsService {
       where: { 
         settled: false, 
         isOpen: true,
+        state: { not: 'cancelled' },
         host: { deletedAt: null },
         OR: [
           { opponentId: null },
@@ -1234,6 +1237,7 @@ export class ContestsService {
       where: { 
         isGroup: false, 
         settled: false,
+        state: { not: 'cancelled' },
         host: { deletedAt: null },
         OR: [
           { opponentId: null },
