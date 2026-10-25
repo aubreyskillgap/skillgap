@@ -7,7 +7,10 @@ WORKDIR /app
 # ---------- Dependencies ----------
 FROM base AS deps
 
-COPY package.json pnpm-lock.yaml ./
+# pnpm 10 reads `overrides` (and the workspace layout) from pnpm-workspace.yaml.
+# Without it the frozen install sees no overrides and aborts with
+# ERR_PNPM_LOCKFILE_CONFIG_MISMATCH.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # ---------- Build ----------
