@@ -41,6 +41,24 @@ done < .env
 # 2. Sync Status
 echo -e "${GREEN}✅ Config files synchronized via CD.${NC}"
 
+# 2b. Prepare the pre-deploy backup directory BEFORE Docker starts.
+# The db-backup service bind-mounts ./backups/<env>, so Docker would create the
+# parent ./backups as root if it did not exist yet. Creating it here as the
+# deploy user keeps the pre-deploy dump writable without touching the existing
+# backup tree. This only checks access; it never modifies backup data.
+if ! mkdir -p backups 2>/dev/null; then
+    echo -e "${RED}❌ Error: cannot create $(pwd)/backups. Check permissions on $(pwd).${NC}"
+    exit 1
+fi
+if ! touch backups/.predeploy-write-check 2>/dev/null; then
+    echo -e "${RED}❌ Error: $(pwd)/backups is not writable by $(whoami).${NC}"
+    echo -e "${YELLOW}  Fix the directory ownership only (do NOT use -R):${NC}"
+    echo -e "    sudo chown $(whoami) $(pwd)/backups"
+    exit 1
+fi
+rm -f backups/.predeploy-write-check
+echo -e "${GREEN}✅ Pre-deploy backup directory is writable: $(pwd)/backups${NC}"
+
 # 3. Pull and Start Infrastructure (Registry-First)
 echo -e "${YELLOW}📥 Pulling latest images from registry...${NC}"
 docker compose -p $APP_NAME -f $COMPOSE_FILE pull
@@ -70,9 +88,15 @@ echo -e "${GREEN}  DB is ready!${NC}"
 
 # 5. Run Database Migrations
 echo -e "${YELLOW}🔄 Backing up the database before migrations...${NC}"
-mkdir -p backups
-docker exec $DB_CONTAINER pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc \
-    > "backups/predeploy-$(date +%Y%m%d-%H%M%S).dump"
+DUMP_FILE="backups/predeploy-$(date +%Y%m%d-%H%M%S).dump"
+# `backups/` was created and verified writable in step 2b, before Docker could
+# claim it. Abort before migrations if the dump cannot be written.
+if ! docker exec $DB_CONTAINER pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "$DUMP_FILE"; then
+    echo -e "${RED}❌ Pre-deploy backup failed; aborting before migrations.${NC}"
+    rm -f "$DUMP_FILE"
+    exit 1
+fi
+echo -e "${GREEN}✅ Backup written to $DUMP_FILE${NC}"
 
 echo -e "${YELLOW}🔄 Running database migrations...${NC}"
 # Production runs `migrate deploy` only. Never add `prisma db push` here: it
