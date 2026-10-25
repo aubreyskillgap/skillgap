@@ -130,12 +130,23 @@ export const isShareable = (contest: IContest): boolean =>
   !contest.settled;
 
 /**
+ * Public website origin used when the server did not send a `shareUrl`
+ * (e.g. an API image that predates D-07/SHARE-01). Driven by
+ * `EXPO_PUBLIC_WEBSITE_URL` so a build pointed at staging shares staging
+ * links instead of silently falling back to the production origin.
+ * Production default is kept for builds that do not set the variable.
+ */
+const WebsiteBaseUrl = (
+  process.env.EXPO_PUBLIC_WEBSITE_URL || "https://skillgap.co"
+).replace(/\/+$/, "");
+
+/**
  * D-06: the fixed share message + the canonical PLURAL URL. Prefers the
  * server-assembled `shareUrl` (the source of truth) and falls back to a
  * client-built plural path — never the singular `/contest/` (T-06-14).
  */
 export const shareContest = async (contest: IContest): Promise<void> => {
-  const url = contest.shareUrl ?? `https://skillgap.co/contests/${contest.id}`;
+  const url = contest.shareUrl || `${WebsiteBaseUrl}/contests/${contest.id}`;
   try {
     await Share.share({
       message: `Come play this contest on Skillgap: ${url}`,

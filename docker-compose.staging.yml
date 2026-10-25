@@ -68,6 +68,11 @@ services:
       NODE_ENV: staging
       PORT: 3500
       NODE_OPTIONS: --max-old-space-size=1536
+      # Explicit per-environment PUBLIC WEBSITE origin. The API assembles contest
+      # share links from WEBSITE_URL (ContestsService.shareUrlFor); without this
+      # override the container inherits .env and emits production share links
+      # while running against staging. Keep it next to NEXT_PUBLIC_API_BASE_URL.
+      WEBSITE_URL: http://76.13.252.153:3001
     depends_on:
       - db-staging
       - redis-staging
