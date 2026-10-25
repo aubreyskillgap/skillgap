@@ -11,14 +11,18 @@ const listeners: Set<AuthChangeListener> = new Set();
 /**
  * Set a cookie (client-side)
  */
-function setCookie(name: string, value: string, days: number = 7) {
+function setCookie(name: string, value: string, days = 7) {
     if (typeof document === 'undefined') return;
 
     const expires = new Date();
     expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
 
-    // Add Secure flag in production for HTTPS-only cookies
-    const secure = process.env.NODE_ENV === 'production' ? ';Secure' : '';
+    // Only mark the cookie Secure when the page is actually served over HTTPS.
+    // `process.env.NODE_ENV` is inlined as "production" at build time by Next.js,
+    // so it says nothing about the runtime origin (staging is served over plain
+    // HTTP). Browsers silently drop Secure cookies on insecure origins, which
+    // made the middleware see no token and bounce /dashboard back to login.
+    const secure = window.location.protocol === 'https:' ? ';Secure' : '';
 
     document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/;SameSite=Strict${secure}`;
 }
@@ -38,7 +42,9 @@ function deleteCookie(name: string) {
 export class TokenStorage {
     private static notifyListeners(): void {
         const isAuth = this.isAuthenticated();
-        listeners.forEach((listener) => listener(isAuth));
+        listeners.forEach((listener) => {
+            listener(isAuth);
+        });
     }
 
     /**

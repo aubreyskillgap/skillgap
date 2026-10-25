@@ -26,19 +26,25 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
     redirect("/auth/login");
   }
 
+  // `redirect()` signals via a thrown NEXT_REDIRECT error, so it must never be
+  // called from inside a try/catch that swallows all errors — the catch would
+  // turn the /unauthorized redirect into a /auth/login redirect, which the
+  // middleware then bounces back to /dashboard (infinite redirect loop).
+  let roles: string[] = [];
+
   try {
     const payloadBase64 = accessToken.split(".")[1];
     const payloadJson = Buffer.from(payloadBase64, "base64").toString();
     const payload = JSON.parse(payloadJson);
-
-    const roles = payload.roles || [];
-    const isAuthorized = roles.some((role: string) => role !== "user");
-
-    if (!isAuthorized) {
-      redirect("/unauthorized");
-    }
-  } catch (error) {
+    roles = payload.roles || [];
+  } catch {
     redirect("/auth/login");
+  }
+
+  const isAuthorized = roles.some((role: string) => role !== "user");
+
+  if (!isAuthorized) {
+    redirect("/unauthorized");
   }
 
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
