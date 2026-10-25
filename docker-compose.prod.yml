@@ -75,6 +75,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://api.skillgap.co/api/v1
     container_name: skillgap-web
     restart: unless-stopped
     env_file:
@@ -83,6 +85,8 @@ services:
       NODE_ENV: production
       HOSTNAME: "0.0.0.0"
       PORT: 3000
+      # Explicit per-environment API origin. Overrides any value in .env.
+      NEXT_PUBLIC_API_BASE_URL: https://api.skillgap.co/api/v1
     depends_on:
       - api
     ports:

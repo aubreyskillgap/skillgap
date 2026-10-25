@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './base-url';
 import { API_ENDPOINTS } from './endpoints';
 import type { ContestPreview } from '@/types/contest-preview';
 import type { PublicSystemSettings } from '@/types/system-settings';
@@ -12,9 +13,6 @@ import type { PublicSystemSettings } from '@/types/system-settings';
  * fail the production build even though the page promises a fallback (review
  * M2 / T-06-07b). `null` drives the unavailable/fallback branch.
  */
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.skillgap.co/api/v1';
 
 /**
  * Cache tag for the secret-free public settings payload consumed by the

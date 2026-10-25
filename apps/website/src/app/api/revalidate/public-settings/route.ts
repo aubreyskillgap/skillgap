@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { API_BASE_URL } from "@/lib/api/base-url";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { PUBLIC_SETTINGS_CACHE_TAG } from "@/lib/api/server";
 
@@ -19,8 +20,6 @@ import { PUBLIC_SETTINGS_CACHE_TAG } from "@/lib/api/server";
  * `manage settings`). A 2xx there means the caller is allowed to purge; we
  * never return or inspect the payload (it contains decrypted credentials).
  */
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.skillgap.co/api/v1";
 
 function getToken(request: NextRequest): string | null {
   const header = request.headers.get("authorization");

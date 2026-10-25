@@ -51,9 +51,11 @@ jobs:
           if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
             echo "tag=prod" >> $GITHUB_OUTPUT
             echo "latest=latest" >> $GITHUB_OUTPUT
+            echo "api_base=https://api.skillgap.co/api/v1" >> $GITHUB_OUTPUT
           else
             echo "tag=staging" >> $GITHUB_OUTPUT
             echo "latest=staging" >> $GITHUB_OUTPUT
+            echo "api_base=http://76.13.252.153:3501/api/v1" >> $GITHUB_OUTPUT
           fi
 
       - name: Set up Docker Buildx
@@ -92,9 +94,11 @@ jobs:
           if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
             echo "tag=prod" >> $GITHUB_OUTPUT
             echo "latest=latest" >> $GITHUB_OUTPUT
+            echo "api_base=https://api.skillgap.co/api/v1" >> $GITHUB_OUTPUT
           else
             echo "tag=staging" >> $GITHUB_OUTPUT
             echo "latest=staging" >> $GITHUB_OUTPUT
+            echo "api_base=http://76.13.252.153:3501/api/v1" >> $GITHUB_OUTPUT
           fi
 
       - name: Set up Docker Buildx
@@ -113,10 +117,26 @@ jobs:
           file: ./Dockerfile.web
           push: true
           build-args: |
-            NEXT_PUBLIC_API_BASE_URL=${{ steps.vars.outputs.tag == 'prod' && 'https://api.skillgap.co/api/v1' || 'http://76.13.252.153:3501/api/v1' }}
+            NEXT_PUBLIC_API_BASE_URL=${{ steps.vars.outputs.api_base }}
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/skillgap-web:${{ steps.vars.outputs.latest }}
             ${{ secrets.DOCKER_USERNAME }}/skillgap-web:${{ steps.vars.outputs.tag }}
             ${{ secrets.DOCKER_USERNAME }}/skillgap-web:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Next.js freezes NEXT_PUBLIC_* at build time, so a wrong/missing build
+      # arg cannot be fixed at runtime. Fail the pipeline unless the pushed
+      # image actually contains the environment-specific API base URL.
+      - name: Verify baked API base URL
+        env:
+          EXPECTED_API_BASE_URL: ${{ steps.vars.outputs.api_base }}
+          WEB_IMAGE: ${{ secrets.DOCKER_USERNAME }}/skillgap-web:${{ steps.vars.outputs.tag }}
+        run: |
+          docker pull "$WEB_IMAGE"
+          if ! docker run --rm "$WEB_IMAGE" \
+            sh -lc "grep -r -q -F '$EXPECTED_API_BASE_URL' /app/apps/website/.next"; then
+            echo "ERROR: $WEB_IMAGE does not bake $EXPECTED_API_BASE_URL" >&2
+            exit 1
+          fi
+          echo "Verified $WEB_IMAGE bakes $EXPECTED_API_BASE_URL"

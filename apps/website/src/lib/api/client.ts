@@ -6,6 +6,7 @@ import axios, {
     InternalAxiosRequestConfig,
 } from 'axios';
 import { TokenStorage } from '@/lib/auth/token-storage';
+import { API_BASE_URL } from './base-url';
 import { API_ENDPOINTS } from './endpoints';
 
 /**
@@ -33,9 +34,6 @@ function redirectToLoginIfProtected(): void {
         window.location.href = '/auth/login';
     }
 }
-
-const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.skillgap.co/api/v1';
 
 /**
  * Create axios instance with base configuration

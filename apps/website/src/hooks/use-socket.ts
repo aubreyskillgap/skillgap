@@ -3,8 +3,9 @@
 import { useRef, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { TokenStorage } from '@/lib/auth/token-storage';
+import { API_BASE_URL } from '@/lib/api/base-url';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api/v1', '')?.replace(/\/$/, '') || 'https://api.skillgap.co';
+const BASE_URL = API_BASE_URL.replace(/\/api\/v1$/, '');
 
 export const useSocket = (namespace: string, token: string | null) => {
   const socket = useRef<Socket | null>(null);

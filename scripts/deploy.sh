@@ -10,10 +10,14 @@ if [ "$ENV" == "prod" ]; then
     APP_NAME="skillgap"
     API_CONTAINER="skillgap-api"
     DB_CONTAINER="skillgap-db"
+    WEB_CONTAINER="skillgap-web"
+    EXPECTED_API_BASE_URL="https://api.skillgap.co/api/v1"
 else
     APP_NAME="skillgap-$ENV"
     API_CONTAINER="skillgap-api-$ENV"
     DB_CONTAINER="skillgap-db-$ENV"
+    WEB_CONTAINER="skillgap-web-$ENV"
+    EXPECTED_API_BASE_URL="http://76.13.252.153:3501/api/v1"
 fi
 
 # Colors for output
@@ -85,6 +89,17 @@ while ! docker exec $DB_CONTAINER pg_isready -U $POSTGRES_USER > /dev/null 2>&1;
     fi
 done
 echo -e "${GREEN}  DB is ready!${NC}"
+
+# 4b. Verify the web image was built for THIS environment.
+# NEXT_PUBLIC_API_BASE_URL is frozen into the image at build time, so a
+# wrong-tagged image (e.g. the production build pulled into staging) cannot be
+# corrected at runtime. Check the baked bundle before migrating.
+if ! docker exec "$WEB_CONTAINER" sh -lc "grep -r -q -F '$EXPECTED_API_BASE_URL' /app/apps/website/.next"; then
+    echo -e "${RED}❌ Error: $WEB_CONTAINER does not bake $EXPECTED_API_BASE_URL.${NC}"
+    echo -e "${YELLOW}  The pulled image targets a different environment. Check the CI tag/build args.${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✅ Web image targets $EXPECTED_API_BASE_URL${NC}"
 
 # 5. Run Database Migrations
 echo -e "${YELLOW}🔄 Backing up the database before migrations...${NC}"

@@ -95,6 +95,9 @@ services:
       NODE_ENV: staging
       HOSTNAME: "0.0.0.0"
       PORT: 3000
+      # Explicit per-environment API origin. Overrides any value in .env so a
+      # staging web container can never be pointed at the production API.
+      NEXT_PUBLIC_API_BASE_URL: http://76.13.252.153:3501/api/v1
     depends_on:
       - api-staging
     ports:
