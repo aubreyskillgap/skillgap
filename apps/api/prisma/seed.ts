@@ -195,25 +195,52 @@ async function seedSuperAdmin() {
   
   const adminEmail = 'mail@skillgap.co';
   const username = 'skillgap';
+  const seedPhone = '+2340000000000';
   const rawPassword = process.env.SUPER_ADMIN_PASSWORD || 'Password.1';
   const hashedPassword = await argon.hash(rawPassword);
 
-  // 1. Upsert Super Admin User
-  const adminUser = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: {}, // Don't override existing details if user is already created/modified
-    create: {
-      firstname: 'skillgap',
-      lastname: 'admin',
-      email: adminEmail,
-      username: username,
-      password: hashedPassword,
-      status: 'active',
-      phone: '+2340000000000', // Required placeholder or remove if optional
-    }
-  });
+  // 1. Resolve the Super Admin WITHOUT creating a duplicate.
+  //    The old upsert keyed only on `email`, so an existing admin row that kept
+  //    the seed `phone` (or `username`) under a different email made the create
+  //    branch fail with P2002 on that other unique column. Probe every unique
+  //    seed identity and reuse the first match; never overwrite its details.
+  const findExistingAdmin = async () =>
+    (await prisma.user.findUnique({ where: { email: adminEmail } })) ??
+    (await prisma.user.findUnique({ where: { username } })) ??
+    (await prisma.user.findUnique({ where: { phone: seedPhone } }));
 
-  console.log(`✅ Super Admin user seeded (${adminEmail})`);
+  let adminUser = await findExistingAdmin();
+
+  if (adminUser) {
+    console.log(`✅ Super Admin user found (${adminUser.email}); reusing it`);
+  } else {
+    try {
+      adminUser = await prisma.user.create({
+        data: {
+          firstname: 'skillgap',
+          lastname: 'admin',
+          email: adminEmail,
+          username: username,
+          password: hashedPassword,
+          status: 'active',
+          phone: seedPhone,
+        },
+      });
+    } catch (error) {
+      // A concurrent insert can still win the race after the probe above.
+      if ((error as { code?: string }).code !== 'P2002') {
+        throw error;
+      }
+      adminUser = await findExistingAdmin();
+    }
+
+    if (!adminUser) {
+      throw new Error(
+        'Super admin user could not be created or resolved by email, username, or phone',
+      );
+    }
+    console.log(`✅ Super Admin user seeded (${adminUser.email})`);
+  }
 
   // 2. Assign Super Admin Role
   const role = await prisma.role.findUnique({ where: { name: 'super admin' } });
