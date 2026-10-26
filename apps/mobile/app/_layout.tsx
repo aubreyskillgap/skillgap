@@ -23,6 +23,14 @@ import { CHAT_ROUTE_BASE } from "@/services/chat";
 import { SessionStore } from "@/services/sessionStore";
 import { Logger } from "@/services/logger";
 import { PendingDeepLink, usePendingDeepLink } from "@/services/pendingDeepLink";
+import { useAppVersion } from "@/hooks/api/queries/useAppVersion";
+import { compareVersions, getCurrentAppVersion } from "@/services/appVersion";
+import {
+  getDismissedUpdateVersion,
+  setDismissedUpdateVersion,
+} from "@/services/storageHelpers";
+import { UpdateBanner } from "@/components/app-update/UpdateBanner";
+import { ForceUpdateModal } from "@/components/app-update/ForceUpdateModal";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -60,6 +68,47 @@ function RootLayoutContent() {
   const pendingContestId = usePendingDeepLink((s) => s.contestId);
   const [one, setOne] = useState<number>(4);
   const [appKey, setAppKey] = useState(0);
+
+  // Release gate. This hook must run before the region/maintenance early returns
+  // (hooks cannot be conditional) so an obsolete build can outrank maintenance.
+  // The fetch opts out of maintenance tracking, so its 200 can never clear the
+  // maintenance gate. Every policy read below is optional-chained: an
+  // undefined/failed query is the fail-open state and renders no prompt.
+  const { data: appVersion, refetch } = useAppVersion();
+  const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
+  const [dismissedLoaded, setDismissedLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getDismissedUpdateVersion()
+      .then((value) => {
+        if (!active) return;
+        setDismissedVersion(value);
+        setDismissedLoaded(true);
+      })
+      .catch(() => {
+        if (active) setDismissedLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const currentVersion = getCurrentAppVersion();
+  const minimumVersion = appVersion?.minimumVersion ?? null;
+  const latestVersion = appVersion?.latestVersion ?? null;
+  const updateUrl =
+    Platform.OS === "ios"
+      ? appVersion?.updateUrls?.ios ?? null
+      : appVersion?.updateUrls?.android ?? null;
+
+  // compareVersions returns 0 when a side is missing, so a failed/empty policy
+  // can never force a block.
+  const requiresUpdate = compareVersions(currentVersion, minimumVersion) < 0;
+  const optionalUpdate =
+    !requiresUpdate &&
+    compareVersions(currentVersion, latestVersion) < 0 &&
+    dismissedVersion !== latestVersion;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -158,7 +207,7 @@ function RootLayoutContent() {
     return <RegionBlockScreen />;
   }
 
-  if (isMaintenance) {
+  if (isMaintenance && !requiresUpdate) {
     return <MaintenanceScreen />;
   }
 
@@ -174,6 +223,30 @@ function RootLayoutContent() {
           </Stack>
         )}
       </View>
+
+      {/* Forced tier outranks maintenance and has no dismissal path. */}
+      <ForceUpdateModal
+        visible={one === 0 && requiresUpdate}
+        currentVersion={currentVersion}
+        latestVersion={latestVersion}
+        updateUrl={updateUrl}
+        onRetry={() => refetch()}
+      />
+
+      {/* Optional tier: only after the stored dismissal has resolved, so it is
+          not flashed before AsyncStorage returns. */}
+      {one === 0 && dismissedLoaded && optionalUpdate && latestVersion ? (
+        <UpdateBanner
+          latestVersion={latestVersion}
+          updateUrl={updateUrl}
+          onDismiss={() => {
+            setDismissedVersion(latestVersion);
+            setDismissedUpdateVersion(latestVersion).catch(() => {
+              // Persistence is best-effort; the in-memory hide still applies.
+            });
+          }}
+        />
+      ) : null}
     </SafeAreaProvider>
   );
 }
