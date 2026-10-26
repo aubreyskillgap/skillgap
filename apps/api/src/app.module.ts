@@ -33,6 +33,7 @@ import { BlocksModule } from './modules/blocks/blocks.module';
 import { AdminInvitesModule } from './modules/admin-invites/admin-invites.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { SystemSettingsModule } from './modules/system-settings/system-settings.module';
+import { AppVersionModule } from './modules/app-version/app-version.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { BroadcastModule } from './modules/broadcast/broadcast.module';
 @Module({
@@ -75,6 +76,7 @@ import { BroadcastModule } from './modules/broadcast/broadcast.module';
     AdminInvitesModule,
     DashboardModule,
     SystemSettingsModule,
+    AppVersionModule,
     ChatModule,
     BroadcastModule,
   ],
