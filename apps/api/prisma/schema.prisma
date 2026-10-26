@@ -573,6 +573,16 @@ model SystemSettings {
   allowedCountries    String[] @default([])
   regionGatingEnabled Boolean  @default(false)
 
+  // Quick task 261026-k07 - mobile release policy (dashboard-managed).
+  // Additive nullable plaintext. NULL means "fall back to the corresponding
+  // APP_LATEST_VERSION / APP_MIN_VERSION / APP_IOS_UPDATE_URL /
+  // APP_ANDROID_UPDATE_URL environment value", so a cleared field never
+  // disables update prompts or the public download link.
+  appLatestVersion    String?
+  appMinimumVersion   String?
+  appIosUpdateUrl     String?
+  appAndroidUpdateUrl String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

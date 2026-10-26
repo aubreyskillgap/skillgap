@@ -12,6 +12,14 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import {
+  IsAppReleaseUrl,
+  IsAppVersionRangeValid,
+} from './app-version-range.validator';
+import {
+  APP_VERSION_MESSAGE,
+  APP_VERSION_PATTERN,
+} from 'src/common/utils/app-version';
 
 export class UpdateSystemSettingsDto {
   @IsNumber()
@@ -141,34 +149,35 @@ export class UpdateSystemSettingsDto {
   // (dashboard/system-settings/page.tsx), so validation is skipped for '' only;
   // `@IsOptional()` continues to skip null/undefined.
   @IsOptional()
-  @ValidateIf((o) => o.contactPhone !== '')
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.contactPhone !== '')
   @Matches(/^[+\d][\d\s]{6,}$/, {
-    message: 'contactPhone must be a valid phone number, e.g. +234 90 3972 8166',
+    message:
+      'contactPhone must be a valid phone number, e.g. +234 90 3972 8166',
   })
   contactPhone?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.contactEmail !== '')
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.contactEmail !== '')
   @IsEmail()
   contactEmail?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.socialX !== '')
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.socialX !== '')
   @IsUrl({ protocols: ['https'], require_protocol: true })
   socialX?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.socialInstagram !== '')
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.socialInstagram !== '')
   @IsUrl({ protocols: ['https'], require_protocol: true })
   socialInstagram?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.socialLinkedin !== '')
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.socialLinkedin !== '')
   @IsUrl({ protocols: ['https'], require_protocol: true })
   socialLinkedin?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.socialTiktok !== '')
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.socialTiktok !== '')
   @IsUrl({ protocols: ['https'], require_protocol: true })
   socialTiktok?: string;
 
@@ -199,4 +208,39 @@ export class UpdateSystemSettingsDto {
   @ValidateIf((_o, value) => value !== undefined)
   @IsBoolean()
   regionGatingEnabled?: boolean;
+
+  // Quick task 261026-k07 — mobile release policy (dashboard-managed).
+  //
+  // NULL/'' means "fall back to the APP_* env value". Each field must be
+  // declared here or the global `forbidNonWhitelisted` pipe 400s a legitimate
+  // all-fields admin save. Versions accept an optional leading `v` (normalized
+  // to the canonical form in the service); URLs must be absolute https without
+  // embedded credentials (T-k07-01). The cross-field guard is fast feedback
+  // only — the service re-checks min<=latest against the merged DB+env policy.
+  @IsOptional()
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.appLatestVersion !== '')
+  @Matches(APP_VERSION_PATTERN, {
+    message: `appLatestVersion ${APP_VERSION_MESSAGE}`,
+  })
+  appLatestVersion?: string;
+
+  @IsOptional()
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.appMinimumVersion !== '')
+  @Matches(APP_VERSION_PATTERN, {
+    message: `appMinimumVersion ${APP_VERSION_MESSAGE}`,
+  })
+  @IsAppVersionRangeValid()
+  appMinimumVersion?: string;
+
+  @IsOptional()
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.appIosUpdateUrl !== '')
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @IsAppReleaseUrl()
+  appIosUpdateUrl?: string;
+
+  @IsOptional()
+  @ValidateIf((o: UpdateSystemSettingsDto) => o.appAndroidUpdateUrl !== '')
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @IsAppReleaseUrl()
+  appAndroidUpdateUrl?: string;
 }

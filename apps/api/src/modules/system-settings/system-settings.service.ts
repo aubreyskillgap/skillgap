@@ -1,11 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UpdateSystemSettingsDto } from './dto/update-system-settings.dto';
-import { CommissionType, SystemSettings } from '@skillgap/prisma';
+import { CommissionType, Prisma, SystemSettings } from '@skillgap/prisma';
+import {
+  AppVersionInfo,
+  compareAppVersions,
+  parseAppUrl,
+  parseAppVersion,
+} from 'src/common/utils/app-version';
 import * as crypto from 'crypto';
+
+type AppSettingField =
+  | 'appLatestVersion'
+  | 'appMinimumVersion'
+  | 'appIosUpdateUrl'
+  | 'appAndroidUpdateUrl';
+
+type DraftKind = 'version' | 'url';
 
 @Injectable()
 export class SystemSettingsService {
+  private readonly logger = new Logger(SystemSettingsService.name);
   private readonly encryptionKey: Buffer;
   // WR-07: keys that may previously have been used to encrypt values at rest.
   // Tried in order after `encryptionKey` on read so that introducing the
@@ -30,7 +46,10 @@ export class SystemSettingsService {
   private cacheExpiresAt: number = 0;
   private readonly CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
-  constructor(private prisma: PrismaService) {
+  constructor(
+    private prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {
     // WR-05: derive the AES key from an EXPLICIT secret when provided, otherwise
     // from DATABASE_URL for backwards compatibility with values already
     // encrypted at rest. There is intentionally NO hardcoded fallback constant:
@@ -78,12 +97,12 @@ export class SystemSettingsService {
   private decrypt(text: string): string {
     if (!text || !text.includes(':')) return text; // Not encrypted or malformed
     const textParts = text.split(':');
-    const iv = Buffer.from(textParts.shift() as string, 'hex');
+    const iv = Buffer.from(textParts.shift() ?? '', 'hex');
     const encryptedText = Buffer.from(textParts.join(':'), 'hex');
     for (const key of [this.encryptionKey, ...this.legacyDecryptionKeys]) {
       try {
         const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
-        let decrypted = decipher.update(encryptedText as any, 'hex', 'utf8');
+        let decrypted = decipher.update(encryptedText).toString('utf8');
         decrypted += decipher.final('utf8');
         return decrypted;
       } catch {
@@ -100,7 +119,7 @@ export class SystemSettingsService {
       return this.cachedSettings;
     }
 
-    let settings = await this.prisma.systemSettings.upsert({
+    const settings = await this.prisma.systemSettings.upsert({
       where: { id: 'default' },
       update: {},
       create: { id: 'default' },
@@ -122,22 +141,47 @@ export class SystemSettingsService {
   }
 
   async updateSettings(dto: UpdateSystemSettingsDto) {
-    const dataToUpdate: any = { ...dto };
+    const dataToUpdate: Prisma.SystemSettingsUncheckedUpdateInput = { ...dto };
 
     // Encrypt sensitive fields. WR-07: a blank/missing secret means "leave the
     // stored value unchanged", never "erase it". The admin form posts every
     // field on save and a decrypt failure also yields '', so without this a key
     // change followed by a form save would persist '' over the stored ciphertext
     // and permanently destroy the credential.
-    if (dataToUpdate.paystackSecretKey) {
-      dataToUpdate.paystackSecretKey = this.encrypt(dataToUpdate.paystackSecretKey);
+    const paystackSecretKey = dataToUpdate.paystackSecretKey;
+    if (typeof paystackSecretKey === 'string' && paystackSecretKey) {
+      dataToUpdate.paystackSecretKey = this.encrypt(paystackSecretKey);
     } else {
       delete dataToUpdate.paystackSecretKey;
     }
-    if (dataToUpdate.cloudinaryApiSecret) {
-      dataToUpdate.cloudinaryApiSecret = this.encrypt(dataToUpdate.cloudinaryApiSecret);
+    const cloudinaryApiSecret = dataToUpdate.cloudinaryApiSecret;
+    if (typeof cloudinaryApiSecret === 'string' && cloudinaryApiSecret) {
+      dataToUpdate.cloudinaryApiSecret = this.encrypt(cloudinaryApiSecret);
     } else {
       delete dataToUpdate.cloudinaryApiSecret;
+    }
+
+    const stored = await this.getSettings();
+
+    // T-k07-03: validate min<=latest against the MERGED effective policy, not
+    // just the payload. A cleared field ('' -> NULL) must resolve through the
+    // env tier, so this runs before the normalized fields are written.
+    this.assertReleasePolicyConsistent(dto, stored);
+
+    // Pitfall 1: never persist '' as a "cleared" value. Blank/whitespace
+    // normalizes to NULL so the read path falls back to APP_*.
+    const appFields: ReadonlyArray<[AppSettingField, DraftKind]> = [
+      ['appLatestVersion', 'version'],
+      ['appMinimumVersion', 'version'],
+      ['appIosUpdateUrl', 'url'],
+      ['appAndroidUpdateUrl', 'url'],
+    ];
+    for (const [field, kind] of appFields) {
+      if (Object.prototype.hasOwnProperty.call(dto, field)) {
+        dataToUpdate[field] = this.normalizeDraft(kind, dto[field]);
+      } else {
+        delete dataToUpdate[field];
+      }
     }
 
     const settings = await this.prisma.systemSettings.upsert({
@@ -145,7 +189,7 @@ export class SystemSettingsService {
       update: dataToUpdate,
       create: {
         id: 'default',
-        ...dataToUpdate,
+        ...(dataToUpdate as Prisma.SystemSettingsUncheckedCreateInput),
       },
     });
 
@@ -167,8 +211,160 @@ export class SystemSettingsService {
   /**
    * Helper to calculate a commission value based on type
    */
-  calculateCommission(amount: number, rate: number, type: CommissionType | string): number {
+  calculateCommission(
+    amount: number,
+    rate: number,
+    type: CommissionType,
+  ): number {
     return type === 'percentage' ? amount * (rate / 100) : rate;
+  }
+
+  /**
+   * Quick task 261026-k07 — effective mobile release policy.
+   *
+   * DB first, env fallback. Blank/NULL DB values always fall through; a
+   * non-empty but invalid DB value is logged (column/source only, never the
+   * value) and falls through too, so a manual DB edit can never disable update
+   * prompts while a valid env value exists. Returns the same shape the public
+   * `/app/version` route has always served.
+   */
+  async getAppVersionPolicy(): Promise<AppVersionInfo> {
+    const s = await this.getSettings();
+    return {
+      latestVersion: this.resolveVersion(
+        'appLatestVersion',
+        'APP_LATEST_VERSION',
+        s.appLatestVersion,
+      ),
+      minimumVersion: this.resolveVersion(
+        'appMinimumVersion',
+        'APP_MIN_VERSION',
+        s.appMinimumVersion,
+      ),
+      updateUrls: {
+        ios: this.resolveUrl(
+          'appIosUpdateUrl',
+          'APP_IOS_UPDATE_URL',
+          s.appIosUpdateUrl,
+        ),
+        android: this.resolveUrl(
+          'appAndroidUpdateUrl',
+          'APP_ANDROID_UPDATE_URL',
+          s.appAndroidUpdateUrl,
+        ),
+      },
+    };
+  }
+
+  /** DB tier -> env tier for a version, validated at both tiers. */
+  private resolveVersion(
+    column: string,
+    envKey: string,
+    stored: string | null | undefined,
+  ): string | null {
+    const dbRaw = typeof stored === 'string' ? stored.trim() : '';
+    if (dbRaw) {
+      const parsed = parseAppVersion(dbRaw);
+      if (parsed) {
+        return parsed;
+      }
+      this.logger.warn(
+        `${column} in system settings is not a valid app version; falling back to ${envKey}`,
+      );
+    }
+
+    const envRaw = this.config.get<string>(envKey)?.trim() ?? '';
+    if (!envRaw) {
+      return null;
+    }
+    const parsedEnv = parseAppVersion(envRaw);
+    if (!parsedEnv) {
+      this.logger.warn(`${envKey} is not a valid app version`);
+      return null;
+    }
+    return parsedEnv;
+  }
+
+  /** DB tier -> env tier for an https URL, validated at both tiers. */
+  private resolveUrl(
+    column: string,
+    envKey: string,
+    stored: string | null | undefined,
+  ): string | null {
+    const dbRaw = typeof stored === 'string' ? stored.trim() : '';
+    if (dbRaw) {
+      const parsed = parseAppUrl(dbRaw);
+      if (parsed) {
+        return parsed;
+      }
+      this.logger.warn(
+        `${column} in system settings is not a valid https URL; falling back to ${envKey}`,
+      );
+    }
+
+    const envRaw = this.config.get<string>(envKey)?.trim() ?? '';
+    if (!envRaw) {
+      return null;
+    }
+    const parsedEnv = parseAppUrl(envRaw);
+    if (!parsedEnv) {
+      this.logger.warn(`${envKey} is not a valid https URL`);
+      return null;
+    }
+    return parsedEnv;
+  }
+
+  /**
+   * Trim + `v`-strip versions; map ''/whitespace/null/undefined to `null`.
+   * Never returns `undefined`, so "present but cleared" stays distinguishable
+   * from "absent" when the merged policy is computed.
+   */
+  private normalizeDraft(kind: DraftKind, value: unknown): string | null {
+    if (typeof value !== 'string') {
+      return null;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return null;
+    }
+    if (kind === 'version') {
+      const canonical = trimmed.replace(/^[vV]/, '');
+      return canonical || null;
+    }
+    return trimmed;
+  }
+
+  /**
+   * T-k07-03: reject `minimum > latest` on the MERGED (draft + stored + env)
+   * policy. Presence — not value truthiness — decides whether a draft field
+   * replaces the stored one: a cleared field (`''` -> normalized `null`) must
+   * resolve through the env tier instead of resurrecting the stored value.
+   */
+  private assertReleasePolicyConsistent(
+    dto: UpdateSystemSettingsDto,
+    stored: SystemSettings,
+  ): void {
+    const has = (field: AppSettingField): boolean =>
+      Boolean(Object.prototype.hasOwnProperty.call(dto, field));
+    const merged = (field: AppSettingField): string | null | undefined =>
+      has(field) ? dto[field] : stored[field];
+
+    const latest = this.resolveVersion(
+      'appLatestVersion',
+      'APP_LATEST_VERSION',
+      merged('appLatestVersion'),
+    );
+    const minimum = this.resolveVersion(
+      'appMinimumVersion',
+      'APP_MIN_VERSION',
+      merged('appMinimumVersion'),
+    );
+
+    if (latest && minimum && compareAppVersions(minimum, latest) > 0) {
+      throw new BadRequestException(
+        'appMinimumVersion must be less than or equal to appLatestVersion',
+      );
+    }
   }
 
   /**
@@ -177,10 +373,12 @@ export class SystemSettingsService {
    * An EXPLICIT field pick from the cached settings — NEVER a spread of the
    * `SystemSettings` row — so `paystackSecretKey` / `cloudinaryApiSecret` (and
    * any future credential column) can never leak to an anonymous caller
-   * (T-06-04). Only the non-secret contact/social values are exposed.
+   * (T-06-04). Only the non-secret contact/social values are exposed, plus the
+   * two mobile download URLs (never the version policy).
    */
   async getPublicSettings() {
     const s = await this.getSettings();
+    const appVersion = await this.getAppVersionPolicy();
     return {
       contactPhone: s.contactPhone ?? null,
       contactEmail: s.contactEmail ?? null,
@@ -189,6 +387,12 @@ export class SystemSettingsService {
         instagram: s.socialInstagram ?? null,
         linkedin: s.socialLinkedin ?? null,
         tiktok: s.socialTiktok ?? null,
+      },
+      // Quick task 261026-k07 / T-k07-02: URLs only, resolved DB -> env so a
+      // cleared column never removes the public download link.
+      appLinks: {
+        ios: appVersion.updateUrls.ios,
+        android: appVersion.updateUrls.android,
       },
     };
   }
