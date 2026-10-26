@@ -5,13 +5,14 @@ import { AppVersion } from "@/services/appVersion";
 import { queryKeys } from "../keys";
 
 /**
- * Update prompts only make sense in a standalone/release build. StoreClient
- * covers Expo Go and dev-client builds (where the packaged `expo.version` does
- * not track the store release); web has no store destination.
+ * Update prompts only make sense in a standalone/release build.
+ * `StoreClient` is Expo Go and `Bare` is a dev-client build; neither has a
+ * store-tracked `expo.version`, so only `Standalone` opts in. Web has no
+ * store destination.
  */
 export const shouldCheckAppVersion = (): boolean => {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return false;
-  return Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
+  return Constants.executionEnvironment === ExecutionEnvironment.Standalone;
 };
 
 /**
