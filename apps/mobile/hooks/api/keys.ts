@@ -8,6 +8,9 @@ export const queryKeys = {
     checkUsername: (username: string) => ["auth", "checkUsername", username] as const,
     checkPhone: (phone: string) => ["auth", "checkPhone", phone] as const,
   },
+  app: {
+    version: ["app", "version"] as const,
+  },
   categories: {
     all: ["categories"] as const,
     list: (parentId?: string | null, mode?: 'online' | 'offline' | 'both') => ["categories", "list", { parentId, mode }] as const,

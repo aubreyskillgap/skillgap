@@ -45,3 +45,27 @@ export const getThemeFromStorage = async (): Promise<boolean | null> => {
     return null;
   }
 };
+
+// Version of the latest release the user dismissed the optional-update banner
+// for. Stored as the plain version string so a new `latestVersion` re-shows it.
+const dismissedUpdateVersionKey: string = "skillgap_update_dismissed_version";
+
+export const getDismissedUpdateVersion = async (): Promise<string | null> => {
+  try {
+    const value = await AsyncStorage.getItem(dismissedUpdateVersionKey);
+    return value && value.length > 0 ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setDismissedUpdateVersion = async (
+  value: string
+): Promise<boolean> => {
+  try {
+    await AsyncStorage.setItem(dismissedUpdateVersionKey, value);
+    return true;
+  } catch {
+    return false;
+  }
+};

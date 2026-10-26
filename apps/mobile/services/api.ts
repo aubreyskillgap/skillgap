@@ -52,14 +52,24 @@ function apiError(message: string, status?: number): ApiError {
 }
 
 export class API {
-  static GET = async (path: string) => {
+  static GET = async (path: string, options?: { trackMaintenance?: boolean }) => {
     const url = ApiBaseUrl + path;
-    return fetchWithRetry(url, {
-      method: "GET",
-      headers: {
-        Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+    // The flag is passed as the 5th positional argument; spelling the whole
+    // call out keeps every other caller on the default maintenance-tracking
+    // path. Only the release-metadata fetch opts out (it must not clear the
+    // maintenance gate on a 200).
+    return fetchWithRetry(
+      url,
+      {
+        method: "GET",
+        headers: {
+          Authorization: SessionStore.accessToken() ? "Bearer " + SessionStore.accessToken() : "",
+        },
       },
-    })
+      0,
+      500,
+      options?.trackMaintenance !== false
+    )
       .then(async (response) => {
         if (!response.ok) {
           const text = await response.text();
@@ -265,7 +275,8 @@ async function fetchWithRetry(
   url: string,
   options: RequestInit = {},
   retries: number = 0,
-  delayMs: number = 500
+  delayMs: number = 500,
+  trackMaintenance: boolean = true
 ): Promise<Response> {
   let lastError: any;
 
@@ -283,11 +294,11 @@ async function fetchWithRetry(
       const response = await fetch(url, options);
 
       Logger.info(response);
-      if (response.status === 503) {
+      if (trackMaintenance && response.status === 503) {
         maintenanceStore.setMaintenance(true);
       }
 
-      if (response.status === 200 || response.status === 201) {
+      if (trackMaintenance && (response.status === 200 || response.status === 201)) {
         maintenanceStore.setMaintenance(false);
       }
 
