@@ -50,6 +50,14 @@ export interface SystemSettings {
     socialInstagram: string | null;
     socialLinkedin: string | null;
     socialTiktok: string | null;
+
+    // Mobile app release policy (quick task 261026-k07). NULL means "fall back
+    // to the APP_* env value"; the dashboard shows blanks and the API resolves
+    // the effective value. Dashboard-managed, no redeploy.
+    appLatestVersion: string | null;
+    appMinimumVersion: string | null;
+    appIosUpdateUrl: string | null;
+    appAndroidUpdateUrl: string | null;
 }
 
 /**
@@ -65,6 +73,11 @@ export interface PublicSystemSettings {
         instagram: string | null;
         linkedin: string | null;
         tiktok: string | null;
+    };
+    // Quick task 261026-k07 — download URLs only (never the version policy).
+    appLinks: {
+        ios: string | null;
+        android: string | null;
     };
 }
 

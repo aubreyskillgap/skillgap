@@ -18,6 +18,7 @@ import { Save } from 'lucide-react';
 import CommissionField from './_components/commission-field';
 import SiteContactSocialCard from './_components/site-contact-social-card';
 import RegionGatingCard from './_components/region-gating-card';
+import MobileAppReleaseCard from './_components/mobile-app-release-card';
 import Loader from './_components/loader';
 
 /**
@@ -45,6 +46,41 @@ const httpsUrlSchema = z.string().refine(
   },
   { message: 'Enter a full URL starting with https://' },
 );
+
+/**
+ * Quick task 261026-k07 - mobile release policy validators.
+ *
+ * Blanks are valid (they persist NULL and fall back to the server's APP_*
+ * default). Versions follow the mobile comparator: numeric segments with an
+ * optional leading v; pre-release/build suffixes are tolerated.
+ */
+const versionSchema = z.string().refine(
+  (v) => v === '' || /^[vV]?\d+(\.\d+){0,3}([+-][0-9A-Za-z.-]+)?$/.test(v),
+  { message: 'Enter a version like 1, 1.2, or 1.2.3 (optional leading v)' },
+);
+
+/** Numeric-segment compare: 1.10.0 > 1.9.0, and 1.2 == 1.2.0. */
+function compareAppVersions(a: string, b: string): number {
+  const segments = (value: string) =>
+    (value
+      .replace(/^v/i, '')
+      .split(/[+-]/)[0] ?? '')
+      .split('.')
+      .map((part) => Number.parseInt(part, 10) || 0);
+  const left = segments(a);
+  const right = segments(b);
+  const length = Math.max(left.length, right.length);
+
+  for (let i = 0; i < length; i += 1) {
+    const x = left[i] ?? 0;
+    const y = right[i] ?? 0;
+    if (x !== y) {
+      return x > y ? 1 : -1;
+    }
+  }
+
+  return 0;
+}
 
 const formSchema = z.object({
   // Commission settings
@@ -96,6 +132,27 @@ const formSchema = z.object({
   // (Pitfall 9).
   allowedCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).default([]),
   regionGatingEnabled: z.boolean(),
+
+  // Mobile app release policy (quick task 261026-k07). The page posts ALL
+  // fields on save, so a field missing here breaks the save (Pitfall 9).
+  appLatestVersion: versionSchema,
+  appMinimumVersion: versionSchema,
+  appIosUpdateUrl: httpsUrlSchema,
+  appAndroidUpdateUrl: httpsUrlSchema,
+}).superRefine((values, ctx) => {
+  // Fast feedback: the API re-checks min<=latest against the merged DB+env
+  // policy (a partial PUT or an env-derived counterpart bypasses this).
+  if (
+    values.appLatestVersion !== '' &&
+    values.appMinimumVersion !== '' &&
+    compareAppVersions(values.appMinimumVersion, values.appLatestVersion) > 0
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['appMinimumVersion'],
+      message: 'Minimum supported version cannot be higher than the latest version',
+    });
+  }
 });
 
 export type FormValues = z.infer<typeof formSchema>;
@@ -141,6 +198,10 @@ export default function SystemSettingsPage() {
       socialTiktok: '',
       allowedCountries: [],
       regionGatingEnabled: false,
+      appLatestVersion: '',
+      appMinimumVersion: '',
+      appIosUpdateUrl: '',
+      appAndroidUpdateUrl: '',
     },
   });
 
@@ -163,6 +224,10 @@ export default function SystemSettingsPage() {
         socialTiktok: settings.socialTiktok || '',
         allowedCountries: settings.allowedCountries ?? [],
         regionGatingEnabled: settings.regionGatingEnabled ?? false,
+        appLatestVersion: settings.appLatestVersion || '',
+        appMinimumVersion: settings.appMinimumVersion || '',
+        appIosUpdateUrl: settings.appIosUpdateUrl || '',
+        appAndroidUpdateUrl: settings.appAndroidUpdateUrl || '',
       });
     }
   }, [settings, form]);
@@ -371,6 +436,9 @@ export default function SystemSettingsPage() {
 
           {/* REGION GATING */}
           <RegionGatingCard control={form.control} />
+
+          {/* MOBILE APP RELEASE */}
+          <MobileAppReleaseCard control={form.control} />
 
           <div className="flex justify-end pt-4 pb-12">
             <Button type="submit" disabled={updateMutation.isPending} size="lg">

@@ -33,7 +33,7 @@ export const useUpdateSystemSettings = () => {
 
             // The marketing footer/policy read these values through a tagged
             // `revalidate: 300` server cache. Purge that tag so the next normal
-            // load/navigation shows the new contact details instead of serving
+            // load/navigation shows the new values instead of serving
             // the pre-save payload until the TTL expires (or a hard refresh).
             // Best-effort: the save already succeeded, so a failed purge must
             // never surface as a save error.
@@ -56,10 +56,10 @@ export const useUpdateSystemSettings = () => {
             // marketing page does not reuse the pre-purge RSC payload.
             router.refresh();
 
-            toast.success('Site contact details updated');
+            toast.success('Settings updated');
         },
         onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Couldn't save site contact details. Please try again.");
+            toast.error(error.response?.data?.message || "Couldn't save settings. Please try again.");
         },
     });
 };
