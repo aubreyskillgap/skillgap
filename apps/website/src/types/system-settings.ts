@@ -82,3 +82,13 @@ export interface PublicSystemSettings {
 }
 
 export type UpdateSystemSettingsInput = Partial<Omit<SystemSettings, 'id'>>;
+
+/**
+ * Quick task 261026-k07 - resolved mobile download links. 
+ull means no
+ * value is configured/resolvable, so the consumer uses its last-resort constant.
+ */
+export interface AppDownloadLinks {
+    ios: string | null;
+    android: string | null;
+}

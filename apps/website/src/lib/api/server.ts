@@ -1,7 +1,10 @@
 import { API_BASE_URL } from './base-url';
 import { API_ENDPOINTS } from './endpoints';
 import type { ContestPreview } from '@/types/contest-preview';
-import type { PublicSystemSettings } from '@/types/system-settings';
+import type {
+  AppDownloadLinks,
+  PublicSystemSettings,
+} from '@/types/system-settings';
 
 /**
  * Server-only API helpers (no `'use client'`).
@@ -72,6 +75,62 @@ export async function getPublicSettings(): Promise<PublicSystemSettings | null> 
     }
     const json = await res.json();
     return (json?.data ?? null) as PublicSystemSettings | null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Quick task 261026-k07 — resolve the mobile download URLs for the marketing
+ * site (CTAs, footer, header button, how-it-works buttons).
+ *
+ * Order:
+ * 1. `GET /system-settings/public` -> `appLinks` (the dashboard-managed values,
+ *    already resolved DB -> env by the API).
+ * 2. If that read is null (e.g. `/system-settings/public` returns 503 while
+ *    maintenance mode is ON) or yields no URLs, fall back to the
+ *    maintenance-exempt `GET /app/version`, which serves the same DB+env URLs
+ *    and shares the same cache tag. This is why the download link never
+ *    disappears during maintenance (T-k07-05).
+ *
+ * Returns `null` (never throws) on any failure, so consumers can use
+ * `APP_DOWNLOAD_FALLBACKS` and prerendering `/` can never fail the build.
+ */
+export async function getAppDownloadLinks(): Promise<AppDownloadLinks | null> {
+  try {
+    const settings = await getPublicSettings();
+    const appLinks = settings?.appLinks;
+    if (appLinks?.ios || appLinks?.android) {
+      return {
+        ios: appLinks.ios ?? null,
+        android: appLinks.android ?? null,
+      };
+    }
+
+    const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.APP.VERSION}`, {
+      next: {
+        revalidate: 300,
+        tags: [PUBLIC_SETTINGS_CACHE_TAG],
+      },
+    });
+    if (!res.ok) {
+      return null;
+    }
+
+    const json = (await res.json()) as {
+      data?: {
+        updateUrls?: { ios?: unknown; android?: unknown };
+      };
+    } | null;
+    const updateUrls = json?.data?.updateUrls;
+    if (!updateUrls) {
+      return null;
+    }
+
+    return {
+      ios: typeof updateUrls.ios === 'string' ? updateUrls.ios : null,
+      android: typeof updateUrls.android === 'string' ? updateUrls.android : null,
+    };
   } catch {
     return null;
   }

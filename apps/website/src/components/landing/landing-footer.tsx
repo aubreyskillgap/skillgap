@@ -1,12 +1,12 @@
 import Image from "next/image";
 import ScrollLink from "@/components/shared/scroll-link";
-import { isAppLive, socialMediaLinks } from "@/lib/constants";
+import { APP_DOWNLOAD_FALLBACKS, isAppLive, socialMediaLinks } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import ShouldRender from "@/components/shared/should-render";
 import CustomLink from "@/components/shared/custom-link";
 import FooterContainer from "@/components/shared/footer-container";
 import { Button } from "../ui/button";
-import { getPublicSettings } from "@/lib/api/server";
+import { getAppDownloadLinks, getPublicSettings } from "@/lib/api/server";
 
 // Module-scoped link groups that do NOT depend on request-scoped settings.
 // The `Contact` rows are rendered INSIDE the async component (from the awaited
@@ -81,6 +81,9 @@ export default async function LandingFooter() {
   // only on a whole read failure (network/non-2xx/unparseable) — that is the
   // ONLY case that falls back to the hardcoded constants (D-15/N1).
   const settings = await getPublicSettings();
+  // Quick task 261026-k07: dashboard-managed download links (server CTAs),
+  // with the shipped constants only when every settings read fails.
+  const appLinks = await getAppDownloadLinks();
 
   // 'Read failure -> constants fallback' and 'empty value -> omit' are distinct:
   // a present-but-empty value is omitted, never restored from the constants.
@@ -186,7 +189,7 @@ export default async function LandingFooter() {
             {isAppLive && (
               <div className="flex flex-col sm:max-lg:flex-row-reverse sm:flex-1 gap-3">
                 <a
-                  href="https://apps.apple.com/ng/app/skillgap-app/id6760603637"
+                  href={appLinks?.ios ?? APP_DOWNLOAD_FALLBACKS.ios}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center text-white rounded-lg"
@@ -200,7 +203,7 @@ export default async function LandingFooter() {
                   />
                 </a>
                 <a
-                  href="https://skillgap.co/downloads/app-v1.0.3.apk"
+                  href={appLinks?.android ?? APP_DOWNLOAD_FALLBACKS.android}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center text-white rounded-lg "

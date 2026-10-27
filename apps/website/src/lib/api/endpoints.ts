@@ -68,6 +68,11 @@ export const API_ENDPOINTS = {
         PUBLIC: '/system-settings/public',
     },
 
+    // App release policy (public + maintenance-exempt)
+    APP: {
+        VERSION: '/app/version',
+    },
+
     // Contest endpoints
     CONTESTS: {
         PREVIEW: (id: string) => `/contests/${id}/preview`,
