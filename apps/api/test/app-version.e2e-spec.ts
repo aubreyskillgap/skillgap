@@ -77,7 +77,7 @@ describeDb('App version public endpoint (e2e)', () => {
     // A direct DB write would be invisible for up to CACHE_TTL_MS now that
     // `/app/version` reads settings itself.
     const admin = await seedUser(prisma, {
-      email: 'app-version-admin@example.com',
+      email: `app-version-admin-${Date.now()}@example.com`,
     });
     const token = mintToken({
       sub: admin.id,

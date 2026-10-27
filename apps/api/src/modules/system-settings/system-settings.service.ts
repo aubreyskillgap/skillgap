@@ -19,6 +19,13 @@ type AppSettingField =
 
 type DraftKind = 'version' | 'url';
 
+const APP_SETTING_FIELDS: ReadonlyArray<[AppSettingField, DraftKind]> = [
+  ['appLatestVersion', 'version'],
+  ['appMinimumVersion', 'version'],
+  ['appIosUpdateUrl', 'url'],
+  ['appAndroidUpdateUrl', 'url'],
+];
+
 @Injectable()
 export class SystemSettingsService {
   private readonly logger = new Logger(SystemSettingsService.name);
@@ -170,13 +177,7 @@ export class SystemSettingsService {
 
     // Pitfall 1: never persist '' as a "cleared" value. Blank/whitespace
     // normalizes to NULL so the read path falls back to APP_*.
-    const appFields: ReadonlyArray<[AppSettingField, DraftKind]> = [
-      ['appLatestVersion', 'version'],
-      ['appMinimumVersion', 'version'],
-      ['appIosUpdateUrl', 'url'],
-      ['appAndroidUpdateUrl', 'url'],
-    ];
-    for (const [field, kind] of appFields) {
+    for (const [field, kind] of APP_SETTING_FIELDS) {
       if (Object.prototype.hasOwnProperty.call(dto, field)) {
         dataToUpdate[field] = this.normalizeDraft(kind, dto[field]);
       } else {
@@ -229,28 +230,40 @@ export class SystemSettingsService {
    * `/app/version` route has always served.
    */
   async getAppVersionPolicy(): Promise<AppVersionInfo> {
-    const s = await this.getSettings();
+    let settings: SystemSettings | null = null;
+    try {
+      settings = await this.getSettings();
+    } catch (error) {
+      // The route is maintenance-exempt and serves an obsolete build that must
+      // still learn it needs to update. A transient DB outage must not 500 it:
+      // fall through to the env tier, which is the same bootstrap source.
+      this.logger.warn(
+        `system settings unavailable for app version policy; using APP_* env: ${(error as Error).message}`,
+      );
+    }
+
+    const s = settings;
     return {
       latestVersion: this.resolveVersion(
         'appLatestVersion',
         'APP_LATEST_VERSION',
-        s.appLatestVersion,
+        s?.appLatestVersion,
       ),
       minimumVersion: this.resolveVersion(
         'appMinimumVersion',
         'APP_MIN_VERSION',
-        s.appMinimumVersion,
+        s?.appMinimumVersion,
       ),
       updateUrls: {
         ios: this.resolveUrl(
           'appIosUpdateUrl',
           'APP_IOS_UPDATE_URL',
-          s.appIosUpdateUrl,
+          s?.appIosUpdateUrl,
         ),
         android: this.resolveUrl(
           'appAndroidUpdateUrl',
           'APP_ANDROID_UPDATE_URL',
-          s.appAndroidUpdateUrl,
+          s?.appAndroidUpdateUrl,
         ),
       },
     };
@@ -346,6 +359,14 @@ export class SystemSettingsService {
   ): void {
     const has = (field: AppSettingField): boolean =>
       Boolean(Object.prototype.hasOwnProperty.call(dto, field));
+
+    // Only an app-policy edit can introduce or repair an inconsistency. An
+    // unrelated save (e.g. turning maintenance off) must never be blocked by a
+    // stale/inconsistent APP_* env pair it does not touch.
+    if (!APP_SETTING_FIELDS.some(([field]) => has(field))) {
+      return;
+    }
+
     const merged = (field: AppSettingField): string | null | undefined =>
       has(field) ? dto[field] : stored[field];
 
