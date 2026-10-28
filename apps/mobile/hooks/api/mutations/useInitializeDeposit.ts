@@ -5,12 +5,7 @@ import { queryKeys } from "../keys";
 export const useInitializeDeposit = () => {
   return useMutation({
     mutationKey: queryKeys.payments.initialize,
-    mutationFn: async ({ email, amount }: { email: string; amount: number }) => {
-      const result = await Transaction.initializeDeposit(email, amount);
-      if (!result) {
-        throw new Error("Failed to initialize deposit");
-      }
-      return result;
-    },
+    mutationFn: ({ email, amount }: { email: string; amount: number }) =>
+      Transaction.initializeDeposit(email, amount),
   });
 };

@@ -87,19 +87,25 @@ export class Transaction {
     });
   };
 
-  static initializeDeposit = (email: string, amount: number) => {
+  /**
+   * Throws the gateway/API message instead of resolving `null` so callers can
+   * show the real reason (e.g. Paystack's "Integration has been deactivated")
+   * instead of a generic failure. `API.POST` already throws an `ApiError` for
+   * non-2xx responses; this keeps the 2xx-but-`status: false` case consistent.
+   */
+  static initializeDeposit = async (email: string, amount: number) => {
     const url = `/payments/initialize`;
-    return API.POST(url, { email, amount })
-      .then(async (response) => {
-        if (response.success && response.data && response.data.status) {
-          return response.data.data as { authorization_url: string; reference: string; access_code: string };
-        }
-        return null;
-      })
-      .catch((err) => {
-        Logger.error(err);
-        return null;
-      });
+    const response = await API.POST(url, { email, amount });
+
+    if (!response.success || !response.data?.status) {
+      throw new Error(response.message || "Failed to initialize deposit");
+    }
+
+    return response.data.data as {
+      authorization_url: string;
+      reference: string;
+      access_code: string;
+    };
   };
 
   static verifyDeposit = (reference: string) => {

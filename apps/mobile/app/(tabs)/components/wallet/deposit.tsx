@@ -45,6 +45,7 @@ const CreateDeposit = () => {
   const [depositStatus, setDepositStatus] = useState<
     "Success" | "Failed" | "Pending" | null
   >(null);
+  const [depositError, setDepositError] = useState<string | null>(null);
   
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [currentReference, setCurrentReference] = useState<string | null>(null);
@@ -89,6 +90,7 @@ const CreateDeposit = () => {
     useCallback(() => {
       resetForm({ amount: 0 });
       setDepositStatus(null);
+      setDepositError(null);
       setCheckoutUrl(null);
       setCurrentReference(null);
       verifyingRef.current = false;
@@ -104,6 +106,8 @@ const CreateDeposit = () => {
     if (!user || data.amount < minAmount || data.amount > maxAmount || isLoading)
       return;
 
+    setDepositError(null);
+
     initializeMutation.mutate(
       { email: user.email, amount: data.amount },
       {
@@ -113,15 +117,26 @@ const CreateDeposit = () => {
             setCurrentReference(response.reference);
             verifyingRef.current = false;
           } else {
+            setDepositError("The payment provider did not return a checkout link.");
             setDepositStatus("Failed");
           }
         },
         onError: (error) => {
           Logger.error(error);
+          setDepositError(
+            error instanceof Error && error.message
+              ? error.message
+              : "Your transaction could not be initialized."
+          );
           setDepositStatus("Failed");
         },
       }
     );
+  };
+
+  const closeStatusModal = () => {
+    setDepositStatus(null);
+    setDepositError(null);
   };
 
   const verifyPayment = async (reference: string) => {
@@ -384,9 +399,9 @@ const CreateDeposit = () => {
         visible={depositStatus !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setDepositStatus(null)}
+        onRequestClose={closeStatusModal}
       >
-        <TouchableWithoutFeedback onPress={() => setDepositStatus(null)}>
+        <TouchableWithoutFeedback onPress={closeStatusModal}>
           <View
             style={{
               flex: 1,
@@ -443,10 +458,10 @@ const CreateDeposit = () => {
                         ? "Your transaction was successful"
                         : depositStatus === "Pending"
                         ? "We are verifying your payment. Your balance will be updated shortly."
-                        : "Your transaction was not successful"}
+                        : depositError || "Your transaction was not successful"}
                     </Text>
                     <TouchableOpacity
-                      onPress={() => setDepositStatus(null)}
+                      onPress={closeStatusModal}
                       style={{
                         alignItems: "center",
                         backgroundColor: "#3B82F6",
