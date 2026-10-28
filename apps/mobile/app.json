@@ -2,7 +2,7 @@
   "expo": {
     "name": "Skillgap",
     "slug": "skillgap",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "skillgap",
