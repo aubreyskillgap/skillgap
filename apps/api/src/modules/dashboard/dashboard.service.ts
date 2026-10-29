@@ -4,6 +4,7 @@ import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PresenceService } from '../events/presence.service';
 import { EventsGateway } from '../events/events.gateway';
 import { isoToCountryName } from '../../common/utils/country';
+import { countableContestParticipationWhere } from '../../common/utils/contest-count';
 import {
   DEFAULT_ADMIN_PERMISSION,
   ensureDefaultAdminPermission,
@@ -333,7 +334,11 @@ export class DashboardService {
         include: {
           _count: {
             select: {
-              contestParticipations: true,
+              // "Total games" on the admin player table must match the profile
+              // `No. of Contest` contract: only started/settled contests.
+              contestParticipations: {
+                where: countableContestParticipationWhere(),
+              },
               hostedDisputes: { where: { settled: false } }, // Unsettled disputes
               opponentDisputes: { where: { settled: false } },
             },
@@ -416,7 +421,11 @@ export class DashboardService {
       include: {
         _count: {
           select: {
-            contestParticipations: true,
+            // Player-details "Total games" — same counted-states contract as
+            // the players list and the mobile/web profile.
+            contestParticipations: {
+              where: countableContestParticipationWhere(),
+            },
             hostedDisputes: { where: { settled: false } },
             opponentDisputes: { where: { settled: false } },
           },

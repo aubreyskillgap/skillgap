@@ -22,6 +22,7 @@ import { PresenceService } from '../events/presence.service';
 import { ExpoPushService } from '../broadcast/services/expo-push.service';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { isoToCountryName } from 'src/common/utils/country';
+import { countableContestParticipationWhere } from 'src/common/utils/contest-count';
 import { Multer } from 'multer';
 
 @Injectable()
@@ -111,7 +112,11 @@ export class UsersService {
         blocksReceived: true,
         _count: {
           select: {
-            contestParticipations: true,
+            // Only contests that actually started/settled count on the profile
+            // (`No. of Contest`). Pending/open contests must not inflate it.
+            contestParticipations: {
+              where: countableContestParticipationWhere(),
+            },
             hostedDisputes: true,
             opponentDisputes: true,
           },
@@ -230,7 +235,11 @@ export class UsersService {
         blocksReceived: true,
         _count: {
           select: {
-            contestParticipations: true,
+            // Same contract as getUserById: `No. of Contest` counts only
+            // started/settled contests, never pending/open ones.
+            contestParticipations: {
+              where: countableContestParticipationWhere(),
+            },
             hostedDisputes: true,
             opponentDisputes: true,
           },
@@ -332,7 +341,9 @@ export class UsersService {
           roles: { include: { role: true } },
           _count: {
             select: {
-              contestParticipations: true,
+              contestParticipations: {
+                where: countableContestParticipationWhere(),
+              },
               hostedDisputes: true,
               opponentDisputes: true,
             },
