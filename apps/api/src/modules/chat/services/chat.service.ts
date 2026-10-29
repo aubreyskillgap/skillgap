@@ -274,6 +274,9 @@ export class ChatService {
       header: message.sender.username,
       info: preview,
       type: 'chat',
+      // Deep-link target for the in-app Notifications row: the tap opens
+      // `/(tabs)/mainApp/chat/<senderId>` exactly like the push `data.url`.
+      senderId,
     };
 
     if (recipient?.isOnline) {

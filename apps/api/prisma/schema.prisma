@@ -398,6 +398,11 @@ model Notification {
   createdAt     DateTime     @default(now())
   contestId     String?
   transactionId String?
+  // Chat notifications (`type = 'chat'`) carry the peer who sent the message so
+  // the mobile in-app row can route to `/(tabs)/mainApp/chat/<senderId>`.
+  // Nullable/additive: every pre-existing row and every non-chat type stays
+  // null, and the client falls back to the chats list.
+  senderId      String?
   contest       Contest?     @relation("ContestNotifications", fields: [contestId], references: [id])
   transaction   Transaction? @relation("TransactionNotifications", fields: [transactionId], references: [id])
   user          User         @relation(fields: [userId], references: [id])

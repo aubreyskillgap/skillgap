@@ -6,6 +6,7 @@ import { Media } from "@/services/media";
 import { INotification, NotificationService } from "@/services/notification";
 import { Contest } from "@/services/contest";
 import { Router } from "@/services/router";
+import { chatRoute } from "@/services/chat";
 import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -242,8 +243,17 @@ const Notification = () => {
             Router.push(`/mainApp/wallet?transactionId=${item.transactionId}`);
           } else if (item.contestId) {
             Router.push(`/(tabs)/components/contest/myContestDetails?contestId=${item.contestId}`);
+          } else if (item.type === "chat") {
+            // Chat notifications carry neither a contest nor a transaction, so
+            // they must route by the message sender. Rows created before the
+            // `senderId` column existed fall back to the chats list — the old
+            // `/(tabs)/mainApp/home` target does not exist and resolved through
+            // +not-found back to the Home tab (the reported splash flash).
+            Router.push(
+              item.senderId ? chatRoute(item.senderId) : "/(tabs)/mainApp/chats"
+            );
           } else {
-            Router.push(`/(tabs)/mainApp/home`);
+            Router.push(`/(tabs)/mainApp`);
           }
         }}
       >

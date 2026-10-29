@@ -17,4 +17,12 @@ export class CreateNotificationDto {
   @IsString()
   @IsOptional()
   transactionId?: string;
+
+  /**
+   * Chat notifications only: the message sender's user id, used by the mobile
+   * in-app row to open the conversation (the OS-push `data.url` target).
+   */
+  @IsString()
+  @IsOptional()
+  senderId?: string;
 }

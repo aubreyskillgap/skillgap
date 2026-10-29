@@ -5,6 +5,7 @@ import { ITransaction } from "./transaction";
 import { PaginatedResult } from "@/types/apiResponse";
 
 export type NotificationType =
+  | "chat"
   | "contestrequest"
   | "contestwon"
   | "contestlost"
@@ -31,6 +32,12 @@ export interface INotification {
 
   contestId?: string;
   transactionId?: string;
+  /**
+   * Chat notifications only: the peer who sent the message. The tap routes to
+   * `chatRoute(senderId)`. Absent on rows created before the column existed,
+   * so the row falls back to the chats list instead of a dead route.
+   */
+  senderId?: string;
   contest?: IContest | null;
   transaction?: ITransaction | null;
   

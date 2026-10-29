@@ -169,7 +169,9 @@ describe('ChatService (unit)', () => {
     );
     expect(notifications.create).toHaveBeenCalledWith(
       'b',
-      expect.any(Object),
+      // The in-app row must carry the sender so the mobile Notifications tap can
+      // deep-link to the conversation instead of falling through to a dead route.
+      expect.objectContaining({ type: 'chat', senderId: 'a' }),
       { push: 'none' },
     );
   });
