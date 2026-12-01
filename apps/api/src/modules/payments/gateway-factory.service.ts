@@ -37,32 +37,11 @@ export class GatewayFactoryService {
     const settings = await this.systemSettings.getSettings();
     const gatewayName = settings.paymentGateway || 'paystack';
 
-    return this.getGateway(gatewayName as GatewayName);
-  }
-
-  /**
-   * Get a specific gateway by name.
-   * 
-   * Useful for:
-   * - Testing specific gateway implementations
-   * - Admin endpoints that need to test Bachs before switching
-   * - Webhook handlers that know which gateway sent the event
-   * 
-   * @param name - Gateway name ('paystack' or 'bachs')
-   * @returns Gateway implementation
-   */
-  getGateway(name: GatewayName): PaymentGateway {
-    this.logger.log(`Using payment gateway: ${name}`);
-
-    if (name === 'bachs') {
-      return this.bachsGateway;
+    if (gatewayName === 'bachs') {
+      return this.bachsGateway as PaymentGateway;
     }
 
-    if (name === 'paystack') {
-      return this.paystackGateway;
-    }
-
-    throw new InternalServerErrorException(`Unknown payment gateway: ${name}`);
+    return this.paystackGateway;
   }
 
   /**

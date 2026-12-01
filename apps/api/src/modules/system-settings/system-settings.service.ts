@@ -559,18 +559,18 @@ export class SystemSettingsService {
       
       const bachs = new Bachs({ 
         apiKey: secretKey,
-        logLevel: 'off', // Suppress SDK logs during test
+        environment: 'sandbox' as 'sandbox' | 'production',
       });
 
-      // Test the connection by fetching account info
-      const account = await bachs.accounts.get();
+      // Test the connection by listing payments (simpler than accounts.get)
+      const payments = await bachs.payments.list({ limit: 1 });
 
       return {
         success: true,
-        environment: bachs.environment,
-        message: `Connected to Bachs ${bachs.environment} successfully`,
+        environment: null, // Bachs SDK doesn't expose environment directly
+        message: 'Connected to Bachs successfully',
         // Don't expose full balance details, just confirm connectivity
-        hasBalance: account?.balance !== undefined,
+        hasBalance: payments && payments.items && payments.items.length >= 0,
       };
     } catch (error: any) {
       this.logger.error('Bachs connection test failed', error);

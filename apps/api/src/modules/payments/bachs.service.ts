@@ -60,15 +60,11 @@ export class BachsService {
 
     this.client = new Bachs({ 
       apiKey,
-      // Only pass environment if explicitly set (SDK auto-detects from key prefix)
-      ...(environment && { environment: environment as 'sandbox' | 'live' }),
-      // Use console for now; can be replaced with pino/winston later
-      logger: console,
-      logLevel: 'warn', // debug | info | warn | off
+      environment: (environment === 'live' ? 'production' : environment) as 'sandbox' | 'production',
     });
 
     this.logger.log(
-      `Bachs client initialized: environment=${this.client.environment}`,
+      'Bachs client initialized',
     );
 
     return this.client;
@@ -90,6 +86,16 @@ export class BachsService {
       supportedCurrencies: settings.supportedCurrencies?.length 
         ? settings.supportedCurrencies 
         : (this.config.get<string>('BACHS_SUPPORTED_CURRENCIES') || 'NGN').split(','),
+    };
+  }
+
+  /**
+   * Get configuration values synchronously (for webhook verification).
+   * Reads from ConfigService only (no DB access) to avoid async calls.
+   */
+  getConfigSync() {
+    return {
+      webhookSecret: this.config.get<string>('BACHS_WEBHOOK_SECRET'),
     };
   }
 
