@@ -1,5 +1,5 @@
 # ---------- Base ----------
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 
 RUN corepack enable
 WORKDIR /app
@@ -16,18 +16,16 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma client from the api directory
+# Generate Prisma client before build
 WORKDIR /app/apps/api
-RUN pnpm prisma generate
+RUN npx prisma generate --schema ./prisma/schema.prisma
 WORKDIR /app
 
-# Build only the API app (disable file watching to prevent ENOSPC)
-ENV CHOKIDAR_USEPOLLING=0
-ENV WATCHPACK_POLLING=false
+# Build only the API app
 RUN npx nx build api --skip-nx-cache
 
 # ---------- Production ----------
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -38,17 +36,12 @@ RUN corepack enable
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/apps/api/prisma ./prisma
 COPY --from=build /app/apps/api/prisma.config.ts ./prisma.config.ts
+COPY --from=build /app/apps/api/src/generated ./apps/api/src/generated
 COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 
 # Install production dependencies
 RUN pnpm install --prod --no-frozen-lockfile --ignore-scripts --shamefully-hoist
-
-# Re-generate Prisma client in production context
-RUN npx prisma generate --schema=./prisma/schema.prisma && \
-    mkdir -p dist/generated && \
-    cp -r ./src/generated/client ./dist/generated/client || \
-    cp -r ./dist/generated/client ./dist/generated/client || true
 
 EXPOSE 3500
 
