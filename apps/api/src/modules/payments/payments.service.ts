@@ -16,6 +16,9 @@ import { InitializePaymentDto, InternalTransferDto } from './dto';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import * as crypto from 'crypto';
+// Phase 2: Gateway abstraction
+import { GatewayFactoryService } from './gateway-factory.service';
+import { GatewayError } from './interfaces/payment-gateway.interface';
 
 /**
  * WR-02: a Paystack transfer response that is not 2xx. Only a 4xx is a *confirmed*
@@ -43,6 +46,8 @@ export class PaymentsService {
     private notificationsService: NotificationsService,
     private mailService: MailService,
     private systemSettings: SystemSettingsService,
+    // Phase 2: Gateway routing
+    private gatewayFactory: GatewayFactoryService,
   ) {}
 
   private async getPaystack() {
@@ -66,30 +71,33 @@ export class PaymentsService {
     }
 
     try {
-      const paystack = await this.getPaystack();
-      const response = await fetch('https://api.paystack.co/transaction/initialize', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${paystack.secretKey}`,
-          'Content-Type': 'application/json',
+      // Phase 2: Route through active gateway (Bachs or Paystack)
+      const gateway = await this.gatewayFactory.getActiveGateway();
+      await this.gatewayFactory.logGatewayUsage('initializePayment');
+
+      // Get callback URL (from SystemSettings or fallback)
+      const callbackUrl = settings.paystackCallbackUrl || 
+        this.config.get<string>('PAYSTACK_CALLBACK_URL') || 
+        'https://skillgap.co/payment-callback';
+
+      // Initialize deposit via selected gateway
+      const result = await gateway.initializeDeposit({
+        userId,
+        email,
+        amount,
+        successUrl: callbackUrl,
+        cancelUrl: callbackUrl,
+        metadata: {
+          user_id: userId,
+          deposit_type: 'wallet',
         },
-        body: JSON.stringify({
-          email,
-          // WR-05: convert through Decimal so the gateway is charged the same
-          // integer kobo that `settleDeposit` will later compare against the
-          // ledger row. `amount * 100` on a binary float can be a kobo off.
-          amount: Math.round(new Prisma.Decimal(amount).mul(100).toNumber()),
-          callback_url: paystack.callbackUrl,
-        }),
       });
 
-      const data = await response.json();
+      this.logger.log(
+        `Payment initialized via ${gateway.name}: reference=${result.reference}`,
+      );
 
-      if (!response.ok) {
-        throw new BadRequestException(data.message || 'Error initializing payment');
-      }
-
-      // Optionally record the initialized transaction in the DB
+      // Record the initialized transaction in the DB
       await this.prisma.transaction.create({
         data: {
           senderId: userId,
@@ -97,14 +105,27 @@ export class PaymentsService {
           amount,
           type: 'deposit',
           status: 'pending',
-          reference: data.data.reference,
-          paymentReference: data.data.reference, // idempotency key (D-07 revised, C3-01)
+          reference: result.reference,
+          paymentReference: result.reference, // idempotency key (D-07 revised, C3-01)
         },
       });
 
-      return data;
+      // Return gateway response in Paystack-compatible format
+      return {
+        status: true,
+        message: 'Payment initialized',
+        data: {
+          authorization_url: result.authorizationUrl,
+          access_code: result.accessCode,
+          reference: result.reference,
+        },
+      };
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
+      if (error instanceof GatewayError) {
+        this.logger.error(`Gateway error (${error.gateway}): ${error.message}`);
+        throw new BadRequestException(error.message);
+      }
       throw new InternalServerErrorException('An error occurred during payment initialization');
     }
   }
@@ -187,47 +208,46 @@ export class PaymentsService {
     if (!txn) throw new NotFoundException('Transaction not found');
 
     // 3. External verification OUTSIDE any DB transaction.
-    const paystack = await this.getPaystack();
-    const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${paystack.secretKey}`,
-      },
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || data.status === false) {
-      throw new BadRequestException(data.message || 'Error verifying payment');
+    // Phase 2: Route through active gateway (Bachs or Paystack)
+    const gateway = await this.gatewayFactory.getActiveGateway();
+    
+    let verificationResult;
+    try {
+      verificationResult = await gateway.verifyDeposit(reference);
+    } catch (error) {
+      if (error instanceof GatewayError) {
+        this.logger.error(`Gateway verification failed (${error.gateway}): ${error.message}`);
+        throw new BadRequestException(error.message || 'Error verifying payment');
+      }
+      throw new BadRequestException('Error verifying payment');
     }
 
-    if (data.data.status !== 'success') {
-      // Non-success Paystack status → nothing credited.
-      return data;
+    if (verificationResult.status !== 'success') {
+      // Non-success gateway status → nothing credited.
+      return {
+        status: verificationResult.status,
+        message: 'Payment not successful',
+        amount: verificationResult.amount,
+      };
     }
 
     // WR-02: the gateway figure and the recorded figure must agree before any
     // balance moves. `txn.amount` is what the ledger records, what history
-    // displays, and what a later refund would reverse; crediting Paystack's
+    // displays, and what a later refund would reverse; crediting the gateway's
     // number instead left User.balance permanently desynchronised from the
-    // transaction ledger with no reconciliation job to repair it (D-15's audit
-    // is one-time and manual). Any divergence — partial capture, a manually
-    // adjusted row, a stale duplicate reference pairing a ₦50,000 reference with
-    // a ₦5,000 row — now stops the credit instead of silently banking the
-    // difference.
+    // transaction ledger with no reconciliation job to repair it.
     //
-    // The comparison runs in integer kobo, so no float rounding can turn a real
-    // divergence into a match. `creditedAmount` is the ledger gross converted
-    // through Decimal rather than the binary float `data.data.amount / 100`
-    // produced, which is what was written into the balance column.
-    const ledgerKobo = Math.round(new Prisma.Decimal(txn.amount).mul(100).toNumber());
-    if (data.data.amount !== ledgerKobo) {
+    // The comparison runs in Decimal to avoid float rounding issues.
+    const ledgerAmount = new Prisma.Decimal(txn.amount);
+    const gatewayAmount = new Prisma.Decimal(verificationResult.amount);
+    
+    if (!gatewayAmount.equals(ledgerAmount)) {
       throw new ConflictException(
-        `Amount mismatch for ${reference}: ledger ${txn.amount}, gateway ${data.data.amount / 100}`,
+        `Amount mismatch for ${reference}: ledger ${txn.amount}, gateway ${verificationResult.amount}`,
       );
     }
 
-    const creditedAmount = new Prisma.Decimal(txn.amount).toNumber();
+    const creditedAmount = ledgerAmount.toNumber();
 
     // 4. Atomic guarded transition + owner credit in ONE transaction (D-06).
     const credited = await this.prisma.$transaction(async (tx) => {
@@ -318,33 +338,30 @@ export class PaymentsService {
 
   async listBanks() {
     try {
-      const paystack = await this.getPaystack();
-      const response = await fetch('https://api.paystack.co/bank?currency=NGN&perPage=100', {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${paystack.secretKey}` },
-      });
-      const data = await response.json();
-      if (!response.ok) throw new BadRequestException(data.message);
-      return data.data;
+      // Phase 2: Route through active gateway
+      const gateway = await this.gatewayFactory.getActiveGateway();
+      const banks = await gateway.listBanks();
+      
+      return banks;
     } catch (error) {
+      if (error instanceof GatewayError) {
+        throw new BadRequestException(error.message);
+      }
       throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error fetching banks');
     }
   }
 
   async resolveAccount(dto: any) {
     try {
-      const paystack = await this.getPaystack();
-      const response = await fetch(
-        `https://api.paystack.co/bank/resolve?account_number=${dto.accountNumber}&bank_code=${dto.bankCode}`,
-        {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${paystack.secretKey}` },
-        },
-      );
-      const data = await response.json();
-      if (!response.ok) throw new BadRequestException(data.message);
-      return data.data;
+      // Phase 2: Route through active gateway
+      const gateway = await this.gatewayFactory.getActiveGateway();
+      const account = await gateway.resolveAccount(dto.accountNumber, dto.bankCode);
+      
+      return account;
     } catch (error) {
+      if (error instanceof GatewayError) {
+        throw new BadRequestException(error.message);
+      }
       throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error resolving account');
     }
   }
@@ -743,27 +760,46 @@ export class PaymentsService {
       // 3. Gateway call, OUTSIDE any transaction (invariant #4/#6). On failure the
       //    durable row above is compensated and the balance is credited back, so
       //    the debit is never stranded.
-      let transferData: { transfer_code: string };
+      //
+      // Phase 3: Route through active gateway (Bachs or Paystack)
+      const gateway = await this.gatewayFactory.getActiveGateway();
+      await this.gatewayFactory.logGatewayUsage('initiateWithdrawal');
+
+      let transferData: { transfer_code?: string; payout_id?: string; reference: string };
       try {
-        transferData = await this.initiatePaystackTransfer({
-          recipientCode,
+        const payoutResult = await gateway.createPayout({
+          userId,
+          amount: net, // Net amount after fees
+          accountNumber: dto.accountNumber,
+          accountName: accountName,
+          bankCode: dto.bankCode,
+          bankName: dto.bankName || 'Unknown Bank',
+          recipientCode: recipientCode, // Paystack-specific, Bachs ignores
           reason: dto.reason,
-          netKobo,
-          secretKey: (await this.getPaystack()).secretKey,
-          // WR-03: send the durable idempotency key as the gateway reference so a
-          // stalled/indeterminate transfer is still resolvable by webhook/verify.
           reference: idempotencyKey,
+          currency: 'NGN',
         });
+
+        // Map gateway response to expected format
+        transferData = {
+          transfer_code: payoutResult.transferCode || payoutResult.payoutId || payoutResult.reference,
+          payout_id: payoutResult.payoutId,
+          reference: payoutResult.reference,
+        };
+
+        this.logger.log(
+          `Payout initiated via ${gateway.name}: reference=${transferData.reference}`,
+        );
       } catch (error) {
-        // WR-02: only a CONFIRMED rejection (a 4xx from Paystack) proves the
+        // WR-02: only a CONFIRMED rejection (a 4xx from gateway) proves the
         // transfer did not happen, and only then is refunding safe. A 5xx is
-        // indeterminate, and a transport error (DNS failure, TLS reset, socket
-        // hangup) or a non-JSON 502/504 body from an intermediary is likewise
-        // indeterminate: the request may already have reached Paystack and been
-        // queued. Refunding there creates money, so leave the durable row pending
-        // and let reconciliation (paymentReference lookup / transfer verify)
-        // decide.
-        if (error instanceof GatewayRejectionError && !error.indeterminate) {
+        // indeterminate, and a transport error is likewise indeterminate.
+        const isConfirmedRejection = 
+          error instanceof GatewayRejectionError 
+            ? !error.indeterminate 
+            : (error instanceof GatewayError && error.statusCode && error.statusCode < 500);
+
+        if (isConfirmedRejection) {
           await this.compensateWithdrawal(pending.id, userId, gross, 'gateway_rejected');
         } else {
           this.logger.error(
@@ -776,41 +812,43 @@ export class PaymentsService {
       // 4. Bind the durable row to the gateway transfer code. Until this write
       //    lands the row is still findable by `paymentReference`, so an operator
       //    can reconcile; after it, `handleWebhook` resolves it by `reference`.
+      const transferCode = transferData.transfer_code || transferData.reference;
       try {
         await this.prisma.transaction.update({
           where: { id: pending.id },
           data: {
-            reference: transferData.transfer_code,
+            reference: transferCode,
             metadata: {
               accountNumber: dto.accountNumber,
               accountName: accountName,
               recipientCode: recipientCode,
-              transferCode: transferData.transfer_code,
+              transferCode: transferCode,
+              payoutId: transferData.payout_id,
+              gateway: gateway.name, // Track which gateway was used
             },
           },
         });
       } catch (error) {
-        // CR-01: the transfer is LIVE at Paystack -- the ONLY thing that failed is
+        // CR-01: the transfer is LIVE at the gateway -- the ONLY thing that failed is
         // the local write that copies the transfer_code into `reference`. Refunding
         // here pays the user twice (their remaining balance AND the bank transfer)
         // and, because the bind is what populates `reference`, leaves the payout
-        // unresolvable by the inevitable `transfer.success` webhook. Persist the
-        // code so the webhook can still find the row, and leave the row pending
-        // (claimable/reconcilable) instead of flipping it to a terminal `failed`
-        // that would also block manual repair. Never credit on an assumed failure.
+        // unresolvable by the inevitable webhook. Persist the code so the webhook
+        // can still find the row, and leave the row pending (claimable/reconcilable)
+        // instead of flipping it to a terminal `failed`.
         await this.prisma.transaction
           .update({
             where: { id: pending.id },
-            data: { reference: transferData.transfer_code, status: 'pending' },
+            data: { reference: transferCode, status: 'pending' },
           })
           .catch((bindErr) =>
             this.logger.error(
-              `CR-01 UNRECONCILED live transfer ${transferData.transfer_code} ` +
+              `CR-01 UNRECONCILED live transfer ${transferCode} ` +
                 `(txn ${pending.id}) - operator MUST reverse manually: ${bindErr.message}`,
             ),
           );
         this.logger.error(
-          `CR-01 orphan transfer ${transferData.transfer_code} (txn ${pending.id}): ${error.message}`,
+          `CR-01 orphan transfer ${transferCode} (txn ${pending.id}): ${error.message}`,
         );
         throw error;
       }
@@ -819,7 +857,7 @@ export class PaymentsService {
         status: 'success',
         message: 'Withdrawal initiated',
         transactionId: pending.id,
-        transferCode: transferData.transfer_code,
+        transferCode: transferCode,
         amount: gross, // NEW: gross (number) — additive (D-04/D-17/D-20)
         fee, // NEW: 2dp number
         netAmount: net, // NEW: 2dp number
@@ -845,7 +883,7 @@ export class PaymentsService {
           info: `Your withdrawal of ${formatCurrency(dto.amount)} to ${dto.bankName} (${dto.accountNumber}) has been initiated and is currently processing.`,
           formattedAmount: formatCurrency(dto.amount),
           date: dateStr,
-          reference: transferData.transfer_code,
+          reference: transferCode,
         },
       });
 
@@ -1036,7 +1074,14 @@ export class PaymentsService {
     });
   }
 
-  async handleWebhook(payload: any) {
+  async handleWebhook(payload: any, gateway: 'paystack' | 'bachs' = 'paystack') {
+    // Phase 2: Support webhooks from both Paystack and Bachs
+    
+    if (gateway === 'bachs') {
+      return this.handleBachsWebhook(payload);
+    }
+    
+    // Paystack webhook handling (existing logic)
     const event = payload.event;
     const data = payload.data;
 
@@ -1159,6 +1204,185 @@ export class PaymentsService {
               reference: transferCode,
             },
           });
+        }
+      }
+    }
+
+    return { received: true };
+  }
+
+  /**
+   * Phase 2: Handle Bachs webhooks
+   * 
+   * Bachs webhook events:
+   * - checkout.session.completed - Deposit successful
+   * - checkout.session.expired - Deposit failed/abandoned
+   * - payout.succeeded - Withdrawal successful
+   * - payout.failed - Withdrawal failed
+   * - payout.canceled - Withdrawal cancelled
+   */
+  private async handleBachsWebhook(payload: any) {
+    const eventType = payload.event_type || payload.type;
+    const data = payload.data;
+
+    this.logger.log(`Received Bachs webhook: ${eventType}`);
+
+    // Deposit events (checkout sessions)
+    if (eventType === 'checkout.session.completed') {
+      const sessionId = data.id;
+      const transaction = await this.prisma.transaction.findFirst({
+        where: {
+          type: 'deposit',
+          reference: sessionId,
+          status: 'pending',
+        },
+      });
+
+      if (transaction) {
+        // Verify amounts match (convert from kobo)
+        const gatewayAmount = data.amount_total ? data.amount_total / 100 : 0;
+        const ledgerAmount = new Prisma.Decimal(transaction.amount).toNumber();
+
+        if (Math.abs(gatewayAmount - ledgerAmount) > 0.01) {
+          this.logger.error(
+            `Bachs amount mismatch: session=${sessionId} gateway=${gatewayAmount} ledger=${ledgerAmount}`,
+          );
+          return { received: true };
+        }
+
+        // Atomic guarded transition + credit
+        const { count } = await this.prisma.$transaction(async (tx) => {
+          const result = await tx.transaction.updateMany({
+            where: { id: transaction.id, status: 'pending' },
+            data: { status: 'success' },
+          });
+
+          if (result.count === 1) {
+            await tx.user.update({
+              where: { id: transaction.senderId },
+              data: { balance: { increment: ledgerAmount } },
+            });
+          }
+
+          return result;
+        }, { timeout: 15000 });
+
+        if (count === 1) {
+          // Send notification after successful commit
+          await this.notificationsService.create(transaction.senderId, {
+            header: 'Deposit credited',
+            info: `Your deposit of ${formatCurrency(ledgerAmount)} has been credited.`,
+            type: 'transactiondeposit',
+            transactionId: transaction.id,
+          });
+        }
+      }
+    }
+
+    // Withdrawal events (payouts)
+    else if (eventType === 'payout.succeeded') {
+      const payoutId = data.id;
+      const transaction = await this.prisma.transaction.findFirst({
+        where: {
+          type: 'withdrawal',
+          OR: [
+            { reference: payoutId },
+            { paymentReference: data.reference },
+          ],
+        },
+      });
+
+      if (transaction && transaction.status === 'pending') {
+        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+
+        const { count } = await this.prisma.transaction.updateMany({
+          where: { id: transaction.id, status: 'pending' },
+          data: { status: 'success' },
+        });
+
+        if (count === 1) {
+          await this.notificationsService.create(transaction.senderId, {
+            header: 'Withdrawal successful',
+            info: `Your withdrawal of ${formatCurrency(transaction.amount)} has been processed successfully.`,
+            type: 'transactionwithdraw',
+            transactionId: transaction.id,
+          });
+
+          if (user) {
+            await this.mailService.queueMail({
+              to: user.email,
+              subject: 'Withdrawal Alert: Successful',
+              templateName: 'transaction-alert',
+              context: {
+                type: 'WITHDRAWAL SUCCESS',
+                header: 'Withdrawal Successful',
+                info: `Your withdrawal of ${formatCurrency(transaction.amount)} has been processed successfully.`,
+                formattedAmount: formatCurrency(transaction.amount),
+                date: new Date().toLocaleDateString(),
+                reference: payoutId,
+              },
+            });
+          }
+        }
+      }
+    }
+
+    else if (eventType === 'payout.failed' || eventType === 'payout.canceled') {
+      const payoutId = data.id;
+      const transaction = await this.prisma.transaction.findFirst({
+        where: {
+          type: 'withdrawal',
+          OR: [
+            { reference: payoutId },
+            { paymentReference: data.reference },
+          ],
+        },
+      });
+
+      if (transaction) {
+        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+        const isCanceled = eventType === 'payout.canceled';
+        const terminalStatus = isCanceled ? 'reversed' : 'failed';
+
+        // Refund the gross amount
+        const refunded = await this.applyGuardedRefund(
+          transaction.id,
+          transaction.senderId,
+          Number(transaction.amount),
+          terminalStatus,
+        );
+
+        if (refunded) {
+          const amount = formatCurrency(transaction.amount);
+          const header = isCanceled ? 'Withdrawal cancelled' : 'Withdrawal failed';
+          const info = isCanceled
+            ? `Your withdrawal of ${amount} was cancelled and has been refunded to your balance.`
+            : `Your withdrawal of ${amount} failed and has been refunded to your balance.`;
+
+          await this.notificationsService.create(transaction.senderId, {
+            header,
+            info,
+            type: 'transactionwithdraw',
+            transactionId: transaction.id,
+          });
+
+          if (user) {
+            await this.mailService.queueMail({
+              to: user.email,
+              subject: isCanceled ? 'Withdrawal Alert: Cancelled' : 'Withdrawal Alert: Failed',
+              templateName: 'transaction-alert',
+              context: {
+                type: isCanceled ? 'WITHDRAWAL CANCELLED' : 'WITHDRAWAL FAILED',
+                header: isCanceled ? 'Withdrawal Cancelled' : 'Withdrawal Failed',
+                info: isCanceled
+                  ? `Your withdrawal of ${amount} was cancelled and the funds have been refunded to your SkillGap balance.`
+                  : `Your withdrawal of ${amount} failed and the funds have been refunded to your SkillGap balance.`,
+                formattedAmount: amount,
+                date: new Date().toLocaleDateString(),
+                reference: payoutId,
+              },
+            });
+          }
         }
       }
     }

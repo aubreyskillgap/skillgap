@@ -135,41 +135,83 @@ export class PaymentsController {
   @Post('webhook')
   @Public()
   @MaintenanceExempt()
-  // WR-12: the gateway must never be throttled. Paystack fans out several
-  // events per transfer and retries for up to 72h; inheriting the global
-  // 100 req/60s could 429 a legitimate burst, and because the handler
-  // acknowledges with { received: true } the dropped settlement would be
-  // invisible. Signature verification (WR-08) is the real gate.
+  // WR-12: the gateway must never be throttled. Payment gateways fan out several
+  // events per transfer and retry for up to 72h; inheriting the global
+  // 100 req/60s could 429 a legitimate burst. Signature verification is the gate.
   @SkipThrottle()
   async handleWebhook(
     @Request() req: RawBodyRequest<any>,
-    @Headers('x-paystack-signature') signature: string,
-    @Body() payload: any,
+    @Headers('x-paystack-signature') paystackSignature?: string,
+    @Headers('x-bachs-signature') bachsSignature?: string,
+    @Headers('x-bachs-signature-v2') bachsSignatureV2?: string,
+    @Body() payload?: any,
   ) {
-    const settings = await this.systemSettings.getSettings();
-    const secretKey =
-      settings.paystackSecretKey || this.configService.get<string>('PAYSTACK_SECRET_KEY');
-
-    // WR-08: Fail closed if Paystack secret is missing; do not HMAC with an empty
-    // string (which would silently make the signature check forgeable in an
-    // unconfigured deployment). Also enforce that the raw body exists -- the
-    // harness sets rawBody: true and main.ts does the same; without it,
-    // req.rawBody is undefined and .update(undefined) throws a TypeError.
-    if (!secretKey) {
-      throw new InternalServerErrorException('Paystack secret is not configured');
-    }
+    // Phase 2: Support both Paystack and Bachs webhooks
+    
+    // Verify raw body exists (required for HMAC verification)
     if (!req.rawBody) {
       throw new BadRequestException('Missing raw body');
     }
 
-    // 1. Verify Paystack signature using a constant-time comparison.
-    const expected = crypto.createHmac('sha512', secretKey).update(req.rawBody).digest();
-    const provided = Buffer.from(signature ?? '', 'hex');
-    if (provided.length !== expected.length || !crypto.timingSafeEqual(expected, provided)) {
-      throw new UnauthorizedException('Invalid signature');
+    // Detect which gateway sent the webhook based on signature headers
+    const isPaystack = !!paystackSignature;
+    const isBachs = !!bachsSignature || !!bachsSignatureV2;
+
+    if (!isPaystack && !isBachs) {
+      throw new BadRequestException('Missing webhook signature (neither Paystack nor Bachs)');
     }
 
-    // 2. Process payload
-    return this.paymentsService.handleWebhook(payload);
+    // Handle Paystack webhook
+    if (isPaystack) {
+      const settings = await this.systemSettings.getSettings();
+      const secretKey =
+        settings.paystackSecretKey || this.configService.get<string>('PAYSTACK_SECRET_KEY');
+
+      // Fail closed if Paystack secret is missing
+      if (!secretKey) {
+        throw new InternalServerErrorException('Paystack secret is not configured');
+      }
+
+      // Verify Paystack signature (HMAC-SHA512) using constant-time comparison
+      const expected = crypto.createHmac('sha512', secretKey).update(req.rawBody).digest();
+      const provided = Buffer.from(paystackSignature ?? '', 'hex');
+      
+      if (provided.length !== expected.length || !crypto.timingSafeEqual(expected, provided)) {
+        throw new UnauthorizedException('Invalid Paystack signature');
+      }
+
+      // Process Paystack webhook
+      return this.paymentsService.handleWebhook(payload, 'paystack');
+    }
+
+    // Handle Bachs webhook
+    if (isBachs) {
+      const settings = await this.systemSettings.getSettings();
+      const webhookSecret =
+        settings.bachsWebhookSecret || this.configService.get<string>('BACHS_WEBHOOK_SECRET');
+
+      // Fail closed if Bachs webhook secret is missing
+      if (!webhookSecret) {
+        throw new InternalServerErrorException('Bachs webhook secret is not configured');
+      }
+
+      // Bachs uses HMAC-SHA256 (different from Paystack's SHA512)
+      // V2 signature (preferred) or legacy signature
+      const signature = bachsSignatureV2 || bachsSignature;
+      
+      // Verify Bachs signature using constant-time comparison
+      const expected = crypto.createHmac('sha256', webhookSecret).update(req.rawBody).digest();
+      const provided = Buffer.from(signature ?? '', 'hex');
+      
+      if (provided.length !== expected.length || !crypto.timingSafeEqual(expected, provided)) {
+        throw new UnauthorizedException('Invalid Bachs signature');
+      }
+
+      // Process Bachs webhook
+      return this.paymentsService.handleWebhook(payload, 'bachs');
+    }
+
+    // Should never reach here
+    throw new BadRequestException('Unable to determine webhook source');
   }
 }
