@@ -548,10 +548,23 @@ model SystemSettings {
   minTransfer   Float @default(100)
   maxTransfer   Float @default(10000000)
 
-  // Paystack credentials
+  // Payment Gateway Selection (NEW - Phase 1A)
+  paymentGateway          String?   @default("paystack") // paystack | bachs
+  paymentGatewayChangedAt DateTime?
+  paymentGatewayChangedBy String?
+
+  // Paystack credentials (DEPRECATED - use Bachs instead)
+  // Kept for backward compatibility and easy rollback during transition
   paystackSecretKey   String?
   paystackPublicKey   String?
   paystackCallbackUrl String?
+
+  // Bachs credentials (NEW - replaces Paystack)
+  bachsSecretKey      String?
+  bachsPublicKey      String?
+  bachsWebhookSecret  String?
+  bachsEnvironment    String?  @default("sandbox") // sandbox | live
+  supportedCurrencies String[] @default(["NGN"])
 
   // Cloudinary credentials
   cloudinaryCloudName String?
