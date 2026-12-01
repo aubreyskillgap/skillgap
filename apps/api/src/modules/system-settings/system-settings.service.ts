@@ -139,6 +139,13 @@ export class SystemSettingsService {
     if (settings.cloudinaryApiSecret) {
       settings.cloudinaryApiSecret = this.decrypt(settings.cloudinaryApiSecret);
     }
+    // Decrypt Bachs keys (Phase 1A)
+    if (settings.bachsSecretKey) {
+      settings.bachsSecretKey = this.decrypt(settings.bachsSecretKey);
+    }
+    if (settings.bachsWebhookSecret) {
+      settings.bachsWebhookSecret = this.decrypt(settings.bachsWebhookSecret);
+    }
 
     // Update cache
     this.cachedSettings = settings;
@@ -166,6 +173,20 @@ export class SystemSettingsService {
       dataToUpdate.cloudinaryApiSecret = this.encrypt(cloudinaryApiSecret);
     } else {
       delete dataToUpdate.cloudinaryApiSecret;
+    }
+
+    // Phase 1A: Encrypt Bachs secrets
+    const bachsSecretKey = dataToUpdate.bachsSecretKey;
+    if (typeof bachsSecretKey === 'string' && bachsSecretKey) {
+      dataToUpdate.bachsSecretKey = this.encrypt(bachsSecretKey);
+    } else {
+      delete dataToUpdate.bachsSecretKey;
+    }
+    const bachsWebhookSecret = dataToUpdate.bachsWebhookSecret;
+    if (typeof bachsWebhookSecret === 'string' && bachsWebhookSecret) {
+      dataToUpdate.bachsWebhookSecret = this.encrypt(bachsWebhookSecret);
+    } else {
+      delete dataToUpdate.bachsWebhookSecret;
     }
 
     const stored = await this.getSettings();
@@ -200,6 +221,13 @@ export class SystemSettingsService {
     }
     if (settings.cloudinaryApiSecret) {
       settings.cloudinaryApiSecret = this.decrypt(settings.cloudinaryApiSecret);
+    }
+    // Phase 1A: Decrypt Bachs keys
+    if (settings.bachsSecretKey) {
+      settings.bachsSecretKey = this.decrypt(settings.bachsSecretKey);
+    }
+    if (settings.bachsWebhookSecret) {
+      settings.bachsWebhookSecret = this.decrypt(settings.bachsWebhookSecret);
     }
 
     // Update cache instantly
@@ -416,5 +444,165 @@ export class SystemSettingsService {
         android: appVersion.updateUrls.android,
       },
     };
+  }
+
+  /**
+   * Phase 1A: Update payment gateway configuration
+   * 
+   * Validates Bachs keys if switching to Bachs, updates gateway selection,
+   * and maintains audit trail of changes.
+   * 
+   * @param dto Payment gateway configuration including keys and gateway selection
+   * @param changedBy User ID or email of admin making the change
+   * @returns Updated settings with decrypted keys
+   */
+  async updatePaymentGateway(dto: any, changedBy: string) {
+    const dataToUpdate: Prisma.SystemSettingsUncheckedUpdateInput = {};
+
+    // Update gateway selection
+    if (dto.paymentGateway) {
+      dataToUpdate.paymentGateway = dto.paymentGateway;
+      dataToUpdate.paymentGatewayChangedAt = new Date();
+      dataToUpdate.paymentGatewayChangedBy = changedBy;
+    }
+
+    // Encrypt and update Bachs keys if provided
+    if (dto.bachsSecretKey) {
+      dataToUpdate.bachsSecretKey = this.encrypt(dto.bachsSecretKey);
+    }
+    if (dto.bachsWebhookSecret) {
+      dataToUpdate.bachsWebhookSecret = this.encrypt(dto.bachsWebhookSecret);
+    }
+    if (dto.bachsEnvironment) {
+      dataToUpdate.bachsEnvironment = dto.bachsEnvironment;
+    }
+    if (dto.supportedCurrencies) {
+      dataToUpdate.supportedCurrencies = dto.supportedCurrencies;
+    }
+
+    // Optionally update Paystack keys (for rollback scenarios)
+    if (dto.paystackSecretKey) {
+      dataToUpdate.paystackSecretKey = this.encrypt(dto.paystackSecretKey);
+    }
+    if (dto.paystackPublicKey) {
+      dataToUpdate.paystackPublicKey = dto.paystackPublicKey;
+    }
+    if (dto.paystackCallbackUrl) {
+      dataToUpdate.paystackCallbackUrl = dto.paystackCallbackUrl;
+    }
+
+    // Validate: If switching to Bachs, ensure required keys are present
+    if (dto.paymentGateway === 'bachs') {
+      const current = await this.getSettings();
+      const hasSecretKey = dto.bachsSecretKey || current.bachsSecretKey;
+      const hasWebhookSecret = dto.bachsWebhookSecret || current.bachsWebhookSecret;
+
+      if (!hasSecretKey) {
+        throw new BadRequestException(
+          'Bachs secret key is required when activating Bachs gateway'
+        );
+      }
+      if (!hasWebhookSecret) {
+        throw new BadRequestException(
+          'Bachs webhook secret is required when activating Bachs gateway'
+        );
+      }
+    }
+
+    const settings = await this.prisma.systemSettings.upsert({
+      where: { id: 'default' },
+      update: dataToUpdate,
+      create: {
+        id: 'default',
+        ...(dataToUpdate as Prisma.SystemSettingsUncheckedCreateInput),
+      },
+    });
+
+    // Decrypt returning fields
+    if (settings.paystackSecretKey) {
+      settings.paystackSecretKey = this.decrypt(settings.paystackSecretKey);
+    }
+    if (settings.bachsSecretKey) {
+      settings.bachsSecretKey = this.decrypt(settings.bachsSecretKey);
+    }
+    if (settings.bachsWebhookSecret) {
+      settings.bachsWebhookSecret = this.decrypt(settings.bachsWebhookSecret);
+    }
+    if (settings.cloudinaryApiSecret) {
+      settings.cloudinaryApiSecret = this.decrypt(settings.cloudinaryApiSecret);
+    }
+
+    // Update cache instantly
+    this.cachedSettings = settings;
+    this.cacheExpiresAt = Date.now() + this.CACHE_TTL_MS;
+
+    this.logger.log(
+      `Payment gateway changed to ${dto.paymentGateway} by ${changedBy}`
+    );
+
+    return settings;
+  }
+
+  /**
+   * Phase 1A: Test Bachs API connection
+   * 
+   * Validates that a Bachs API key works by making a test API call to get account info.
+   * Does NOT save the key - this is for validation only.
+   * 
+   * @param secretKey Bachs API secret key to test
+   * @returns Connection test result with environment and balance info
+   */
+  async testBachsConnection(secretKey: string) {
+    try {
+      // Dynamically import Bachs SDK (avoid loading it globally)
+      const { Bachs } = await import('@bachs/sdk');
+      
+      const bachs = new Bachs({ 
+        apiKey: secretKey,
+        logLevel: 'off', // Suppress SDK logs during test
+      });
+
+      // Test the connection by fetching account info
+      const account = await bachs.accounts.get();
+
+      return {
+        success: true,
+        environment: bachs.environment,
+        message: `Connected to Bachs ${bachs.environment} successfully`,
+        // Don't expose full balance details, just confirm connectivity
+        hasBalance: account?.balance !== undefined,
+      };
+    } catch (error: any) {
+      this.logger.error('Bachs connection test failed', error);
+      
+      // Parse common error types
+      let message = 'Connection failed';
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
+        message = 'Invalid API key - authentication failed';
+      } else if (error.message?.includes('timeout')) {
+        message = 'Connection timeout - check network or Bachs API status';
+      } else if (error.message) {
+        message = error.message;
+      }
+
+      return {
+        success: false,
+        environment: null,
+        message,
+      };
+    }
+  }
+
+  /**
+   * Phase 1A: Get active payment gateway
+   * 
+   * Quick lookup for which gateway is currently handling new transactions.
+   * Used by payments service to route deposits/withdrawals.
+   * 
+   * @returns Current payment gateway ('paystack' | 'bachs')
+   */
+  async getActivePaymentGateway(): Promise<'paystack' | 'bachs'> {
+    const settings = await this.getSettings();
+    return (settings.paymentGateway as 'paystack' | 'bachs') || 'paystack';
   }
 }
