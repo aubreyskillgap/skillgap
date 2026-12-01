@@ -9,12 +9,12 @@
     "types": ["node"],
     "paths": {
       "@skillgap/interfaces": ["src/common/interfaces/paginated-result.interface.ts"],
-      "@skillgap/prisma": ["src/generated/client"],
-      "@skillgap/prisma/*": ["src/generated/client/*"],
+      "@skillgap/prisma": ["./src/generated/client"],
+      "@skillgap/prisma/*": ["./src/generated/client/*"],
       "src/*": ["src/*"]
     }
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/generated/client/**/*.d.ts"],
   "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
 }
 
