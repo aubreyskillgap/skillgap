@@ -34,57 +34,26 @@ export class BachsGateway implements PaymentGateway {
   constructor(private readonly bachsService: BachsService) {}
 
   /**
-   * Get or create a reusable "Wallet Deposit" product for dynamic amounts.
-   * Bachs requires products to be pre-created, so we create one generic product
-   * with custom pricing that can handle any deposit amount.
-   */
-  private async getOrCreateWalletProduct(client: any): Promise<string> {
-    try {
-      // Try to list existing products to find our wallet deposit product
-      const products = await client.products.list({ limit: 100 });
-      const walletProduct = products.data?.find((p: any) => 
-        p.name === 'Wallet Deposit' || p.metadata?.type === 'wallet_deposit'
-      );
-
-      if (walletProduct) {
-        return walletProduct.id;
-      }
-
-      // Create a new generic wallet deposit product with custom pricing
-      const product = await client.products.create({
-        name: 'Wallet Deposit',
-        price_type: 'custom', // Allows customer to set amount at checkout
-        metadata: { type: 'wallet_deposit' },
-      }, { idempotencyKey: 'wallet-deposit-product-creation' });
-
-      this.logger.log(`Created reusable Wallet Deposit product: ${product.id}`);
-      return product.id;
-    } catch (error) {
-      this.logger.error('Failed to get/create wallet product', error);
-      throw error;
-    }
-  }
-
-  /**
    * Initialize deposit via Bachs Checkout Session
+   * 
+   * Uses raw pricing (no product required) as documented in Bachs guide:
+   * https://docs.bachs.io/guides/checkout/checkout-sessions.md#charge-a-raw-amount
+   * 
+   * This is the standard pattern for wallet deposits where amounts are dynamic
+   * and computed at order time.
    */
   async initializeDeposit(params: InitializeDepositParams): Promise<DepositResponse> {
     try {
       const client = await this.bachsService.getClient();
 
-      // Get or create the reusable wallet deposit product
-      const productId = await this.getOrCreateWalletProduct(client);
-
-      const amountInKobo = Math.round(params.amount * 100).toString();
+      // Bachs requires decimal strings at currency precision (e.g. "100.00")
+      const amountDecimal = params.amount.toFixed(2);
 
       const session = await client.checkoutSessions.create({
-        product_cart: [
-          {
-            product_id: productId,
-            quantity: 1,
-            amount: amountInKobo, // Override with actual deposit amount
-          },
-        ],
+        pricing: {
+          currency: 'NGN',
+          amount: amountDecimal,
+        },
         customer: {
           email: params.email,
           name: params.name || params.email.split('@')[0],
@@ -94,6 +63,7 @@ export class BachsGateway implements PaymentGateway {
         metadata: {
           user_id: params.userId,
           deposit_type: 'wallet',
+          amount: params.amount.toString(),
         },
       });
 
