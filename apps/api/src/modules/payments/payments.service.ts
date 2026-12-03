@@ -733,9 +733,9 @@ export class PaymentsService {
         accountName = recipientResponse.data.details.account_name;
       }
 
-      // TEMPORARY FIX: Handle empty account name when resolution is unsupported
-      // This allows the old mobile app (v1.1.0) to work while new app with 
-      // account name input field is being built
+      // Handle empty or placeholder account names
+      // Mobile app v1.1.1+ pre-fills this with user's first+last name when resolution 
+      // is unsupported, but we keep this fallback for edge cases or old app versions
       if (!accountName || accountName.trim() === '' || accountName === 'Unnamed Recipient') {
         // 🔍 Account name fallback
         console.log('🔍 WITHDRAWAL - Account name empty or placeholder');
@@ -745,7 +745,7 @@ export class PaymentsService {
         
         this.logger.warn(
           `Account name not provided for ${dto.accountNumber}. ` +
-          `This likely means account resolution was unsupported. ` +
+          `This likely means account resolution was unsupported and user didn't provide name. ` +
           `Using descriptive placeholder for payout attempt.`
         );
 
@@ -755,6 +755,11 @@ export class PaymentsService {
         accountName = `${bankName} ${dto.accountNumber}`;
         
         console.log('└─ Fallback name:', accountName);
+      } else {
+        // 🔍 Account name provided (resolved or manually entered)
+        console.log('🔍 WITHDRAWAL - Using provided account name');
+        console.log('├─ Account name:', accountName);
+        console.log('└─ Source: Resolution or user input');
       }
 
       console.log('🔍 WITHDRAWAL - Final account name determined:', accountName);
