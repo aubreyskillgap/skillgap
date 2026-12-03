@@ -97,7 +97,7 @@ export class BachsGateway implements PaymentGateway {
         status = 'pending';
       }
 
-      const amount = session.amount ? parseFloat(session.amount) / 100 : 0;
+      const amount = session.amount ? parseFloat(session.amount) : 0;
 
       return {
         status,
@@ -116,37 +116,121 @@ export class BachsGateway implements PaymentGateway {
    * Create payout to bank account
    */
   async createPayout(params: CreatePayoutParams): Promise<PayoutResponse> {
+    // 🔍 BACHS PAYOUT DEBUG LOG #1: Method called
+    console.log('🔍 BACHS PAYOUT DEBUG #1 - createPayout called');
+    console.log('├─ User ID:', params.userId);
+    console.log('├─ Amount:', params.amount);
+    console.log('├─ Account Number:', params.accountNumber);
+    console.log('├─ Account Name:', params.accountName);
+    console.log('├─ Bank Code:', params.bankCode);
+    console.log('├─ Bank Name:', params.bankName);
+    console.log('├─ Reference:', params.reference);
+    console.log('├─ Currency:', params.currency);
+    console.log('└─ Timestamp:', new Date().toISOString());
+    
     try {
       const client = await this.bachsService.getClient();
-      const amountInKobo = Math.round(params.amount * 100).toString();
+      
+      // 🔍 BACHS PAYOUT DEBUG LOG #2: Client initialized
+      console.log('🔍 BACHS PAYOUT DEBUG #2 - Bachs client obtained');
+      
+      // Bachs expects decimal strings (e.g. "100.00"), not kobo
+      const amountDecimal = params.amount.toFixed(2);
 
+      // 🔍 BACHS PAYOUT DEBUG LOG #3: Creating destination
+      console.log('🔍 BACHS PAYOUT DEBUG #3 - Creating payout destination');
+      console.log('├─ Amount (decimal):', amountDecimal);
+      console.log('├─ Label:', `${params.accountName} - ${params.bankName}`);
+      console.log('├─ Type:', 'bank_account');
+      console.log('├─ Bank code:', params.bankCode);
+      console.log('├─ Account number:', params.accountNumber);
+      console.log('└─ Account name:', params.accountName);
+
+      this.logger.log(`Creating Bachs payout: amount=${amountDecimal}, account=${params.accountNumber}, bank=${params.bankCode}`);
+
+      // Create payout destination (Bachs requires this for every payout)
       const destination = await client.payoutDestinations.create({
         currency: params.currency || 'NGN',
-        label: `Bank Account ${params.bankCode}`,
+        label: `${params.accountName} - ${params.bankName}`,
         type: 'bank_account',
         bank_code: params.bankCode,
         account_number: params.accountNumber,
         account_name: params.accountName,
       });
 
+      // 🔍 BACHS PAYOUT DEBUG LOG #4: Destination created
+      console.log('🔍 BACHS PAYOUT DEBUG #4 - Destination created successfully');
+      console.log('├─ Destination ID:', destination.id);
+      console.log('└─ Full destination:', JSON.stringify(destination, null, 2));
+
+      this.logger.log(`Bachs payout destination created: ${destination.id}`);
+
+      // 🔍 BACHS PAYOUT DEBUG LOG #5: Creating payout
+      console.log('🔍 BACHS PAYOUT DEBUG #5 - Creating payout');
+      console.log('├─ Destination:', destination.id);
+      console.log('├─ Amount:', amountDecimal);
+      console.log('├─ Reference:', params.reference);
+      console.log('└─ Metadata:', JSON.stringify({ 
+          user_id: params.userId, 
+          bank_name: params.bankName,
+          account_name: params.accountName,
+        }));
+
+      // Create the payout
       const payout = await client.payouts.create({
         destination: destination.id,
-        amount: amountInKobo,
+        amount: amountDecimal,
         reference: params.reference,
-        metadata: { user_id: params.userId, bank_name: params.bankName },
+        metadata: { 
+          user_id: params.userId, 
+          bank_name: params.bankName,
+          account_name: params.accountName,
+        },
       });
 
-      this.logger.log(`Bachs payout created: ${payout.id}`);
+      // 🔍 BACHS PAYOUT DEBUG LOG #6: Payout created
+      console.log('🔍 BACHS PAYOUT DEBUG #6 - Payout created successfully');
+      console.log('├─ Payout ID:', payout.id);
+      console.log('├─ Status:', payout.status);
+      console.log('└─ Full payout:', JSON.stringify(payout, null, 2));
+
+      this.logger.log(`Bachs payout created: ${payout.id}, status=${payout.status}`);
 
       return {
         reference: payout.id,
         payoutId: payout.id,
+        transferCode: payout.id, // For compatibility with Paystack flow
         status: payout.status === 'completed' ? 'success' : 'pending',
         gatewayResponse: payout,
       };
     } catch (error) {
+      // 🔍 BACHS PAYOUT DEBUG LOG #7: Error caught
+      console.error('🔍 BACHS PAYOUT DEBUG #7 - Bachs payout FAILED');
+      console.error('├─ Error name:', error?.name);
+      console.error('├─ Error message:', error?.message);
+      console.error('├─ Error code:', error?.code || error?.errorCode);
+      console.error('├─ Error status:', error?.status || error?.statusCode);
+      console.error('├─ Error body:', error?.body);
+      console.error('├─ Error response:', error?.response);
+      console.error('├─ Error data:', error?.response?.data);
+      console.error('└─ Full error object:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+      
       this.logger.error('Bachs payout creation failed', error);
-      throw new GatewayError(error.message || 'Failed to create Bachs payout', 'bachs', error.status, error);
+      
+      // Log detailed error for troubleshooting
+      if (error.body) {
+        this.logger.error(`Bachs error details: code=${error.errorCode}, message=${error.message}`, error.body);
+      }
+      
+      // Extract meaningful error message
+      const errorMessage = error.message || error.body?.message || 'Failed to create Bachs payout';
+      
+      throw new GatewayError(
+        errorMessage, 
+        'bachs', 
+        error.status || error.statusCode || 500, 
+        error
+      );
     }
   }
 
@@ -169,7 +253,7 @@ export class BachsGateway implements PaymentGateway {
         status = 'pending';
       }
 
-      const amount = payout.amount ? parseFloat(payout.amount) / 100 : 0;
+      const amount = payout.amount ? parseFloat(payout.amount) : 0;
 
       return {
         status,
@@ -259,10 +343,133 @@ export class BachsGateway implements PaymentGateway {
 
   /**
    * Resolve bank account details
-   * Note: Bachs SDK doesn't have account resolution - returns placeholder
+   * 
+   * Bachs supports account resolution through their API, but the SDK may not expose it.
+   * This method attempts resolution via the API endpoint directly, and handles cases where:
+   * 1. Resolution is unsupported for the country/bank
+   * 2. Resolution fails (account not found)
+   * 3. Resolution succeeds
+   * 
+   * See: https://docs.bachs.io/api-reference/misc/resolve-a-bank-account
    */
   async resolveAccount(accountNumber: string, bankCode: string): Promise<AccountDetails> {
-    this.logger.warn('Bachs SDK does not support account resolution');
-    return { accountNumber, accountName: '', bankCode, bankName: '' };
+    try {
+      // 🔍 Account resolution attempt
+      console.log('🔍 Attempting Bachs account resolution');
+      console.log('├─ Account number:', accountNumber);
+      console.log('├─ Bank code:', bankCode);
+      console.log('└─ Method: Direct API call');
+
+      // Try direct API call to Bachs account resolution endpoint
+      const config = await this.bachsService.getConfig();
+      const response = await fetch('https://api.bachs.io/v1/misc/resolve-account', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${config.secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          account_number: accountNumber,
+          bank_code: bankCode,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        
+        // 🔍 Resolution API error
+        console.log('🔍 Bachs account resolution API error');
+        console.log('├─ Status:', response.status);
+        console.log('├─ Error data:', JSON.stringify(errorData, null, 2));
+        console.log('└─ Will continue without verification');
+
+        this.logger.warn(
+          `Bachs account resolution failed (${response.status}): ${errorData.message || 'Unknown error'}. ` +
+          'Continuing without account verification.'
+        );
+
+        // Return minimal details - withdrawal will continue with user-provided name
+        return {
+          accountNumber,
+          accountName: '', // Empty = not resolved
+          bankCode,
+          bankName: '',
+        };
+      }
+
+      const data = await response.json();
+
+      // 🔍 Resolution response received
+      console.log('🔍 Bachs account resolution response');
+      console.log('├─ Lookup supported:', data.lookup_supported);
+      console.log('├─ Resolved:', data.resolved);
+      console.log('├─ Account name:', data.account_name);
+      console.log('└─ Message:', data.message);
+
+      // Check if lookup is supported for this bank/country
+      if (data.lookup_supported === false) {
+        this.logger.warn(
+          `Bachs account resolution is not supported for bank ${bankCode}. ` +
+          'Continuing without account verification.'
+        );
+
+        return {
+          accountNumber,
+          accountName: '', // Empty = not resolved
+          bankCode,
+          bankName: '',
+        };
+      }
+
+      // Check if account was successfully resolved
+      if (data.resolved === false) {
+        // This is a REAL validation failure - account doesn't exist
+        this.logger.warn(
+          `Bachs account resolution failed: ${data.message || 'Account not found'}`
+        );
+
+        throw new GatewayError(
+          data.message || 'Bank account could not be verified',
+          'bachs',
+          400,
+          data
+        );
+      }
+
+      // ✅ Success - account resolved
+      this.logger.log(
+        `Bachs account resolved successfully: ${data.account_name}`
+      );
+
+      return {
+        accountNumber,
+        accountName: data.account_name || '',
+        bankCode,
+        bankName: data.bank_name || '',
+      };
+
+    } catch (error) {
+      // If it's a GatewayError (validation failure), re-throw it
+      if (error instanceof GatewayError) {
+        throw error;
+      }
+
+      // For any other error (network, SDK issue, etc.), warn and continue
+      this.logger.warn(
+        'Bachs account resolution unavailable due to error. Continuing without verification.',
+        error
+      );
+
+      console.log('🔍 Bachs account resolution unavailable');
+      console.log('├─ Error:', error?.message);
+      console.log('└─ Will continue without verification');
+
+      return {
+        accountNumber,
+        accountName: '', // Empty = not resolved
+        bankCode,
+        bankName: '',
+      };
+    }
   }
 }

@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "Skillgap",
+    "slug": "skillgap",
+    "version": "1.1.1",
+    "orientation": "portrait",
+    "icon": "./assets/images/adaptive-icon.png",
+    "scheme": "skillgap",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "metro": {
+      "config": "./metro.config.js"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.skillgap.game.app",
+      "appleTeamId": "9PMB5HFJ46",
+      "associatedDomains": ["applinks:skillgap.co"],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Skillgap needs access to your camera to take profile photos.",
+        "NSPhotoLibraryUsageDescription": "Skillgap needs access to your photo library to select profile images."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#0E80CE"
+      },
+      "edgeToEdgeEnabled": true,
+      "googleServicesFile": "./google-services.json",
+      "package": "com.skillgap.game",
+      "usesCleartextTraffic": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "skillgap.co",
+              "pathPrefix": "/contests"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#0E80CE"
+        }
+      ],
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0E80CE"
+        }
+      ],
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      "@bacons/apple-targets"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4b92a9d0-9902-4480-aa60-3ede02020cb4"
+      }
+    },
+    "owner": "whitebeard086"
+  }
+}
