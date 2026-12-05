@@ -44,13 +44,12 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
-          # DOCKER LOGIN DISABLED - Using existing images on server
-          # envs: DOCKER_USERNAME,DOCKER_PASSWORD
+          envs: DOCKER_USERNAME,DOCKER_PASSWORD
           script: |
-            # echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+            echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
             cd ${{ steps.envs.outputs.target }}
             chmod +x scripts/deploy.sh
             ./scripts/deploy.sh ${{ steps.envs.outputs.env }}
-        # env:
-        #   DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-        #   DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

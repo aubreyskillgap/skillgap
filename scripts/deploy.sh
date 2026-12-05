@@ -69,9 +69,34 @@ fi
 rm -f backups/.predeploy-write-check
 echo -e "${GREEN}✅ Pre-deploy backup directory is writable: $(pwd)/backups${NC}"
 
-# 3. Pull latest images (Registry-First)
-echo -e "${YELLOW}📥 Pulling latest images from registry...${NC}"
-docker compose -p $APP_NAME -f $COMPOSE_FILE pull
+# 3. Pull latest images from Docker Hub
+echo -e "${YELLOW}📥 Pulling latest Docker images from Docker Hub...${NC}"
+
+# Verify Docker is logged in (should be done by CD workflow)
+if ! docker info 2>/dev/null | grep -q "Username:"; then
+    echo -e "${YELLOW}⚠️  Not logged into Docker Hub. Attempting login...${NC}"
+    
+    if [ -n "$DOCKER_USERNAME" ] && [ -n "$DOCKER_PASSWORD" ]; then
+        echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+    else
+        echo -e "${RED}❌ DOCKER_USERNAME or DOCKER_PASSWORD not set.${NC}"
+        echo -e "${YELLOW}  Run: echo \$DOCKER_PASSWORD | docker login -u \$DOCKER_USERNAME --password-stdin${NC}"
+        exit 1
+    fi
+fi
+
+# Pull images (this updates to latest code from CI builds)
+docker compose -p $APP_NAME -f $COMPOSE_FILE pull api web || {
+    echo -e "${RED}❌ Failed to pull images from Docker Hub.${NC}"
+    echo -e "${YELLOW}  Check that:${NC}"
+    echo -e "${YELLOW}  1. CI workflow built and pushed images successfully${NC}"
+    echo -e "${YELLOW}  2. Docker is authenticated to Docker Hub${NC}"
+    echo -e "${YELLOW}  3. Images exist on Docker Hub${NC}"
+    exit 1
+}
+
+echo -e "${GREEN}✅ Images pulled successfully${NC}"
+
 
 # For staging, we aggressively remove containers to avoid persistent naming conflicts
 if [ "$ENV" == "staging" ]; then
