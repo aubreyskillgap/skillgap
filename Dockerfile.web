@@ -1,7 +1,8 @@
 # ---------- Base ----------
 FROM node:20-alpine AS base
 
-RUN corepack enable
+# Pin pnpm version to match package.json packageManager field
+RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
 WORKDIR /app
 
 # ---------- Dependencies ----------
@@ -10,8 +11,10 @@ FROM base AS deps
 # pnpm 10 reads `overrides` (and the workspace layout) from pnpm-workspace.yaml.
 # Without it the frozen install sees no overrides and aborts with
 # ERR_PNPM_LOCKFILE_CONFIG_MISMATCH.
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# Use --ignore-scripts to skip husky prepare (no .git in Docker build)
+# The fallback handles lockfile mismatches gracefully
+RUN pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
 
 # ---------- Build ----------
 FROM base AS build

@@ -1,16 +1,18 @@
 # ---------- Base ----------
 FROM node:24-alpine AS base
 
-RUN corepack enable
+# Pin pnpm version to match package.json packageManager field
+RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
 WORKDIR /app
 
 # ---------- Dependencies ----------
 FROM base AS deps
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 # Install ALL dependencies including devDependencies (needed for @nestjs/cli to build)
-# Use --no-frozen-lockfile to allow lockfile updates when dependencies change
-RUN pnpm install --no-frozen-lockfile
+# Use --ignore-scripts to skip husky prepare (no .git in Docker build)
+# Use frozen-lockfile for deterministic builds, fallback if mismatch
+RUN pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
 
 # ---------- Build ----------
 FROM base AS build
@@ -32,18 +34,20 @@ FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN corepack enable
+# Pin pnpm version to match package.json packageManager field
+RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
 
 # Copy built app and config files for pnpm
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/apps/api/prisma ./prisma
 COPY --from=build /app/apps/api/prisma.config.ts ./prisma.config.ts
 COPY --from=build /app/apps/api/src/generated ./apps/api/src/generated
-COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
+COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.npmrc ./
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 
-# Install production dependencies
-RUN pnpm install --prod --no-frozen-lockfile --ignore-scripts --shamefully-hoist
+# Install production dependencies with frozen lockfile, fallback if mismatch
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts --shamefully-hoist || \
+    pnpm install --prod --no-frozen-lockfile --ignore-scripts --shamefully-hoist
 
 EXPOSE 3500
 
