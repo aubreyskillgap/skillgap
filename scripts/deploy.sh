@@ -97,6 +97,7 @@ docker compose -p $APP_NAME -f $COMPOSE_FILE pull api web || {
 
 echo -e "${GREEN}✅ Images pulled successfully${NC}"
 
+
 # For staging, we aggressively remove containers to avoid persistent naming conflicts
 if [ "$ENV" == "staging" ]; then
     echo -e "${YELLOW}🧹 Clearing existing staging containers...${NC}"
