@@ -1,0 +1,48 @@
+const { getDefaultConfig } = require('@expo/metro-config');
+const path = require('path');
+
+const projectRoot = __dirname;
+const workspaceRoot = path.resolve(__dirname, '../..');
+
+const defaultConfig = getDefaultConfig(projectRoot);
+const { assetExts, sourceExts } = defaultConfig.resolver;
+
+// Convert Windows paths to POSIX for better cross-platform compatibility
+const normalizePath = (p) => p.replace(/\\/g, '/');
+
+/**
+ * Metro configuration
+ * https://reactnative.dev/docs/metro
+ *
+ * @type {import('metro-config').MetroConfig}
+ */
+const config = {
+  ...defaultConfig,
+  
+  projectRoot,
+  watchFolders: [workspaceRoot],
+  
+  transformer: {
+    ...defaultConfig.transformer,
+    babelTransformerPath: require.resolve('react-native-svg-transformer'),
+  },
+  
+  resolver: {
+    ...defaultConfig.resolver,
+    assetExts: assetExts.filter((ext) => ext !== 'svg'),
+    sourceExts: [...sourceExts, 'svg'],
+    nodeModulesPaths: [
+      path.resolve(projectRoot, 'node_modules'),
+      path.resolve(workspaceRoot, 'node_modules'),
+    ],
+    // Block Next.js and web-specific packages that cause conflicts
+    blockList: [
+      /.*\/apps\/website\/.*/,
+      /.*\/apps\/legacy-website\/.*/,
+      /.*\/node_modules\/next\/.*/,
+      /.*\/@next\/.*/,
+    ],
+  },
+};
+
+module.exports = config;

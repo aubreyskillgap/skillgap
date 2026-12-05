@@ -1,0 +1,84 @@
+# Dependencies
+**/node_modules
+node_modules
+
+# Build outputs
+dist
+build
+.next
+.turbo
+*.tsbuildinfo
+out
+
+# Keep the Prisma schema
+!apps/api/prisma/
+!apps/api/prisma/schema.prisma
+
+# Keep the source code
+!apps/api/src/
+!apps/api/src/**/*.ts
+!apps/api/src/generated/
+!apps/api/src/generated/client/
+
+# Development files
+# Environment files must never reach the image: `.env.production` in particular
+# can silently bake the production API URL into a staging build, and `.env`
+# carries secrets. Keep examples for documentation.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+.vscode
+.idea
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation and other files
+README.md
+CONTRIBUTING.md
+*.md
+LICENSE
+docs
+.github
+
+# Testing
+coverage
+.nyc_output
+jest.config.js
+vitest.config.ts
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Docker files (avoid recursive COPY issues)
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# CI/CD
+.gitlab-ci.yml
+.github/workflows
+
+# Package managers
+package-lock.json
+yarn.lock
+
+# Miscellaneous
+.turbopack
+.expo
+.venv
+venv

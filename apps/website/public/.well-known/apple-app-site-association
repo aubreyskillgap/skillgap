@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9PMB5HFJ46.com.skillgap.game.app"],
+        "components": [
+          {
+            "/": "/contests/*",
+            "comment": "Open contest share links in the app"
+          }
+        ]
+      }
+    ]
+  }
+}

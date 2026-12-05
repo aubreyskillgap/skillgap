@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "213604234927",
+    "project_id": "skillgap-acfd3",
+    "storage_bucket": "skillgap-acfd3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:213604234927:android:7111efc3e836c407ac865a",
+        "android_client_info": {
+          "package_name": "com.skillgap.game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhyHkGXn-qan-eOtCfa3I2fhjUSabDc1g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

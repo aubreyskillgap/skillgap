@@ -1,0 +1,44 @@
+{
+    "cli": {
+        "version": ">= 16.9.0",
+        "appVersionSource": "remote"
+    },
+    "build": {
+        "development": {
+            "developmentClient": true,
+            "distribution": "internal",
+            "android": {
+                "buildType": "apk"
+            }
+        },
+        "preview": {
+            "autoIncrement": true,
+            "distribution": "internal",
+            "android": {
+                "buildType": "apk"
+            }
+        },
+        "production": {
+            "autoIncrement": true,
+            "android": {
+                "buildType": "app-bundle"
+            },
+            "ios": {
+                "autoIncrement": true
+            },
+            "env": {
+                "EAS_BUILD_RUNNER": "eas-build"
+            }
+        }
+    },
+    "submit": {
+        "production": {
+            "ios": {
+                "appleId": "fifahimself@gmail.com",
+                "ascAppId": "6760603637",
+                "appleTeamId": "9PMB5HFJ46"
+            }
+        }
+    }
+
+}

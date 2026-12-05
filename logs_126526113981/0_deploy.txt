@@ -1,0 +1,1495 @@
+﻿2026-12-02T00:57:18.6079796Z Current runner version: '2.338.2'
+2026-12-02T00:57:18.6102131Z ##[group]Runner Image Provisioner
+2026-12-02T00:57:18.6103085Z Hosted Compute Agent
+2026-12-02T00:57:18.6103712Z Version: 20261111.635
+2026-12-02T00:57:18.6104465Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-02T00:57:18.6105229Z Build Date: 2026-11-11T01:49:01Z
+2026-12-02T00:57:18.6105990Z Worker ID: {11ff1d78-9c62-4d92-8007-e36442d31095}
+2026-12-02T00:57:18.6106740Z Region: eastus2
+2026-12-02T00:57:18.6107416Z Cloud: Azure
+2026-12-02T00:57:18.6107980Z ##[endgroup]
+2026-12-02T00:57:18.6109702Z ##[group]Operating System
+2026-12-02T00:57:18.6110480Z Ubuntu
+2026-12-02T00:57:18.6111165Z 26.04.1
+2026-12-02T00:57:18.6111699Z LTS
+2026-12-02T00:57:18.6112310Z ##[endgroup]
+2026-12-02T00:57:18.6113002Z ##[group]Runner Image
+2026-12-02T00:57:18.6113640Z Image: ubuntu-26.04
+2026-12-02T00:57:18.6114271Z Version: 20261122.9.1
+2026-12-02T00:57:18.6115485Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-02T00:57:18.6116882Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-02T00:57:18.6117822Z ##[endgroup]
+2026-12-02T00:57:18.6118967Z ##[group]GITHUB_TOKEN Permissions
+2026-12-02T00:57:18.6121207Z Contents: read
+2026-12-02T00:57:18.6121795Z Metadata: read
+2026-12-02T00:57:18.6122447Z Packages: read
+2026-12-02T00:57:18.6123078Z ##[endgroup]
+2026-12-02T00:57:18.6125330Z Secret source: Actions
+2026-12-02T00:57:18.6126319Z Cache mode: write
+2026-12-02T00:57:18.6127167Z Prepare workflow directory
+2026-12-02T00:57:18.6396372Z Prepare all required actions
+2026-12-02T00:57:18.6452585Z Getting action download info
+2026-12-02T00:57:18.9123415Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-02T00:57:19.0076720Z Download action repository 'appleboy/scp-action@v0.1.7' (SHA:917f8b81dfc1ccd331fef9e2d61bdc6c8be94634)
+2026-12-02T00:57:19.1296848Z Download action repository 'appleboy/ssh-action@v1.0.3' (SHA:029f5b4aeeeb58fdfe1410a5d17f967dacf36262)
+2026-12-02T00:57:19.3515703Z Complete job name: deploy
+2026-12-02T00:57:19.4012468Z ##[group]Build container for action use: '/home/runner/work/_actions/appleboy/scp-action/v0.1.7/Dockerfile'.
+2026-12-02T00:57:19.4174358Z ##[command]/usr/bin/docker build -t eb4219:fcf2fd1c2fbd477b84e81bd837899b4a -f "/home/runner/work/_actions/appleboy/scp-action/v0.1.7/Dockerfile" "/home/runner/work/_actions/appleboy/scp-action/v0.1.7"
+2026-12-02T00:57:19.9051750Z #0 building with "default" instance using docker driver
+2026-12-02T00:57:19.9052424Z 
+2026-12-02T00:57:19.9052715Z #1 [internal] load build definition from Dockerfile
+2026-12-02T00:57:19.9053388Z #1 transferring dockerfile: 150B done
+2026-12-02T00:57:19.9053947Z #1 DONE 0.0s
+2026-12-02T00:57:19.9054218Z 
+2026-12-02T00:57:19.9054571Z #2 [internal] load metadata for ghcr.io/appleboy/drone-scp:1.6.14
+2026-12-02T00:57:21.2001034Z #2 DONE 1.4s
+2026-12-02T00:57:21.3673310Z 
+2026-12-02T00:57:21.3676817Z #3 [internal] load .dockerignore
+2026-12-02T00:57:21.3678619Z #3 transferring context: 2B done
+2026-12-02T00:57:21.3680771Z #3 DONE 0.0s
+2026-12-02T00:57:21.3681615Z 
+2026-12-02T00:57:21.3682528Z #4 [internal] load build context
+2026-12-02T00:57:21.3684013Z #4 transferring context: 187B done
+2026-12-02T00:57:21.3685064Z #4 DONE 0.0s
+2026-12-02T00:57:21.3685908Z 
+2026-12-02T00:57:21.3687125Z #5 [1/2] FROM ghcr.io/appleboy/drone-scp:1.6.14@sha256:0e0597678b948b0aa09888c66ac75af904cce81baf6af955208527d259c61818
+2026-12-02T00:57:21.3689731Z #5 resolve ghcr.io/appleboy/drone-scp:1.6.14@sha256:0e0597678b948b0aa09888c66ac75af904cce81baf6af955208527d259c61818 done
+2026-12-02T00:57:21.3692879Z #5 sha256:c5ff66ca7e6bad6eb2c1b483c6c580ef147d04552f3bba4b13ac1b05cf474013 125B / 125B 0.1s done
+2026-12-02T00:57:21.5191272Z #5 sha256:a7e706a435c2a53ff172ba5b50e2a06c2eaf63d2f764bdaabcca52d378beeb35 1.20kB / 1.20kB 0.1s done
+2026-12-02T00:57:21.5193146Z #5 sha256:103b78775db928290fb85c370d3e47361a507a82b3b7c69c628783e018a9ffb8 2.49MB / 2.49MB 0.1s done
+2026-12-02T00:57:21.5195207Z #5 sha256:57fce42a8fe3138af514e9b1be611ec437fe87def8a6946cad1d6b7608188ce2 284.84kB / 284.84kB 0.1s done
+2026-12-02T00:57:21.5196602Z #5 sha256:1207c741d8c9b028d98c4006013f9de959da3c55f85b91ed5e4583438a0112ca 0B / 3.38MB 0.2s
+2026-12-02T00:57:21.6418320Z #5 sha256:1207c741d8c9b028d98c4006013f9de959da3c55f85b91ed5e4583438a0112ca 3.38MB / 3.38MB 0.2s done
+2026-12-02T00:57:21.6419613Z #5 extracting sha256:1207c741d8c9b028d98c4006013f9de959da3c55f85b91ed5e4583438a0112ca 0.1s done
+2026-12-02T00:57:21.6420579Z #5 DONE 0.4s
+2026-12-02T00:57:21.7422632Z 
+2026-12-02T00:57:21.7423791Z #5 [1/2] FROM ghcr.io/appleboy/drone-scp:1.6.14@sha256:0e0597678b948b0aa09888c66ac75af904cce81baf6af955208527d259c61818
+2026-12-02T00:57:21.7424857Z #5 extracting sha256:57fce42a8fe3138af514e9b1be611ec437fe87def8a6946cad1d6b7608188ce2 0.0s done
+2026-12-02T00:57:21.7425699Z #5 extracting sha256:a7e706a435c2a53ff172ba5b50e2a06c2eaf63d2f764bdaabcca52d378beeb35 done
+2026-12-02T00:57:21.7426589Z #5 extracting sha256:c5ff66ca7e6bad6eb2c1b483c6c580ef147d04552f3bba4b13ac1b05cf474013 done
+2026-12-02T00:57:21.7427617Z #5 extracting sha256:103b78775db928290fb85c370d3e47361a507a82b3b7c69c628783e018a9ffb8 0.1s done
+2026-12-02T00:57:21.7428236Z #5 DONE 0.5s
+2026-12-02T00:57:21.8934079Z 
+2026-12-02T00:57:21.8934523Z #6 [2/2] COPY entrypoint.sh /bin/entrypoint.sh
+2026-12-02T00:57:23.0775020Z #6 DONE 1.3s
+2026-12-02T00:57:23.1850521Z 
+2026-12-02T00:57:23.1851686Z #7 exporting to image
+2026-12-02T00:57:23.1852175Z #7 exporting layers 0.0s done
+2026-12-02T00:57:23.1852941Z #7 exporting manifest sha256:014d0d1fbf0e63084e57007c6a7f06116948b622263fcdc86fdc2444a79a7286 0.0s done
+2026-12-02T00:57:23.1853871Z #7 exporting config sha256:97bca63c53ecac2f162e57b18ae5863e0bb39bdd1bd00bd8cc61a084ec629a7b done
+2026-12-02T00:57:23.1854897Z #7 exporting attestation manifest sha256:9fdad1dd0e9350955c44253311b4f7716d759feff088e1c5527e3836099e80f0 0.0s done
+2026-12-02T00:57:23.1855802Z #7 exporting manifest list sha256:0547235db3eb01b5c463bfbe4ac059c3e39787de513c1c41301b3af1b9bfc80b done
+2026-12-02T00:57:23.1858144Z #7 naming to docker.io/library/eb4219:fcf2fd1c2fbd477b84e81bd837899b4a done
+2026-12-02T00:57:23.1859108Z #7 unpacking to docker.io/library/eb4219:fcf2fd1c2fbd477b84e81bd837899b4a 0.0s done
+2026-12-02T00:57:23.1859771Z #7 DONE 0.1s
+2026-12-02T00:57:23.2495939Z ##[endgroup]
+2026-12-02T00:57:23.2526203Z ##[group]Build container for action use: '/home/runner/work/_actions/appleboy/ssh-action/v1.0.3/Dockerfile'.
+2026-12-02T00:57:23.2527307Z ##[command]/usr/bin/docker build -t eb4219:466668bbc3f9479abfa235086ebd598b -f "/home/runner/work/_actions/appleboy/ssh-action/v1.0.3/Dockerfile" "/home/runner/work/_actions/appleboy/ssh-action/v1.0.3"
+2026-12-02T00:57:23.4097961Z #0 building with "default" instance using docker driver
+2026-12-02T00:57:23.4098462Z 
+2026-12-02T00:57:23.4098657Z #1 [internal] load build definition from Dockerfile
+2026-12-02T00:57:23.5695674Z #1 transferring dockerfile: 149B done
+2026-12-02T00:57:23.5696036Z #1 DONE 0.0s
+2026-12-02T00:57:23.5696247Z 
+2026-12-02T00:57:23.5696417Z #2 [internal] load metadata for ghcr.io/appleboy/drone-ssh:1.7.3
+2026-12-02T00:57:24.8529694Z #2 DONE 1.4s
+2026-12-02T00:57:25.0269323Z 
+2026-12-02T00:57:25.0270691Z #3 [internal] load .dockerignore
+2026-12-02T00:57:25.0271513Z #3 transferring context: 2B done
+2026-12-02T00:57:25.0272912Z #3 DONE 0.0s
+2026-12-02T00:57:25.0273114Z 
+2026-12-02T00:57:25.0273283Z #4 [internal] load build context
+2026-12-02T00:57:25.0273668Z #4 transferring context: 108B done
+2026-12-02T00:57:25.0274117Z #4 DONE 0.0s
+2026-12-02T00:57:25.0274375Z 
+2026-12-02T00:57:25.0274890Z #5 [1/2] FROM ghcr.io/appleboy/drone-ssh:1.7.3@sha256:179cbd253771007f2ebcaf7a3860afe059207351de1f3378efafac93bd310158
+2026-12-02T00:57:25.0275942Z #5 resolve ghcr.io/appleboy/drone-ssh:1.7.3@sha256:179cbd253771007f2ebcaf7a3860afe059207351de1f3378efafac93bd310158 0.0s done
+2026-12-02T00:57:25.0276977Z #5 sha256:066e5b821e26d8313055e0314c056e6c297847bcf963e5df10e7aa03107f2246 125B / 125B 0.1s done
+2026-12-02T00:57:25.1544358Z #5 sha256:47353a6f9201a145b687290e5ae0278ac269faf4bb61bee3e9246c37a8d74277 2.44MB / 2.44MB 0.1s done
+2026-12-02T00:57:25.1545405Z #5 sha256:7e20f48a19643465f486f59127b8f4e0f4114bedc8bd5260fb4f92d5fda95f1c 1.20kB / 1.20kB 0.1s done
+2026-12-02T00:57:25.1546396Z #5 sha256:654aaee5654be60f81172539ecd74485cf8bbe2e9137bab0d429862c31c676f6 284.83kB / 284.83kB 0.1s done
+2026-12-02T00:57:25.1547340Z #5 extracting sha256:654aaee5654be60f81172539ecd74485cf8bbe2e9137bab0d429862c31c676f6 0.0s done
+2026-12-02T00:57:25.1547992Z #5 extracting sha256:7e20f48a19643465f486f59127b8f4e0f4114bedc8bd5260fb4f92d5fda95f1c done
+2026-12-02T00:57:25.1548790Z #5 extracting sha256:066e5b821e26d8313055e0314c056e6c297847bcf963e5df10e7aa03107f2246 done
+2026-12-02T00:57:25.1549433Z #5 extracting sha256:47353a6f9201a145b687290e5ae0278ac269faf4bb61bee3e9246c37a8d74277 0.0s done
+2026-12-02T00:57:25.1549832Z #5 DONE 0.2s
+2026-12-02T00:57:25.1549993Z 
+2026-12-02T00:57:25.1550350Z #6 [2/2] COPY entrypoint.sh /bin/entrypoint.sh
+2026-12-02T00:57:25.1550649Z #6 DONE 0.0s
+2026-12-02T00:57:25.2653378Z 
+2026-12-02T00:57:25.2653951Z #7 exporting to image
+2026-12-02T00:57:25.2654536Z #7 exporting layers 0.0s done
+2026-12-02T00:57:25.2655665Z #7 exporting manifest sha256:91e0759cd7c8995486e8de564afcf2fc4b3c681587defbd54858deb31042761f 0.0s done
+2026-12-02T00:57:25.2656667Z #7 exporting config sha256:20ce104273551d172ce491d7af5b10ab1f4384e31d7ccefa56e1855bdd9f2ac5 done
+2026-12-02T00:57:25.2657629Z #7 exporting attestation manifest sha256:dbce08141b7d614131f2dc20c7d4662f211a5e3c72e40af90e766ddf3b43e1d2 done
+2026-12-02T00:57:25.2658649Z #7 exporting manifest list sha256:92aa6b06d14b83f70fc8ad74fe083452aa14b1da74567b330bd5c53edc9f872f done
+2026-12-02T00:57:25.2659246Z #7 naming to docker.io/library/eb4219:466668bbc3f9479abfa235086ebd598b done
+2026-12-02T00:57:25.2659702Z #7 unpacking to docker.io/library/eb4219:466668bbc3f9479abfa235086ebd598b done
+2026-12-02T00:57:25.2660298Z #7 DONE 0.1s
+2026-12-02T00:57:25.2712075Z ##[endgroup]
+2026-12-02T00:57:25.3030398Z ##[group]Run actions/checkout@v4
+2026-12-02T00:57:25.3031234Z with:
+2026-12-02T00:57:25.3031489Z   ref: ca986c62d35e827d606ef85a6ef709245d1fcfe7
+2026-12-02T00:57:25.3031910Z   repository: aubrey***/***
+2026-12-02T00:57:25.3034251Z   token: ***
+2026-12-02T00:57:25.3034476Z   ssh-strict: true
+2026-12-02T00:57:25.3034701Z   ssh-user: git
+2026-12-02T00:57:25.3034932Z   persist-credentials: true
+2026-12-02T00:57:25.3035173Z   clean: true
+2026-12-02T00:57:25.3035394Z   sparse-checkout-cone-mode: true
+2026-12-02T00:57:25.3035650Z   fetch-depth: 1
+2026-12-02T00:57:25.3035859Z   fetch-tags: false
+2026-12-02T00:57:25.3036074Z   show-progress: true
+2026-12-02T00:57:25.3036385Z   lfs: false
+2026-12-02T00:57:25.3036617Z   submodules: false
+2026-12-02T00:57:25.3036832Z   set-safe-directory: true
+2026-12-02T00:57:25.3037078Z   allow-unsafe-pr-checkout: false
+2026-12-02T00:57:25.3037532Z ##[endgroup]
+2026-12-02T00:57:25.5222942Z Syncing repository: aubrey***/***
+2026-12-02T00:57:25.5224933Z ##[group]Getting Git version info
+2026-12-02T00:57:25.5225582Z Working directory is '/home/runner/work/***/***'
+2026-12-02T00:57:25.5226335Z [command]/usr/bin/git version
+2026-12-02T00:57:25.5226712Z git version 2.56.1
+2026-12-02T00:57:25.5236897Z ##[endgroup]
+2026-12-02T00:57:25.5252044Z Temporarily overriding HOME='/home/runner/work/_temp/02870012-8fc1-41c3-9b4a-5d81889b1705' before making global git config changes
+2026-12-02T00:57:25.5253326Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T00:57:25.5256547Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/***/***
+2026-12-02T00:57:25.5309101Z Deleting the contents of '/home/runner/work/***/***'
+2026-12-02T00:57:25.5312052Z ##[group]Initializing the repository
+2026-12-02T00:57:25.5316872Z [command]/usr/bin/git init /home/runner/work/***/***
+2026-12-02T00:57:25.5395684Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-02T00:57:25.5396441Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-02T00:57:25.5397347Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-02T00:57:25.5397764Z hint: call:
+2026-12-02T00:57:25.5397984Z hint:
+2026-12-02T00:57:25.5398369Z hint: 	git config --global init.defaultBranch <name>
+2026-12-02T00:57:25.5398715Z hint:
+2026-12-02T00:57:25.5399046Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-02T00:57:25.5399524Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-02T00:57:25.5399881Z hint:
+2026-12-02T00:57:25.5400300Z hint: 	git branch -m <name>
+2026-12-02T00:57:25.5400629Z hint:
+2026-12-02T00:57:25.5400978Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-02T00:57:25.5409758Z Initialized empty Git repository in /home/runner/work/***/***/.git/
+2026-12-02T00:57:25.5420794Z [command]/usr/bin/git remote add origin https://github.com/aubrey***/***
+2026-12-02T00:57:25.5468314Z ##[endgroup]
+2026-12-02T00:57:25.5469000Z ##[group]Disabling automatic garbage collection
+2026-12-02T00:57:25.5472255Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-02T00:57:25.5518593Z ##[endgroup]
+2026-12-02T00:57:25.5519156Z ##[group]Setting up auth
+2026-12-02T00:57:25.5526337Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T00:57:25.5571445Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T00:57:25.5973789Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T00:57:25.6021315Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T00:57:25.6266440Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T00:57:25.6297689Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T00:57:25.6535938Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-02T00:57:25.7071481Z ##[endgroup]
+2026-12-02T00:57:25.7072062Z ##[group]Fetching the repository
+2026-12-02T00:57:25.7082337Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin ca986c62d35e827d606ef85a6ef709245d1fcfe7
+2026-12-02T00:57:26.8554490Z From https://github.com/aubrey***/***
+2026-12-02T00:57:26.8554961Z  * branch            ca986c62d35e827d606ef85a6ef709245d1fcfe7 -> FETCH_HEAD
+2026-12-02T00:57:26.8558689Z ##[endgroup]
+2026-12-02T00:57:26.8559090Z ##[group]Determining the checkout info
+2026-12-02T00:57:26.8561554Z ##[endgroup]
+2026-12-02T00:57:26.8568087Z [command]/usr/bin/git sparse-checkout disable
+2026-12-02T00:57:26.8657722Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-02T00:57:26.8689588Z ##[group]Checking out the ref
+2026-12-02T00:57:26.8692936Z [command]/usr/bin/git checkout --progress --force ca986c62d35e827d606ef85a6ef709245d1fcfe7
+2026-12-02T00:57:26.9731664Z Note: switching to 'ca986c62d35e827d606ef85a6ef709245d1fcfe7'.
+2026-12-02T00:57:26.9732066Z 
+2026-12-02T00:57:26.9732268Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-02T00:57:26.9732706Z changes and commit them, and you can discard any commits you make in this
+2026-12-02T00:57:26.9733117Z state without impacting any branches by switching back to a branch.
+2026-12-02T00:57:26.9733350Z 
+2026-12-02T00:57:26.9733703Z If you want to create a new branch to retain commits you create, you may
+2026-12-02T00:57:26.9734217Z do so (now or later) by using -c with the switch command. Example:
+2026-12-02T00:57:26.9734526Z 
+2026-12-02T00:57:26.9734711Z   git switch -c <new-branch-name>
+2026-12-02T00:57:26.9735180Z 
+2026-12-02T00:57:26.9735315Z Or undo this operation with:
+2026-12-02T00:57:26.9735517Z 
+2026-12-02T00:57:26.9735635Z   git switch -
+2026-12-02T00:57:26.9735804Z 
+2026-12-02T00:57:26.9736058Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-02T00:57:26.9736399Z 
+2026-12-02T00:57:26.9736677Z HEAD is now at ca986c6 feat(payments): complete Bachs payment gateway integration V8
+2026-12-02T00:57:26.9750467Z ##[endgroup]
+2026-12-02T00:57:26.9793535Z [command]/usr/bin/git log -1 --format=%H
+2026-12-02T00:57:26.9815977Z ca986c62d35e827d606ef85a6ef709245d1fcfe7
+2026-12-02T00:57:27.0017480Z ##[group]Run if [[ "main" == "main" ]]; then
+2026-12-02T00:57:27.0017862Z [36;1mif [[ "main" == "main" ]]; then[0m
+2026-12-02T00:57:27.0018159Z [36;1m  echo "env=prod" >> $GITHUB_OUTPUT[0m
+2026-12-02T00:57:27.0018639Z [36;1m  echo "target=/var/www/***/prod" >> $GITHUB_OUTPUT[0m
+2026-12-02T00:57:27.0018946Z [36;1melse[0m
+2026-12-02T00:57:27.0019202Z [36;1m  echo "env=staging" >> $GITHUB_OUTPUT[0m
+2026-12-02T00:57:27.0019558Z [36;1m  echo "target=/var/www/***/staging" >> $GITHUB_OUTPUT[0m
+2026-12-02T00:57:27.0019860Z [36;1mfi[0m
+2026-12-02T00:57:27.0052859Z shell: /usr/bin/bash -e {0}
+2026-12-02T00:57:27.0053129Z ##[endgroup]
+2026-12-02T00:57:27.0233409Z ##[group]Run appleboy/scp-action@v0.1.7
+2026-12-02T00:57:27.0233820Z with:
+2026-12-02T00:57:27.0234202Z   host: ***
+2026-12-02T00:57:27.0234498Z   username: ***
+2026-12-02T00:57:27.0237290Z   key: ***
+
+2026-12-02T00:57:27.0237613Z   passphrase: ***
+2026-12-02T00:57:27.0238027Z   source: docker-compose.prod.yml,scripts/deploy.sh,docker/
+2026-12-02T00:57:27.0238546Z   target: /var/www/***/prod
+2026-12-02T00:57:27.0238870Z   port: 22
+2026-12-02T00:57:27.0239149Z   timeout: 30s
+2026-12-02T00:57:27.0239445Z   command_timeout: 10m
+2026-12-02T00:57:27.0239772Z   use_insecure_cipher: false
+2026-12-02T00:57:27.0240272Z   rm: false
+2026-12-02T00:57:27.0240549Z   debug: false
+2026-12-02T00:57:27.0240860Z   strip_components: 0
+2026-12-02T00:57:27.0241177Z   overwrite: false
+2026-12-02T00:57:27.0241492Z   tar_dereference: false
+2026-12-02T00:57:27.0241819Z   tar_exec: tar
+2026-12-02T00:57:27.0242113Z   proxy_port: 22
+2026-12-02T00:57:27.0242416Z   proxy_timeout: 30s
+2026-12-02T00:57:27.0268766Z   proxy_use_insecure_cipher: false
+2026-12-02T00:57:27.0269181Z ##[endgroup]
+2026-12-02T00:57:27.0355878Z ##[command]/usr/bin/docker run --name eb4219fcf2fd1c2fbd477b84e81bd837899b4a_aa0c2e --label eb4219 --workdir /github/workspace --rm -e "INPUT_HOST" -e "INPUT_USERNAME" -e "INPUT_KEY" -e "INPUT_PASSPHRASE" -e "INPUT_SOURCE" -e "INPUT_TARGET" -e "INPUT_PORT" -e "INPUT_PASSWORD" -e "INPUT_TIMEOUT" -e "INPUT_COMMAND_TIMEOUT" -e "INPUT_KEY_PATH" -e "INPUT_FINGERPRINT" -e "INPUT_USE_INSECURE_CIPHER" -e "INPUT_RM" -e "INPUT_DEBUG" -e "INPUT_STRIP_COMPONENTS" -e "INPUT_OVERWRITE" -e "INPUT_TAR_DEREFERENCE" -e "INPUT_TAR_TMP_PATH" -e "INPUT_TAR_EXEC" -e "INPUT_PROXY_HOST" -e "INPUT_PROXY_PORT" -e "INPUT_PROXY_USERNAME" -e "INPUT_PROXY_PASSWORD" -e "INPUT_PROXY_PASSPHRASE" -e "INPUT_PROXY_TIMEOUT" -e "INPUT_PROXY_KEY" -e "INPUT_PROXY_KEY_PATH" -e "INPUT_PROXY_FINGERPRINT" -e "INPUT_PROXY_USE_INSECURE_CIPHER" -e "HOME" -e "GITHUB_JOB" -e "GITHUB_REF" -e "GITHUB_SHA" -e "GITHUB_REPOSITORY" -e "GITHUB_REPOSITORY_OWNER" -e "GITHUB_REPOSITORY_OWNER_ID" -e "GITHUB_RUN_ID" -e "GITHUB_RUN_NUMBER" -e "GITHUB_RETENTION_DAYS" -e "GITHUB_RUN_ATTEMPT" -e "GITHUB_ACTOR_ID" -e "GITHUB_ACTOR" -e "GITHUB_WORKFLOW" -e "GITHUB_HEAD_REF" -e "GITHUB_BASE_REF" -e "GITHUB_EVENT_NAME" -e "GITHUB_SERVER_URL" -e "GITHUB_API_URL" -e "GITHUB_GRAPHQL_URL" -e "GITHUB_REF_NAME" -e "GITHUB_REF_PROTECTED" -e "GITHUB_REF_TYPE" -e "GITHUB_WORKFLOW_REF" -e "GITHUB_WORKFLOW_SHA" -e "GITHUB_REPOSITORY_ID" -e "GITHUB_TRIGGERING_ACTOR" -e "GITHUB_WORKSPACE" -e "GITHUB_ACTION" -e "GITHUB_EVENT_PATH" -e "GITHUB_ACTION_REPOSITORY" -e "GITHUB_ACTION_REF" -e "GITHUB_PATH" -e "GITHUB_ENV" -e "GITHUB_STEP_SUMMARY" -e "GITHUB_STATE" -e "GITHUB_OUTPUT" -e "GITHUB_ARTIFACTS" -e "GITHUB_ARTIFACTS_LIST" -e "RUNNER_OS" -e "RUNNER_ARCH" -e "RUNNER_NAME" -e "RUNNER_ENVIRONMENT" -e "RUNNER_TOOL_CACHE" -e "RUNNER_TEMP" -e "RUNNER_WORKSPACE" -e "ACTIONS_RUNTIME_URL" -e "ACTIONS_RUNTIME_TOKEN" -e "ACTIONS_CACHE_URL" -e "ACTIONS_RESULTS_URL" -e "ACTIONS_CACHE_MODE" -e "ACTIONS_ORCHESTRATION_ID" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work/_temp":"/github/runner_temp" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" -v "/home/runner/work/_temp/_runner_file_commands":"/github/file_commands" -v "/home/runner/work/***/***":"/github/workspace" eb4219:fcf2fd1c2fbd477b84e81bd837899b4a
+2026-12-02T00:57:27.4322475Z drone-scp version: v1.6.14
+2026-12-02T00:57:27.4323088Z tar all files into /tmp/tJKuNCjypl.tar.gz
+2026-12-02T00:57:29.3682161Z remote server os type is unix
+2026-12-02T00:57:29.3682630Z scp file to server.
+2026-12-02T00:57:31.7848162Z create folder /var/www/***/prod
+2026-12-02T00:57:32.9710928Z untar file tJKuNCjypl.tar.gz
+2026-12-02T00:57:34.1659723Z remove file tJKuNCjypl.tar.gz
+2026-12-02T00:57:35.3540846Z ===================================================
+2026-12-02T00:57:35.3541698Z ✅ Successfully executed transfer data to all host
+2026-12-02T00:57:35.3542633Z ===================================================
+2026-12-02T00:57:35.4638457Z ##[group]Run appleboy/ssh-action@v1.0.3
+2026-12-02T00:57:35.4638747Z with:
+2026-12-02T00:57:35.4638992Z   host: ***
+2026-12-02T00:57:35.4639214Z   username: ***
+2026-12-02T00:57:35.4641173Z   key: ***
+
+2026-12-02T00:57:35.4641399Z   passphrase: ***
+2026-12-02T00:57:35.4641640Z   envs: DOCKER_USERNAME,DOCKER_PASSWORD
+2026-12-02T00:57:35.4642245Z   script: echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+cd /var/www/***/prod
+chmod +x scripts/deploy.sh
+./scripts/deploy.sh prod
+
+2026-12-02T00:57:35.4642789Z   port: 22
+2026-12-02T00:57:35.4642990Z   timeout: 30s
+2026-12-02T00:57:35.4643199Z   command_timeout: 10m
+2026-12-02T00:57:35.4643459Z   proxy_port: 22
+2026-12-02T00:57:35.4643668Z   proxy_timeout: 30s
+2026-12-02T00:57:35.4643874Z env:
+2026-12-02T00:57:35.4644092Z   DOCKER_USERNAME: ***
+2026-12-02T00:57:35.4644321Z   DOCKER_PASSWORD: ***
+2026-12-02T00:57:35.4644529Z ##[endgroup]
+2026-12-02T00:57:35.4659849Z ##[command]/usr/bin/docker run --name eb4219466668bbc3f9479abfa235086ebd598b_2705e4 --label eb4219 --workdir /github/workspace --rm -e "DOCKER_USERNAME" -e "DOCKER_PASSWORD" -e "INPUT_HOST" -e "INPUT_USERNAME" -e "INPUT_KEY" -e "INPUT_PASSPHRASE" -e "INPUT_ENVS" -e "INPUT_SCRIPT" -e "INPUT_PORT" -e "INPUT_PASSWORD" -e "INPUT_SYNC" -e "INPUT_USE_INSECURE_CIPHER" -e "INPUT_CIPHER" -e "INPUT_TIMEOUT" -e "INPUT_COMMAND_TIMEOUT" -e "INPUT_KEY_PATH" -e "INPUT_FINGERPRINT" -e "INPUT_PROXY_HOST" -e "INPUT_PROXY_PORT" -e "INPUT_PROXY_USERNAME" -e "INPUT_PROXY_PASSWORD" -e "INPUT_PROXY_PASSPHRASE" -e "INPUT_PROXY_TIMEOUT" -e "INPUT_PROXY_KEY" -e "INPUT_PROXY_KEY_PATH" -e "INPUT_PROXY_FINGERPRINT" -e "INPUT_PROXY_CIPHER" -e "INPUT_PROXY_USE_INSECURE_CIPHER" -e "INPUT_SCRIPT_STOP" -e "INPUT_ENVS_FORMAT" -e "INPUT_DEBUG" -e "INPUT_ALLENVS" -e "INPUT_REQUEST_PTY" -e "HOME" -e "GITHUB_JOB" -e "GITHUB_REF" -e "GITHUB_SHA" -e "GITHUB_REPOSITORY" -e "GITHUB_REPOSITORY_OWNER" -e "GITHUB_REPOSITORY_OWNER_ID" -e "GITHUB_RUN_ID" -e "GITHUB_RUN_NUMBER" -e "GITHUB_RETENTION_DAYS" -e "GITHUB_RUN_ATTEMPT" -e "GITHUB_ACTOR_ID" -e "GITHUB_ACTOR" -e "GITHUB_WORKFLOW" -e "GITHUB_HEAD_REF" -e "GITHUB_BASE_REF" -e "GITHUB_EVENT_NAME" -e "GITHUB_SERVER_URL" -e "GITHUB_API_URL" -e "GITHUB_GRAPHQL_URL" -e "GITHUB_REF_NAME" -e "GITHUB_REF_PROTECTED" -e "GITHUB_REF_TYPE" -e "GITHUB_WORKFLOW_REF" -e "GITHUB_WORKFLOW_SHA" -e "GITHUB_REPOSITORY_ID" -e "GITHUB_TRIGGERING_ACTOR" -e "GITHUB_WORKSPACE" -e "GITHUB_ACTION" -e "GITHUB_EVENT_PATH" -e "GITHUB_ACTION_REPOSITORY" -e "GITHUB_ACTION_REF" -e "GITHUB_PATH" -e "GITHUB_ENV" -e "GITHUB_STEP_SUMMARY" -e "GITHUB_STATE" -e "GITHUB_OUTPUT" -e "GITHUB_ARTIFACTS" -e "GITHUB_ARTIFACTS_LIST" -e "RUNNER_OS" -e "RUNNER_ARCH" -e "RUNNER_NAME" -e "RUNNER_ENVIRONMENT" -e "RUNNER_TOOL_CACHE" -e "RUNNER_TEMP" -e "RUNNER_WORKSPACE" -e "ACTIONS_RUNTIME_URL" -e "ACTIONS_RUNTIME_TOKEN" -e "ACTIONS_CACHE_URL" -e "ACTIONS_RESULTS_URL" -e "ACTIONS_CACHE_MODE" -e "ACTIONS_ORCHESTRATION_ID" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work/_temp":"/github/runner_temp" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" -v "/home/runner/work/_temp/_runner_file_commands":"/github/file_commands" -v "/home/runner/work/***/***":"/github/workspace" eb4219:466668bbc3f9479abfa235086ebd598b
+2026-12-02T00:57:35.6397236Z ======CMD======
+2026-12-02T00:57:35.6398123Z echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+2026-12-02T00:57:35.6398923Z cd /var/www/***/prod
+2026-12-02T00:57:35.6399332Z chmod +x scripts/deploy.sh
+2026-12-02T00:57:35.6399680Z ./scripts/deploy.sh prod
+2026-12-02T00:57:35.6399939Z 
+2026-12-02T00:57:35.6400160Z ======END======
+2026-12-02T00:57:37.5688658Z out: Login Succeeded
+2026-12-02T00:57:37.5744508Z out: [1;33m🚀 Starting deployment for *** (Environment: prod)...[0m
+2026-12-02T00:57:37.5751852Z out: [0;32m✅ Config files synchronized via CD.[0m
+2026-12-02T00:57:37.5817927Z out: [0;32m✅ Pre-deploy backup directory is writable: /var/www/***/prod/backups[0m
+2026-12-02T00:57:37.5818443Z out: [1;33m📥 Pulling latest images from registry...[0m
+2026-12-02T00:57:37.6670295Z err: time="2026-12-02T00:57:37Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-02T00:57:37.7977420Z err:  Image redis:7-alpine Pulling 
+2026-12-02T00:57:37.7977887Z err:  Image nginx:alpine Pulling 
+2026-12-02T00:57:37.7978328Z err:  Image pgvector/pgvector:pg15 Pulling 
+2026-12-02T00:57:37.7980471Z err:  Image chatwoot/chatwoot:latest Pulling 
+2026-12-02T00:57:37.7980994Z err:  Image certbot/certbot Pulling 
+2026-12-02T00:57:37.7987995Z err:  Image ***/***-web:latest Pulling 
+2026-12-02T00:57:37.7988542Z err:  Image prodrigestivill/postgres-backup-local:15-alpine Pulling 
+2026-12-02T00:57:37.7988943Z err:  Image ***/***-api:latest Pulling 
+2026-12-02T00:57:38.5539151Z err:  Image certbot/certbot Pulled 
+2026-12-02T00:57:38.8394901Z err:  Image nginx:alpine Pulled 
+2026-12-02T00:57:39.1155818Z err:  Image chatwoot/chatwoot:latest Pulled 
+2026-12-02T00:57:39.1164480Z err:  Image pgvector/pgvector:pg15 Pulled 
+2026-12-02T00:57:39.1230544Z err:  Image prodrigestivill/postgres-backup-local:15-alpine Pulled 
+2026-12-02T00:57:39.1298600Z err:  Image redis:7-alpine Pulled 
+2026-12-02T00:57:39.7627410Z err:  44136fa355b3 Already exists 
+2026-12-02T00:57:39.7955073Z err:  e343024b1b61 Pulling fs layer 
+2026-12-02T00:57:39.7956045Z err:  38177ea9da75 Pulling fs layer 
+2026-12-02T00:57:39.7957497Z err:  ff706a42d812 Pulling fs layer 
+2026-12-02T00:57:39.7958138Z err:  291ae731364b Pulling fs layer 
+2026-12-02T00:57:39.7959230Z err:  f63430097f70 Pulling fs layer 
+2026-12-02T00:57:39.7960263Z err:  9dff6fcb29f5 Pulling fs layer 
+2026-12-02T00:57:39.7961868Z err:  78f64511c538 Pulling fs layer 
+2026-12-02T00:57:39.7962280Z err:  442afd6b0b2f Pulling fs layer 
+2026-12-02T00:57:39.7963583Z err:  b8256c91386b Pulling fs layer 
+2026-12-02T00:57:39.8502468Z err:  1bc7443759f9 Pulling fs layer 
+2026-12-02T00:57:39.8502937Z err:  dcf1b5813714 Pulling fs layer 
+2026-12-02T00:57:39.8503238Z err:  44136fa355b3 Already exists 
+2026-12-02T00:57:40.1487707Z err:  f45cea7ff0b8 Download complete 
+2026-12-02T00:57:40.2621872Z err:  3db8d83f0deb Download complete 
+2026-12-02T00:57:40.2624696Z err:  e343024b1b61 Download complete 
+2026-12-02T00:57:40.3621215Z err:  9dff6fcb29f5 Download complete 
+2026-12-02T00:57:40.3638908Z err:  38177ea9da75 Download complete 
+2026-12-02T00:57:40.3649585Z err:  e343024b1b61 Pull complete 
+2026-12-02T00:57:40.3709385Z err:  38177ea9da75 Pull complete 
+2026-12-02T00:57:40.4620285Z err:  f63430097f70 Download complete 
+2026-12-02T00:57:40.4621733Z err:  b8256c91386b Download complete 
+2026-12-02T00:57:40.7483787Z err:  1bc7443759f9 Downloading [==============================================>    ]  2.097MB/2.271MB
+2026-12-02T00:57:40.7484351Z err:  dcf1b5813714 Downloading [===>                                               ]  1.049MB/16.18MB
+2026-12-02T00:57:40.7734988Z err:  ff706a42d812 Downloading [>                                                  ]  1.049MB/504.3MB
+2026-12-02T00:57:40.7767358Z err:  442afd6b0b2f Download complete 
+2026-12-02T00:57:40.7767949Z err:  291ae731364b Downloading [==============>                                    ]  1.049MB/3.627MB
+2026-12-02T00:57:40.9118924Z err:  1bc7443759f9 Download complete 
+2026-12-02T00:57:40.9119553Z err:  dcf1b5813714 Downloading [======>                                            ]  2.097MB/16.18MB
+2026-12-02T00:57:40.9332977Z err:  ff706a42d812 Downloading [>                                                  ]  2.879MB/504.3MB
+2026-12-02T00:57:40.9333683Z err:  78f64511c538 Downloading [===============>                                   ]  1.049MB/3.326MB
+2026-12-02T00:57:40.9334155Z err:  291ae731364b Downloading [============================>                      ]  2.097MB/3.627MB
+2026-12-02T00:57:40.9843786Z err:  dcf1b5813714 Downloading [=========>                                         ]  3.146MB/16.18MB
+2026-12-02T00:57:41.0647297Z err:  dcf1b5813714 Downloading [================>                                  ]  5.243MB/16.18MB
+2026-12-02T00:57:41.0882633Z err:  291ae731364b Download complete 
+2026-12-02T00:57:41.0883227Z err:  ff706a42d812 Downloading [>                                                  ]  6.291MB/504.3MB
+2026-12-02T00:57:41.0883743Z err:  78f64511c538 Downloading [==================================================>]  3.326MB/3.326MB
+2026-12-02T00:57:41.1693766Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.1694342Z err:  dcf1b5813714 Downloading [======================>                            ]  7.225MB/16.18MB
+2026-12-02T00:57:41.1710846Z err:  ff706a42d812 Downloading [>                                                  ]  8.036MB/504.3MB
+2026-12-02T00:57:41.1751872Z err:  78f64511c538 Download complete 
+2026-12-02T00:57:41.2257884Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.2764454Z err:  dcf1b5813714 Downloading [===============================>                   ]  10.14MB/16.18MB
+2026-12-02T00:57:41.2773976Z err:  ff706a42d812 Downloading [=>                                                 ]  10.49MB/504.3MB
+2026-12-02T00:57:41.3338334Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.3629324Z err:  ff706a42d812 Downloading [=>                                                 ]  12.05MB/504.3MB
+2026-12-02T00:57:41.3676184Z err:  dcf1b5813714 Downloading [====================================>              ]  11.77MB/16.18MB
+2026-12-02T00:57:41.4016389Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.4536561Z err:  dcf1b5813714 Downloading [================================================>  ]  15.73MB/16.18MB
+2026-12-02T00:57:41.4615334Z err:  ff706a42d812 Downloading [=>                                                 ]  15.73MB/504.3MB
+2026-12-02T00:57:41.4932653Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.5515242Z err:  dcf1b5813714 Download complete 
+2026-12-02T00:57:41.5602815Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:41.5707315Z err:  ff706a42d812 Downloading [=>                                                 ]  18.87MB/504.3MB
+2026-12-02T00:57:41.6256903Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.6926194Z err:  ff706a42d812 Downloading [==>                                                ]  22.02MB/504.3MB
+2026-12-02T00:57:41.6926627Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:41.7310660Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.7616571Z err:  ff706a42d812 Downloading [==>                                                ]  24.27MB/504.3MB
+2026-12-02T00:57:41.8287632Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:41.8689524Z err:  291ae731364b Extracting 1 s
+2026-12-02T00:57:41.8957750Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:41.9003727Z err:  ff706a42d812 Downloading [==>                                                ]  29.36MB/504.3MB
+2026-12-02T00:57:41.9812762Z err:  291ae731364b Pull complete 
+2026-12-02T00:57:41.9993456Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:41.9994870Z err:  ff706a42d812 Downloading [===>                                               ]  32.51MB/504.3MB
+2026-12-02T00:57:42.0313229Z err:  f63430097f70 Extracting 1 s
+2026-12-02T00:57:42.0557325Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:42.0903780Z err:  ff706a42d812 Downloading [===>                                               ]  35.16MB/504.3MB
+2026-12-02T00:57:42.1559520Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:42.1618916Z err:  ff706a42d812 Downloading [===>                                               ]  37.95MB/504.3MB
+2026-12-02T00:57:42.1665059Z err:  9dff6fcb29f5 Extracting 1 s
+2026-12-02T00:57:42.1798883Z err:  f63430097f70 Pull complete 
+2026-12-02T00:57:42.2600342Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:42.2664561Z err:  ff706a42d812 Downloading [====>                                              ]  42.99MB/504.3MB
+2026-12-02T00:57:42.2937470Z err:  9dff6fcb29f5 Pull complete 
+2026-12-02T00:57:42.3182886Z err:  78f64511c538 Extracting 1 s
+2026-12-02T00:57:42.3589349Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:42.3649878Z err:  ff706a42d812 Downloading [====>                                              ]  47.19MB/504.3MB
+2026-12-02T00:57:42.3892507Z err:  78f64511c538 Extracting 1 s
+2026-12-02T00:57:42.4624776Z err:  ff706a42d812 Downloading [====>                                              ]  50.04MB/504.3MB
+2026-12-02T00:57:42.5404447Z err:  78f64511c538 Extracting 1 s
+2026-12-02T00:57:42.5404780Z err:  dcf1b5813714 Extracting 1 s
+2026-12-02T00:57:42.5853657Z err:  ff706a42d812 Downloading [=====>                                             ]  52.43MB/504.3MB
+2026-12-02T00:57:42.5899957Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:42.6039794Z err:  78f64511c538 Extracting 1 s
+2026-12-02T00:57:42.6629771Z err:  ff706a42d812 Downloading [=====>                                             ]  55.21MB/504.3MB
+2026-12-02T00:57:42.6653458Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:42.7047636Z err:  78f64511c538 Extracting 1 s
+2026-12-02T00:57:42.7628266Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:42.7686112Z err:  ff706a42d812 Downloading [=====>                                             ]  58.68MB/504.3MB
+2026-12-02T00:57:42.8101531Z err:  78f64511c538 Pull complete 
+2026-12-02T00:57:42.8645386Z err:  ff706a42d812 Downloading [======>                                            ]  62.28MB/504.3MB
+2026-12-02T00:57:42.8819098Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:42.9126673Z err:  442afd6b0b2f Extracting 1 s
+2026-12-02T00:57:42.9580434Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:42.9602608Z err:  ff706a42d812 Downloading [======>                                            ]  66.05MB/504.3MB
+2026-12-02T00:57:42.9649788Z err:  b8256c91386b Extracting 1 s
+2026-12-02T00:57:42.9750895Z err:  442afd6b0b2f Pull complete 
+2026-12-02T00:57:43.0624369Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:43.0631654Z err:  ff706a42d812 Downloading [=======>                                           ]   73.4MB/504.3MB
+2026-12-02T00:57:43.0668150Z err:  b8256c91386b Pull complete 
+2026-12-02T00:57:43.1684979Z err:  ff706a42d812 Downloading [========>                                          ]  80.74MB/504.3MB
+2026-12-02T00:57:43.1685420Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:43.2811620Z err:  ff706a42d812 Downloading [========>                                          ]  89.13MB/504.3MB
+2026-12-02T00:57:43.2812052Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:43.3575545Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:43.3604877Z err:  ff706a42d812 Downloading [=========>                                         ]  95.78MB/504.3MB
+2026-12-02T00:57:43.4684130Z err:  ff706a42d812 Downloading [==========>                                        ]  104.9MB/504.3MB
+2026-12-02T00:57:43.4818677Z err:  dcf1b5813714 Extracting 2 s
+2026-12-02T00:57:43.5747319Z err:  ff706a42d812 Downloading [===========>                                       ]  112.2MB/504.3MB
+2026-12-02T00:57:43.5747828Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:43.6755747Z err:  ff706a42d812 Downloading [===========>                                       ]  118.5MB/504.3MB
+2026-12-02T00:57:43.6922892Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:43.7623969Z err:  ff706a42d812 Downloading [============>                                      ]  126.9MB/504.3MB
+2026-12-02T00:57:43.7731411Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:43.8571111Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:43.8772107Z err:  ff706a42d812 Downloading [=============>                                     ]  134.2MB/504.3MB
+2026-12-02T00:57:43.9613351Z err:  ff706a42d812 Downloading [=============>                                     ]  139.3MB/504.3MB
+2026-12-02T00:57:43.9676515Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:44.0584575Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:44.0609185Z err:  ff706a42d812 Downloading [==============>                                    ]  144.7MB/504.3MB
+2026-12-02T00:57:44.1525960Z err:  dcf1b5813714 Extracting 3 s
+2026-12-02T00:57:44.1665405Z err:  ff706a42d812 Downloading [==============>                                    ]  148.9MB/504.3MB
+2026-12-02T00:57:44.2498317Z err:  1bc7443759f9 Extracting 1 s
+2026-12-02T00:57:44.2603042Z err:  dcf1b5813714 Pull complete 
+2026-12-02T00:57:44.2617273Z err:  ff706a42d812 Downloading [===============>                                   ]  154.6MB/504.3MB
+2026-12-02T00:57:44.3529474Z err:  1bc7443759f9 Extracting 1 s
+2026-12-02T00:57:44.3692354Z err:  ff706a42d812 Downloading [===============>                                   ]  158.3MB/504.3MB
+2026-12-02T00:57:44.4538788Z err:  1bc7443759f9 Pull complete 
+2026-12-02T00:57:44.4693554Z err:  ff706a42d812 Downloading [================>                                  ]  162.6MB/504.3MB
+2026-12-02T00:57:44.4790791Z err:  Image ***/***-web:latest Pulled 
+2026-12-02T00:57:44.5614982Z err:  ff706a42d812 Downloading [================>                                  ]  168.1MB/504.3MB
+2026-12-02T00:57:44.6642136Z err:  ff706a42d812 Downloading [=================>                                 ]    175MB/504.3MB
+2026-12-02T00:57:44.7610979Z err:  ff706a42d812 Downloading [=================>                                 ]    181MB/504.3MB
+2026-12-02T00:57:44.8612602Z err:  ff706a42d812 Downloading [==================>                                ]  187.5MB/504.3MB
+2026-12-02T00:57:44.9633270Z err:  ff706a42d812 Downloading [===================>                               ]  194.1MB/504.3MB
+2026-12-02T00:57:45.0674045Z err:  ff706a42d812 Downloading [====================>                              ]  202.4MB/504.3MB
+2026-12-02T00:57:45.1621533Z err:  ff706a42d812 Downloading [====================>                              ]  209.7MB/504.3MB
+2026-12-02T00:57:45.2615282Z err:  ff706a42d812 Downloading [=====================>                             ]  217.8MB/504.3MB
+2026-12-02T00:57:45.3737626Z err:  ff706a42d812 Downloading [======================>                            ]  225.4MB/504.3MB
+2026-12-02T00:57:45.4630902Z err:  ff706a42d812 Downloading [======================>                            ]  231.7MB/504.3MB
+2026-12-02T00:57:45.5632131Z err:  ff706a42d812 Downloading [=======================>                           ]  235.9MB/504.3MB
+2026-12-02T00:57:45.6618328Z err:  ff706a42d812 Downloading [========================>                          ]  242.2MB/504.3MB
+2026-12-02T00:57:45.7622845Z err:  ff706a42d812 Downloading [========================>                          ]  247.3MB/504.3MB
+2026-12-02T00:57:45.8614699Z err:  ff706a42d812 Downloading [=========================>                         ]  252.7MB/504.3MB
+2026-12-02T00:57:45.9611670Z err:  ff706a42d812 Downloading [=========================>                         ]  257.9MB/504.3MB
+2026-12-02T00:57:46.0616993Z err:  ff706a42d812 Downloading [==========================>                        ]  262.3MB/504.3MB
+2026-12-02T00:57:46.1616185Z err:  ff706a42d812 Downloading [==========================>                        ]  267.4MB/504.3MB
+2026-12-02T00:57:46.2612651Z err:  ff706a42d812 Downloading [==========================>                        ]  268.4MB/504.3MB
+2026-12-02T00:57:46.3614400Z err:  ff706a42d812 Downloading [==========================>                        ]  269.5MB/504.3MB
+2026-12-02T00:57:46.4641250Z err:  ff706a42d812 Downloading [==========================>                        ]  271.2MB/504.3MB
+2026-12-02T00:57:46.5606875Z err:  ff706a42d812 Downloading [===========================>                       ]  275.8MB/504.3MB
+2026-12-02T00:57:46.6658740Z err:  ff706a42d812 Downloading [===========================>                       ]    281MB/504.3MB
+2026-12-02T00:57:46.7617053Z err:  ff706a42d812 Downloading [============================>                      ]  287.6MB/504.3MB
+2026-12-02T00:57:46.8616453Z err:  ff706a42d812 Downloading [=============================>                     ]  294.5MB/504.3MB
+2026-12-02T00:57:46.9681701Z err:  ff706a42d812 Downloading [==============================>                    ]  302.6MB/504.3MB
+2026-12-02T00:57:47.0624225Z err:  ff706a42d812 Downloading [==============================>                    ]  309.3MB/504.3MB
+2026-12-02T00:57:47.1609023Z err:  ff706a42d812 Downloading [===============================>                   ]  314.6MB/504.3MB
+2026-12-02T00:57:47.2622813Z err:  ff706a42d812 Downloading [===============================>                   ]  319.8MB/504.3MB
+2026-12-02T00:57:47.3612231Z err:  ff706a42d812 Downloading [================================>                  ]  323.6MB/504.3MB
+2026-12-02T00:57:47.4621607Z err:  ff706a42d812 Downloading [================================>                  ]  329.3MB/504.3MB
+2026-12-02T00:57:47.5612678Z err:  ff706a42d812 Downloading [=================================>                 ]  334.5MB/504.3MB
+2026-12-02T00:57:47.6686907Z err:  ff706a42d812 Downloading [=================================>                 ]  338.7MB/504.3MB
+2026-12-02T00:57:47.7615560Z err:  ff706a42d812 Downloading [=================================>                 ]  342.9MB/504.3MB
+2026-12-02T00:57:47.8659738Z err:  ff706a42d812 Downloading [==================================>                ]  348.1MB/504.3MB
+2026-12-02T00:57:47.9634266Z err:  ff706a42d812 Downloading [===================================>               ]  353.4MB/504.3MB
+2026-12-02T00:57:48.0612912Z err:  ff706a42d812 Downloading [===================================>               ]  358.6MB/504.3MB
+2026-12-02T00:57:48.1673568Z err:  ff706a42d812 Downloading [===================================>               ]  362.8MB/504.3MB
+2026-12-02T00:57:48.2623881Z err:  ff706a42d812 Downloading [====================================>              ]  365.2MB/504.3MB
+2026-12-02T00:57:48.3605846Z err:  ff706a42d812 Downloading [====================================>              ]  372.2MB/504.3MB
+2026-12-02T00:57:48.4613219Z err:  ff706a42d812 Downloading [=====================================>             ]  377.8MB/504.3MB
+2026-12-02T00:57:48.5618673Z err:  ff706a42d812 Downloading [======================================>            ]  383.3MB/504.3MB
+2026-12-02T00:57:48.6610720Z err:  ff706a42d812 Downloading [======================================>            ]    389MB/504.3MB
+2026-12-02T00:57:48.7626072Z err:  ff706a42d812 Downloading [=======================================>           ]  394.3MB/504.3MB
+2026-12-02T00:57:48.8648448Z err:  ff706a42d812 Downloading [=======================================>           ]  399.5MB/504.3MB
+2026-12-02T00:57:48.9607549Z err:  ff706a42d812 Downloading [========================================>          ]  404.1MB/504.3MB
+2026-12-02T00:57:49.0611815Z err:  ff706a42d812 Downloading [========================================>          ]  408.9MB/504.3MB
+2026-12-02T00:57:49.1624744Z err:  ff706a42d812 Downloading [========================================>          ]  413.1MB/504.3MB
+2026-12-02T00:57:49.2625833Z err:  ff706a42d812 Downloading [=========================================>         ]  419.4MB/504.3MB
+2026-12-02T00:57:49.3619062Z err:  ff706a42d812 Downloading [==========================================>        ]  424.7MB/504.3MB
+2026-12-02T00:57:49.4625871Z err:  ff706a42d812 Downloading [==========================================>        ]  427.4MB/504.3MB
+2026-12-02T00:57:49.5629028Z err:  ff706a42d812 Downloading [==========================================>        ]  430.3MB/504.3MB
+2026-12-02T00:57:49.6626049Z err:  ff706a42d812 Downloading [===========================================>       ]    434MB/504.3MB
+2026-12-02T00:57:49.7614345Z err:  ff706a42d812 Downloading [===========================================>       ]  439.5MB/504.3MB
+2026-12-02T00:57:49.8613038Z err:  ff706a42d812 Downloading [============================================>      ]  446.3MB/504.3MB
+2026-12-02T00:57:49.9609794Z err:  ff706a42d812 Downloading [============================================>      ]  450.6MB/504.3MB
+2026-12-02T00:57:50.0619922Z err:  ff706a42d812 Downloading [=============================================>     ]  454.5MB/504.3MB
+2026-12-02T00:57:50.1613789Z err:  ff706a42d812 Downloading [=============================================>     ]  457.5MB/504.3MB
+2026-12-02T00:57:50.2665430Z err:  ff706a42d812 Downloading [=============================================>     ]  463.5MB/504.3MB
+2026-12-02T00:57:50.3610482Z err:  ff706a42d812 Downloading [==============================================>    ]  468.7MB/504.3MB
+2026-12-02T00:57:50.4671067Z err:  ff706a42d812 Downloading [==============================================>    ]  473.6MB/504.3MB
+2026-12-02T00:57:50.5640365Z err:  ff706a42d812 Downloading [===============================================>   ]  479.4MB/504.3MB
+2026-12-02T00:57:50.6635085Z err:  ff706a42d812 Downloading [================================================>  ]  484.8MB/504.3MB
+2026-12-02T00:57:50.7609397Z err:  ff706a42d812 Downloading [================================================>  ]    490MB/504.3MB
+2026-12-02T00:57:50.8711199Z err:  ff706a42d812 Downloading [=================================================> ]  494.9MB/504.3MB
+2026-12-02T00:57:50.9634727Z err:  ff706a42d812 Downloading [=================================================> ]  500.7MB/504.3MB
+2026-12-02T00:57:51.0615212Z err:  ff706a42d812 Downloading [==================================================>]  504.3MB/504.3MB
+2026-12-02T00:57:51.1638679Z err:  ff706a42d812 Download complete 
+2026-12-02T00:57:51.1710449Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.2712728Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.3644752Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.4634913Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.5655465Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.6656069Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.7674759Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.8718945Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:51.9648277Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:52.0791163Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:52.1658542Z err:  ff706a42d812 Extracting 1 s
+2026-12-02T00:57:52.2681868Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.3738952Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.4638770Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.5706960Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.6659469Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.7675500Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.8720685Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:52.9698106Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:53.0641086Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:53.1639831Z err:  ff706a42d812 Extracting 2 s
+2026-12-02T00:57:53.2635717Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.3642809Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.4713701Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.5660690Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.6633853Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.7633348Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.8634021Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:53.9674392Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:54.0670862Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:54.1707942Z err:  ff706a42d812 Extracting 3 s
+2026-12-02T00:57:54.2678511Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.3736585Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.4636753Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.5706934Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.6695694Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.7687930Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.8740319Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:54.9985015Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:55.0670742Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:55.1687895Z err:  ff706a42d812 Extracting 4 s
+2026-12-02T00:57:55.2718170Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.3640853Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.4671877Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.5684610Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.6643654Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.7640912Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.8656662Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:55.9632250Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:56.0768314Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:56.1640710Z err:  ff706a42d812 Extracting 5 s
+2026-12-02T00:57:56.2657769Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.3631365Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.4666382Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.5641512Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.6627300Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.7641551Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.8647951Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:56.9647705Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:57.0654455Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:57.1641786Z err:  ff706a42d812 Extracting 6 s
+2026-12-02T00:57:57.2638319Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.3730510Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.4681822Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.5732888Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.6673995Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.7773621Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.8649329Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:57.9668795Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:58.0666490Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:58.1639224Z err:  ff706a42d812 Extracting 7 s
+2026-12-02T00:57:58.2654373Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.3631261Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.4691433Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.5744461Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.6666305Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.7634754Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.8664006Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:58.9746117Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:59.0645242Z err:  ff706a42d812 Extracting 8 s
+2026-12-02T00:57:59.1819081Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.2640326Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.3635326Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.4700984Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.5635063Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.6636832Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.7642722Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.8646968Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:57:59.9743141Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:58:00.0769664Z err:  ff706a42d812 Extracting 9 s
+2026-12-02T00:58:00.1859411Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.2669453Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.3768939Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.4758994Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.5685045Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.6698628Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.7698829Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.8831562Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:00.9641416Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:01.0641800Z err:  ff706a42d812 Extracting 10 s
+2026-12-02T00:58:01.1743472Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.2809173Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.4011941Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.5195347Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.5678012Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.6868968Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.8151929Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.8709930Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:01.9799023Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:02.0993945Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:02.1719167Z err:  ff706a42d812 Extracting 11 s
+2026-12-02T00:58:02.2736476Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.3769205Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.4679409Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.5684835Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.6808569Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.7729343Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.8769904Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:02.9789201Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:03.0795990Z err:  ff706a42d812 Extracting 12 s
+2026-12-02T00:58:03.1829575Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.2959902Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.3740292Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.4687249Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.5673341Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.6669845Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.7662828Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.8727184Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:03.9730355Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:04.0681579Z err:  ff706a42d812 Extracting 13 s
+2026-12-02T00:58:04.1764787Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.2645534Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.3650319Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.4659989Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.5686803Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.6731729Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.7693613Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.8667037Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:04.9660826Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:05.0658363Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:05.1663860Z err:  ff706a42d812 Extracting 14 s
+2026-12-02T00:58:05.2753227Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.3702924Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.4728201Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.5668570Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.6662226Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.7656144Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.8663099Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:05.9819097Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:06.0721406Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:06.1643511Z err:  ff706a42d812 Extracting 15 s
+2026-12-02T00:58:06.2874572Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.3715162Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.4655182Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.5889962Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.6654026Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.7661917Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.8672430Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:06.9679280Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:07.0656389Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:07.1636630Z err:  ff706a42d812 Extracting 16 s
+2026-12-02T00:58:07.2643824Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.3653172Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.4669486Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.5649191Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.6659527Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.7701224Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.8727574Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:07.9694209Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:08.0651439Z err:  ff706a42d812 Extracting 17 s
+2026-12-02T00:58:08.1754324Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.2704764Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.3669838Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.4691859Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.5637853Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.6820908Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.7690378Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.8648963Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:08.9671617Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:09.0704178Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:09.1669843Z err:  ff706a42d812 Extracting 18 s
+2026-12-02T00:58:09.2646774Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.3642797Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.4672586Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.5773739Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.6637516Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.7723690Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.8699084Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:09.9645987Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:10.0651682Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:10.1636151Z err:  ff706a42d812 Extracting 19 s
+2026-12-02T00:58:10.2727418Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.3675787Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.4652753Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.5834233Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.6750897Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.7670236Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.8650553Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:10.9669357Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:11.0643646Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:11.1641003Z err:  ff706a42d812 Extracting 20 s
+2026-12-02T00:58:11.2667569Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.3647386Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.4643863Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.5651215Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.6650535Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.7644184Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.8651021Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:11.9683790Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:12.0652741Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:12.1647782Z err:  ff706a42d812 Extracting 21 s
+2026-12-02T00:58:12.2668916Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.3725854Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.4778628Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.5677751Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.6732690Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.7644389Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.8902563Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:12.9754370Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:13.0655335Z err:  ff706a42d812 Extracting 22 s
+2026-12-02T00:58:13.1730489Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.3033801Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.3665073Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.4661539Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.5652355Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.6748612Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.7658393Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.8639584Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:13.9638558Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:14.0824954Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:14.1637981Z err:  ff706a42d812 Extracting 23 s
+2026-12-02T00:58:14.2648744Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.3651982Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.4651665Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.5666503Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.6641051Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.7681208Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.8670360Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:14.9655468Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:15.0660496Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:15.1646445Z err:  ff706a42d812 Extracting 24 s
+2026-12-02T00:58:15.2980778Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.3701664Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.4639558Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.5657898Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.6639104Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.7849212Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.8648704Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:15.9651730Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:16.0634315Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:16.1704953Z err:  ff706a42d812 Extracting 25 s
+2026-12-02T00:58:16.2832938Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.3641860Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.4656113Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.5636096Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.6642353Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.7648785Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.8642788Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:16.9652185Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:17.0655431Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:17.1672585Z err:  ff706a42d812 Extracting 26 s
+2026-12-02T00:58:17.2698342Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.3637655Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.4657402Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.5647143Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.6809663Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.7662941Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.8655620Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:17.9653281Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:18.0649232Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:18.1636711Z err:  ff706a42d812 Extracting 27 s
+2026-12-02T00:58:18.2661189Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.3687065Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.4907689Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.5946598Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.7014717Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.7711816Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.8705092Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:18.9667032Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:19.0663715Z err:  ff706a42d812 Extracting 28 s
+2026-12-02T00:58:19.1733237Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.2658142Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.3677014Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.4711419Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.5651044Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.6684580Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.7650942Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.8649324Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:19.9646232Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:20.0670908Z err:  ff706a42d812 Extracting 29 s
+2026-12-02T00:58:20.1736478Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.2682192Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.3670763Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.4779512Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.5828040Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.6688832Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.7676809Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.8681434Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:20.9647432Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:21.0659075Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:21.1641606Z err:  ff706a42d812 Extracting 30 s
+2026-12-02T00:58:21.2669336Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.3662280Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.4664639Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.5741569Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.6649160Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.7653244Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.8676049Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:21.9651781Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:22.0685772Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:22.1643274Z err:  ff706a42d812 Extracting 31 s
+2026-12-02T00:58:22.2772598Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.3650972Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.4644020Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.5663656Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.6641769Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.7653714Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.8664674Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:22.9984375Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:23.0677304Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:23.1649425Z err:  ff706a42d812 Extracting 32 s
+2026-12-02T00:58:23.2705630Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.3660444Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.4709424Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.5645420Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.6719517Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.7649861Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.8644294Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:23.9641286Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:24.0652130Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:24.1701424Z err:  ff706a42d812 Extracting 33 s
+2026-12-02T00:58:24.2657149Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.3649591Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.4698169Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.5774800Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.6683739Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.7766221Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.8695189Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:24.9651253Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:25.0648539Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:25.1637811Z err:  ff706a42d812 Extracting 34 s
+2026-12-02T00:58:25.2758326Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.3682903Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.4705936Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.5654747Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.6666865Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.7642829Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.8647705Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:25.9638872Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:26.0703782Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:26.1663709Z err:  ff706a42d812 Extracting 35 s
+2026-12-02T00:58:26.2652302Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.3933614Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.4653115Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.5653399Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.6743232Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.7662987Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.8653308Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:26.9649717Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:27.0785721Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:27.1682578Z err:  ff706a42d812 Extracting 36 s
+2026-12-02T00:58:27.2682713Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.3701262Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.4691246Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.5675819Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.6679258Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.7912294Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.8649342Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:27.9646967Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:28.0637073Z err:  ff706a42d812 Extracting 37 s
+2026-12-02T00:58:28.1752157Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.2663470Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.3760753Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.4688055Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.5642796Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.6643715Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.7664018Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.8659493Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:28.9640533Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:29.0655467Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:29.1642870Z err:  ff706a42d812 Extracting 38 s
+2026-12-02T00:58:29.2664797Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.3700671Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.4645243Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.5658278Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.6643007Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.7650742Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.8850419Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:29.9658396Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:30.0707339Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:30.1673993Z err:  ff706a42d812 Extracting 39 s
+2026-12-02T00:58:30.2770862Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.3657929Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.4641352Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.5652204Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.6647587Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.7925158Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.8663808Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:30.9648997Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:31.0673946Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:31.1657454Z err:  ff706a42d812 Extracting 40 s
+2026-12-02T00:58:31.2687326Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.3711077Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.4648490Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.5645913Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.6647934Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.7654176Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.8651147Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:31.9638463Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:32.0747404Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:32.1647033Z err:  ff706a42d812 Extracting 41 s
+2026-12-02T00:58:32.2650581Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.3671321Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.4713530Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.5665049Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.6640553Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.7682132Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.8653570Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:32.9649714Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:33.0733799Z err:  ff706a42d812 Extracting 42 s
+2026-12-02T00:58:33.1785711Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.2647098Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.3638070Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.4676385Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.5641307Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.6783132Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.7647556Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.8652385Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:33.9653944Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:34.0644567Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:34.1668490Z err:  ff706a42d812 Extracting 43 s
+2026-12-02T00:58:34.3161101Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.3721896Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.4666909Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.5643383Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.6645405Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.7655118Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.8690715Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:34.9652045Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:35.0649838Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:35.1646482Z err:  ff706a42d812 Extracting 44 s
+2026-12-02T00:58:35.2636132Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.3640425Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.4673331Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.5644118Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.6659080Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.7671262Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.8912077Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:35.9750202Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:36.1040303Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:36.1725292Z err:  ff706a42d812 Extracting 45 s
+2026-12-02T00:58:36.2731418Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.3641463Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.4725609Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.5699548Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.6665202Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.7708131Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.8668057Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:36.9651152Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:37.0650442Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:37.1681495Z err:  ff706a42d812 Extracting 46 s
+2026-12-02T00:58:37.2658185Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.3683820Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.4651471Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.5646133Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.6653814Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.7640261Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.8650289Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:37.9647712Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:38.0696758Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:38.1646886Z err:  ff706a42d812 Extracting 47 s
+2026-12-02T00:58:38.2645234Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.3671330Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.4663759Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.5649793Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.6649687Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.7692457Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.8684056Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:38.9671740Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:39.0744444Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:39.1657252Z err:  ff706a42d812 Extracting 48 s
+2026-12-02T00:58:39.2661229Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.3665407Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.4653165Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.5658624Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.6644069Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.7660196Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.8659567Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:39.9642748Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:40.0647451Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:40.1659886Z err:  ff706a42d812 Extracting 49 s
+2026-12-02T00:58:40.2646699Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.3647797Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.4653671Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.5640364Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.6687828Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.7647706Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.8655426Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:40.9767352Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:41.0660547Z err:  ff706a42d812 Extracting 50 s
+2026-12-02T00:58:41.1758933Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.2671643Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.3665574Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.4737787Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.5675618Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.6673312Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.7718974Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.8650361Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:41.9653391Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:42.0648598Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:42.1672481Z err:  ff706a42d812 Extracting 51 s
+2026-12-02T00:58:42.2826698Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.3647322Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.4723718Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.5683741Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.6654508Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.7655110Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.8703887Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:42.9656493Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:43.0657382Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:43.1658704Z err:  ff706a42d812 Extracting 52 s
+2026-12-02T00:58:43.2643671Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.3759596Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.4669619Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.5660970Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.6631694Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.7647412Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.8648176Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:43.9655414Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:44.0660266Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:44.1640668Z err:  ff706a42d812 Extracting 53 s
+2026-12-02T00:58:44.2647958Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.3661372Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.4747356Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.5697594Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.6645041Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.7645911Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.8643793Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:44.9649277Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:45.0650767Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:45.1656701Z err:  ff706a42d812 Extracting 54 s
+2026-12-02T00:58:45.2660459Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.3648611Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.4652847Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.5647808Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.6645890Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.7694796Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.8976965Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:45.9642455Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:46.0659593Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:46.1644273Z err:  ff706a42d812 Extracting 55 s
+2026-12-02T00:58:46.2664782Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.3881703Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.4635958Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.5636612Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.6649372Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.7671606Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.8738205Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:46.9710394Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:47.0695131Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:47.1646175Z err:  ff706a42d812 Extracting 56 s
+2026-12-02T00:58:47.2647025Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.3637565Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.4642641Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.5658063Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.6654530Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.7647925Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.8677605Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:47.9645249Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:48.0665358Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:48.1653748Z err:  ff706a42d812 Extracting 57 s
+2026-12-02T00:58:48.2669950Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.3667883Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.4651614Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.5641070Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.6674537Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.7646267Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.8637970Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:48.9643307Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:49.0645545Z err:  ff706a42d812 Extracting 58 s
+2026-12-02T00:58:49.1734913Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.2717297Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.3642859Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.4658234Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.5916082Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.6649888Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.7656811Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.8659050Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:49.9644969Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:50.0700568Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:50.1645410Z err:  ff706a42d812 Extracting 59 s
+2026-12-02T00:58:50.2654816Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.3660838Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.4641518Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.5682947Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.6658244Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.7640704Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.8644670Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:50.9640976Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:51.0641131Z err:  ff706a42d812 Extracting 60 s
+2026-12-02T00:58:51.1832462Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.2638795Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.3655937Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.4642922Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.5644844Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.6696631Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.7650346Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.8720977Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:51.9696550Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:52.0755733Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:52.1666357Z err:  ff706a42d812 Extracting 61 s
+2026-12-02T00:58:52.2661742Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.3663844Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.4640504Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.5640549Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.6661730Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.7648596Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.8700837Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:52.9638848Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:53.0645389Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:53.1705619Z err:  ff706a42d812 Extracting 62 s
+2026-12-02T00:58:53.2647443Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.3640704Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.4636754Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.5647643Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.6924630Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.7659437Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.8666572Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:53.9671945Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:54.0649417Z err:  ff706a42d812 Extracting 63 s
+2026-12-02T00:58:54.1818361Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.2653252Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.3671793Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.4651486Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.5642415Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.6978242Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.7642951Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.8645579Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:54.9659950Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:55.0667900Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:55.1652127Z err:  ff706a42d812 Extracting 64 s
+2026-12-02T00:58:55.2766702Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.3668128Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.4644812Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.5711130Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.6707795Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.7641832Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.8644537Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:55.9651601Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:56.0662191Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:56.1682527Z err:  ff706a42d812 Extracting 65 s
+2026-12-02T00:58:56.2651312Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.3670901Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.4641341Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.5644828Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.6644401Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.7653962Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.8661432Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:56.9665510Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:57.0655460Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:57.1668358Z err:  ff706a42d812 Extracting 66 s
+2026-12-02T00:58:57.2693858Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:57.3659268Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:57.4666175Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:57.5671700Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:57.6713310Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:57.7667377Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:57.8645557Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:58.0147331Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:58.0661995Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:58.1635062Z err:  ff706a42d812 Extracting 67 s
+2026-12-02T00:58:58.2647596Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.3647541Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.4671718Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.5954230Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.6678523Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.7648285Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.8634601Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:58.9651557Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:59.0644667Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:59.1656522Z err:  ff706a42d812 Extracting 68 s
+2026-12-02T00:58:59.2644353Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.3671009Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.4647414Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.5641452Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.6644015Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.7655791Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.8652488Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:58:59.9655638Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:59:00.0695172Z err:  ff706a42d812 Extracting 69 s
+2026-12-02T00:59:00.1765715Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.2766197Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.3667330Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.4827661Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.5671112Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.6705068Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.7935998Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.8672071Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:00.9735583Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:01.0869530Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:01.1692719Z err:  ff706a42d812 Extracting 70 s
+2026-12-02T00:59:01.2745080Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:01.3678248Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:01.4735389Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:01.5657137Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:01.6980200Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:01.8140977Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:01.9710816Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:02.0670749Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:02.1547106Z err:  ff706a42d812 Extracting 71 s
+2026-12-02T00:59:02.2671791Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.3401547Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.4296534Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.4733638Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.5940328Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.7209736Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.7717445Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.8760262Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:02.9697540Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:03.0790612Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:03.1673997Z err:  ff706a42d812 Extracting 72 s
+2026-12-02T00:59:03.2765959Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.3671189Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.4769619Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.5656096Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.6702471Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.7780343Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.8642857Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:03.9672929Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:04.0689380Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:04.1645635Z err:  ff706a42d812 Extracting 73 s
+2026-12-02T00:59:04.2650402Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.3678195Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.4827871Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.5657205Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.6676089Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.7709091Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.8666792Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:04.9702816Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:05.0675293Z err:  ff706a42d812 Extracting 74 s
+2026-12-02T00:59:05.1760691Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.2668165Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.3764814Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.4692965Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.5696451Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.6647408Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.7647399Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.8677876Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:05.9696810Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:06.0651045Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:06.1694618Z err:  ff706a42d812 Extracting 75 s
+2026-12-02T00:59:06.2668529Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.3656867Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.4693048Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.5644715Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.6664874Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.7761571Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.8699671Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:06.9666067Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:07.0678139Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:07.1657353Z err:  ff706a42d812 Extracting 76 s
+2026-12-02T00:59:07.2651669Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.3673409Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.4661848Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.5652882Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.6766616Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.7710350Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.8650276Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:07.9695919Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:08.0655180Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:08.1642473Z err:  ff706a42d812 Extracting 77 s
+2026-12-02T00:59:08.2672060Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.3773912Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.4644394Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.5649174Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.6656857Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.7644471Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.8667538Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:08.9684539Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:09.0678059Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:09.1664410Z err:  ff706a42d812 Extracting 78 s
+2026-12-02T00:59:09.2708867Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.3641991Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.4653143Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.5682104Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.6652805Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.7660178Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.8646835Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:09.9645959Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:10.0664668Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:10.1659038Z err:  ff706a42d812 Extracting 79 s
+2026-12-02T00:59:10.2668958Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.3720365Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.4666175Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.5677146Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.6675299Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.7636042Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.8644913Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:10.9662246Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:11.0696913Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:11.1656030Z err:  ff706a42d812 Extracting 80 s
+2026-12-02T00:59:11.2674366Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.3674999Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.4673481Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.5655929Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.6788464Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.7639526Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.8716141Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:11.9751274Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:12.0669721Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:12.1694826Z err:  ff706a42d812 Extracting 81 s
+2026-12-02T00:59:12.2681903Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.3654368Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.4661961Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.5709807Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.6674522Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.7645550Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.8655422Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:12.9678686Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:13.0701680Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:13.1644791Z err:  ff706a42d812 Extracting 82 s
+2026-12-02T00:59:13.2693234Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.3686915Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.4674947Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.5820478Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.6662803Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.7645804Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.8968891Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:13.9744067Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:14.0644072Z err:  ff706a42d812 Extracting 83 s
+2026-12-02T00:59:14.1756670Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.2655961Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.3665620Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.4666027Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.5670594Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.6660229Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.7689750Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.8802083Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:14.9684251Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:15.0660617Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:15.1653025Z err:  ff706a42d812 Extracting 84 s
+2026-12-02T00:59:15.2696154Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.3658069Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.4637012Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.5653772Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.6676992Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.7665014Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.8751498Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:15.9702355Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:16.0634406Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:16.1712930Z err:  ff706a42d812 Extracting 85 s
+2026-12-02T00:59:16.2644657Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.3723445Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.4727774Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.5728908Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.6646516Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.7686018Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.8672878Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:16.9689350Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:17.0881166Z err:  ff706a42d812 Extracting 86 s
+2026-12-02T00:59:17.1809013Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.2651191Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.3647885Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.4654888Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.5639321Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.6649229Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.7684661Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.8642684Z err:  ff706a42d812 Extracting 87 s
+2026-12-02T00:59:17.9155607Z err:  ff706a42d812 Pull complete 
+2026-12-02T00:59:17.9185742Z err:  Image ***/***-api:latest Pulled 
+2026-12-02T00:59:17.9671418Z out: [1;33m🏗️ Starting database and cache...[0m
+2026-12-02T00:59:18.1063281Z err: time="2026-12-02T00:59:18Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-02T00:59:18.2870363Z err:  Container ***-redis Running 
+2026-12-02T00:59:18.2870752Z err:  Container ***-db Running 
+2026-12-02T00:59:18.3474851Z out: [1;33m⏳ Waiting for database to be ready (Container: ***-db)...[0m
+2026-12-02T00:59:18.5430893Z out: [0;32m  DB is ready![0m
+2026-12-02T00:59:18.5431381Z out: [1;33m🔄 Backing up the database before migrations...[0m
+2026-12-02T00:59:18.8960656Z out: [0;32m✅ Backup written to backups/predeploy-20261202-005918.dump[0m
+2026-12-02T00:59:18.8961164Z out: [1;33m🔄 Running database migrations...[0m
+2026-12-02T00:59:18.9679194Z err: time="2026-12-02T00:59:18Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-02T00:59:19.1951318Z err:  Container ***-api-run-02f48aee8ea3 Creating 
+2026-12-02T00:59:19.5708040Z err:  Container ***-api-run-02f48aee8ea3 Created 
+2026-12-02T00:59:22.3739114Z err: Loaded Prisma config from prisma.config.ts.
+2026-12-02T00:59:23.8912664Z err: Prisma schema loaded from prisma/schema.prisma.
+2026-12-02T00:59:23.9053150Z out: Datasource "db": PostgreSQL database "***", schema "public" at "db:5432"
+2026-12-02T00:59:23.9950381Z out: 53 migrations found in prisma/migrations
+2026-12-02T00:59:24.0737346Z out: No pending migrations to apply.
+2026-12-02T00:59:24.1191393Z err: npm notice
+2026-12-02T00:59:24.1191760Z err: npm notice New major version of npm available! 11.21.3 -> 12.2.3
+2026-12-02T00:59:24.1192207Z err: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-02T00:59:24.1192619Z err: npm notice To update run: npm install -g npm@12.2.3
+2026-12-02T00:59:24.1192950Z err: npm notice
+2026-12-02T00:59:24.5641721Z err: time="2026-12-02T00:59:24Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-02T00:59:24.7603330Z err:  Container ***-api-run-93542a31bdcf Creating 
+2026-12-02T00:59:24.8227946Z err:  Container ***-api-run-93542a31bdcf Created 
+2026-12-02T00:59:26.9194500Z err: Loaded Prisma config from prisma.config.ts.
+2026-12-02T00:59:27.7314335Z err: Prisma schema loaded from prisma/schema.prisma.
+2026-12-02T00:59:30.4875679Z out: ✔ Generated Prisma Client (v7.3.0) to ./src/generated/client in 2.06s
+2026-12-02T00:59:30.4878127Z out: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+2026-12-02T00:59:30.5670949Z err: npm notice
+2026-12-02T00:59:30.5671407Z err: npm notice New major version of npm available! 11.21.3 -> 12.2.3
+2026-12-02T00:59:30.5671876Z err: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-02T00:59:30.5672598Z err: npm notice To update run: npm install -g npm@12.2.3
+2026-12-02T00:59:30.5672896Z err: npm notice
+2026-12-02T00:59:31.0602319Z err: time="2026-12-02T00:59:31Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-02T00:59:31.3438647Z err:  Container ***-api-run-3aeb61a96801 Creating 
+2026-12-02T00:59:31.4250391Z err:  Container ***-api-run-3aeb61a96801 Created 
+2026-12-02T00:59:33.5438300Z err: Loaded Prisma config from prisma.config.ts.
+2026-12-02T00:59:34.3220249Z err: Prisma schema loaded from prisma/schema.prisma.
+2026-12-02T00:59:34.3296627Z out: Datasource "db": PostgreSQL database "***", schema "public" at "db:5432"
+2026-12-02T00:59:34.5357799Z out: 53 migrations found in prisma/migrations
+2026-12-02T00:59:34.5363072Z out: Database schema is up to date!
+2026-12-02T00:59:34.5715023Z err: npm notice
+2026-12-02T00:59:34.5715507Z err: npm notice New major version of npm available! 11.21.3 -> 12.2.3
+2026-12-02T00:59:34.5716022Z err: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-02T00:59:34.5716436Z err: npm notice To update run: npm install -g npm@12.2.3
+2026-12-02T00:59:34.5716729Z err: npm notice
+2026-12-02T00:59:34.8868296Z out: [1;33m🏗️ Starting Docker containers...[0m
+2026-12-02T00:59:34.9583076Z err: time="2026-12-02T00:59:34Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-02T00:59:35.1695524Z err:  Container ***-db Running 
+2026-12-02T00:59:35.1695897Z err:  Container ***-db-backup Running 
+2026-12-02T00:59:35.1697911Z err:  Container ***-redis Running 
+2026-12-02T00:59:35.1698373Z err:  Container ***-chatwoot-worker Running 
+2026-12-02T00:59:35.1698843Z err:  Container ***-certbot Running 
+2026-12-02T00:59:35.1699204Z err:  Container ***-chatwoot Running 
+2026-12-02T00:59:35.1699485Z err:  Container ***-api Recreate 
+2026-12-02T00:59:36.6332291Z err:  Container ***-api Recreated 
+2026-12-02T00:59:36.6332936Z err:  Container ***-web Recreate 
+2026-12-02T00:59:37.0380877Z err:  Container ***-web Recreated 
+2026-12-02T00:59:37.0381247Z err:  Container ***-nginx Running 
+2026-12-02T00:59:37.0885465Z err:  Container ***-api Starting 
+2026-12-02T00:59:37.2937977Z err:  Container ***-api Started 
+2026-12-02T00:59:37.2938321Z err:  Container ***-web Starting 
+2026-12-02T00:59:37.5358256Z err:  Container ***-web Started 
+2026-12-02T00:59:37.7261406Z out: [0;32m✅ Web image targets https://api.***.co/api/v1[0m
+2026-12-02T00:59:37.7261873Z out: [1;33m🔄 Seeding database...[0m
+2026-12-02T00:59:39.7046266Z out: ✅ Loaded Prisma Client from production path
+2026-12-02T00:59:39.7629235Z out: Checking .env at: /.env
+2026-12-02T00:59:39.7629546Z out: File exists: false
+2026-12-02T00:59:39.7637598Z out: Using connection string: ***db:5432/***?schema=public
+2026-12-02T00:59:39.7664917Z out: 🛡️  Checking roles and permissions...
+2026-12-02T00:59:40.2877871Z out: ✅ Permissions seeded/merged
+2026-12-02T00:59:40.4965564Z out: ✅ super admin role linked to all permissions
+2026-12-02T00:59:40.6234499Z out: ✅ admin role linked to all permissions
+2026-12-02T00:59:40.6235352Z out: 👑 Seeding super admin user...
+2026-12-02T00:59:40.8999085Z out: ✅ Super Admin user found (mail@***.co); reusing it
+2026-12-02T00:59:40.9031088Z out: ✅ Super Admin role assigned
+2026-12-02T00:59:40.9542632Z out: ✅ Sidebar permissions assigned to Super Admin user
+2026-12-02T00:59:40.9545347Z out: 💎 Checking rewards...
+2026-12-02T00:59:40.9661566Z out: ⏭️  Found 7 existing rewards. Skipping seed...
+2026-12-02T00:59:40.9662020Z out: 🎮 Checking categories...
+2026-12-02T00:59:40.9678049Z out: ⏭️  Found 58 existing categories. Skipping seed...
+2026-12-02T00:59:40.9678551Z out: 🎉 Seeding complete!
+2026-12-02T00:59:51.0066795Z err: npm notice
+2026-12-02T00:59:51.0067188Z err: npm notice New major version of npm available! 11.21.3 -> 12.2.3
+2026-12-02T00:59:51.0067982Z err: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-02T00:59:51.0068392Z err: npm notice To update run: npm install -g npm@12.2.3
+2026-12-02T00:59:51.0068685Z err: npm notice
+2026-12-02T00:59:51.0782905Z out: [1;33m🔍 Running health checks...[0m
+2026-12-02T00:59:51.1065283Z out: [0;32m✅ Deployment successful! API is running.[0m
+2026-12-02T00:59:51.1065743Z out: [1;33m🧹 Cleaning up old images and build cache...[0m
+2026-12-02T00:59:51.1240419Z out: Total reclaimed space: 0B
+2026-12-02T00:59:52.0188078Z out: Total:	0B
+2026-12-02T00:59:52.0274781Z out: [0;32m🌐 SkillGap is now live.[0m
+2026-12-02T00:59:52.0275856Z ==============================================
+2026-12-02T00:59:52.0276347Z ✅ Successfully executed commands to all host.
+2026-12-02T00:59:52.0276756Z ==============================================
+2026-12-02T00:59:52.1112402Z Post job cleanup.
+2026-12-02T00:59:52.1843415Z [command]/usr/bin/git version
+2026-12-02T00:59:52.1880852Z git version 2.56.1
+2026-12-02T00:59:52.1913798Z Temporarily overriding HOME='/home/runner/work/_temp/deb5cde6-84dd-4569-b8ef-9ef7129b7433' before making global git config changes
+2026-12-02T00:59:52.1914848Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T00:59:52.1918264Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/***/***
+2026-12-02T00:59:52.1953252Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T00:59:52.1983531Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T00:59:52.2261926Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T00:59:52.2287690Z http.https://github.com/.extraheader
+2026-12-02T00:59:52.2297952Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-02T00:59:52.2333126Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T00:59:52.2604345Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T00:59:52.2640228Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T00:59:52.3004029Z Cleaning up orphan processes
+2026-12-02T00:59:52.3349525Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

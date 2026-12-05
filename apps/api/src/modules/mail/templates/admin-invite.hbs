@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Invitation to Skillgap Admin</title>
+  <style>
+    body { font-family: sans-serif; line-height: 1.6; color: #333; }
+    .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px; }
+    .header { font-size: 24px; font-weight: bold; margin-bottom: 20px; color: #2563eb; }
+    .btn { display: inline-block; padding: 12px 24px; background-color: #2563eb; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: bold; margin-top: 20px; }
+    .footer { font-size: 12px; color: #777; margin-top: 30px; border-top: 1px solid #eee; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">Welcome to Skillgap Admin</div>
+    <p>Hello {{firstName}} {{lastName}},</p>
+    <p>You have been invited to join the Skillgap administration team as a <strong>{{roleName}}</strong>.</p>
+    <p>To accept this invitation and complete your registration, please click the button below:</p>
+    <a href="{{inviteLink}}" class="btn" style="color: #ffffff;">Complete Signup</a>
+    <p>If the button doesn't work, you can copy and paste this link into your browser:</p>
+    <p>{{inviteLink}}</p>
+    <p>This invitation will expire in 7 days.</p>
+    <div class="footer">
+      <p>&copy; {{currentYear}} Skillgap. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>

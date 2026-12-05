@@ -1,0 +1,2 @@
+# Pre-commit checks (placeholder)
+# pnpm nx affected -t lint

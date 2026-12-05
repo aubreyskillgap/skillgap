@@ -1,0 +1,17 @@
+-- Phase 7 / D-09 follow-up (IN-06).
+--
+-- `users.country` is now stored as ISO 3166-1 alpha-2 (D-09) and the region
+-- migration (20261014120000) backfilled the legacy schema default 'Nigeria' to
+-- 'NG'. The column DEFAULT, however, still emitted the non-ISO display name for
+-- any future insert that omits `country` (admin-invite/seed/script), silently
+-- re-introducing the value that backfill was written to eliminate.
+--
+-- Replace the default with the neutral, non-allow-listed sentinel '' — the same
+-- value the registration path writes for an unresolvable country
+-- (`normalizeCountryToIso(...) ?? ''`). RegionGuard normalizes '' to null and
+-- DENIES it while gating is enabled with a non-empty allow-list, so a defaulted
+-- row fails closed rather than being treated as an allow-listed region.
+--
+-- Additive and non-destructive: changes only the column DEFAULT; existing rows
+-- (already backfilled to ISO) are untouched.
+ALTER TABLE "users" ALTER COLUMN "country" SET DEFAULT '';

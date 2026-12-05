@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transaction Alert</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #1D9BF0, #0077B6);
+      padding: 24px;
+      text-align: center;
+    }
+    .header img {
+      max-height: 48px;
+    }
+    .content {
+      padding: 40px 30px;
+      text-align: center;
+    }
+    .status-badge {
+      display: inline-block;
+      background-color: #DCFCE7;
+      color: #166534;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin: 0 0 16px 0;
+    }
+    .message {
+      color: #333333;
+      font-size: 16px;
+      line-height: 1.6;
+      margin: 8px 0;
+    }
+    .amount-box {
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 24px 0;
+    }
+    .amount {
+      font-size: 36px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+    .details-table {
+      width: 100%;
+      margin: 24px 0;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .details-table td {
+      padding: 12px 0;
+      border-bottom: 1px solid #F1F5F9;
+      color: #64748B;
+      font-size: 14px;
+    }
+    .details-table td:last-child {
+      text-align: right;
+      color: #1e293b;
+      font-weight: 600;
+    }
+    .footer {
+      background-color: #f9f9f9;
+      padding: 20px;
+      text-align: center;
+      color: #888888;
+      font-size: 12px;
+      border-top: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <img src="https://res.cloudinary.com/dcds82wu3/image/upload/v1768535170/SK_nt1ljs.png" alt="SkillGap Logo" />
+    </div>
+    <div class="content">
+      <div class="status-badge">{{type}}</div>
+      <h1 class="title">{{header}}</h1>
+      <p class="message">{{info}}</p>
+      
+      <div class="amount-box">
+        <div class="amount">{{formattedAmount}}</div>
+      </div>
+
+      <table class="details-table">
+        <tr>
+          <td>Transaction Date</td>
+          <td>{{date}}</td>
+        </tr>
+        <tr>
+          <td>Reference</td>
+          <td>{{reference}}</td>
+        </tr>
+        {{#if recipient}}
+        <tr>
+          <td>Recipient</td>
+          <td>@{{recipient}}</td>
+        </tr>
+        {{/if}}
+        {{#if sender}}
+        <tr>
+          <td>Sender</td>
+          <td>@{{sender}}</td>
+        </tr>
+        {{/if}}
+      </table>
+
+      <p class="message" style="font-size: 14px; color: #64748B; margin-top: 32px;">
+        If you did not authorize this transaction, please contact our support team immediately.
+      </p>
+    </div>
+    <div class="footer">
+      <p>&copy; {{currentYear}} SkillGap. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>

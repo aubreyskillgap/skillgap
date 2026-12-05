@@ -1,0 +1,23 @@
+FROM node:20-alpine
+
+RUN corepack enable && \
+    pnpm config set fetch-retries 5 && \
+    pnpm config set fetch-retry-mintimeout 20000 && \
+    pnpm config set fetch-retry-maxtimeout 120000
+
+WORKDIR /app
+
+# Copy workspace internal dependency package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/website/package.json ./apps/website/
+COPY libs/shared/package.json ./libs/shared/
+COPY tsconfig.base.json ./
+
+# Install dependencies (leverages BuildKit cache mount)
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile
+
+EXPOSE 3001
+
+# Run Next.js in dev mode
+CMD ["pnpm", "--filter", "@skillgap/web", "dev"]

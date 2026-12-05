@@ -1,0 +1,50 @@
+# ---------- Base ----------
+FROM node:20-alpine AS base
+
+RUN corepack enable
+WORKDIR /app
+
+# ---------- Dependencies ----------
+FROM base AS deps
+
+# pnpm 10 reads `overrides` (and the workspace layout) from pnpm-workspace.yaml.
+# Without it the frozen install sees no overrides and aborts with
+# ERR_PNPM_LOCKFILE_CONFIG_MISMATCH.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# ---------- Build ----------
+FROM base AS build
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Declare build arguments
+ARG NEXT_PUBLIC_API_BASE_URL
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+
+# Fail fast instead of silently baking the production fallback into a staging
+# image. CI passes the staging/production URL per branch.
+RUN test -n "$NEXT_PUBLIC_API_BASE_URL" || { \
+      echo "ERROR: NEXT_PUBLIC_API_BASE_URL build arg is required" >&2; \
+      exit 1; \
+    }
+
+# Build only the web app
+RUN npx nx build @skillgap/web
+
+# ---------- Production ----------
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+RUN corepack enable
+
+COPY --from=build /app/apps/website/public ./apps/website/public
+COPY --from=build /app/apps/website/.next/standalone ./
+COPY --from=build /app/apps/website/.next/static ./apps/website/.next/static
+
+EXPOSE 3000
+
+CMD ["node", "apps/website/server.js"]

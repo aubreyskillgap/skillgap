@@ -1,0 +1,242 @@
+version: "3.9"
+
+networks:
+  skillgap-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  certbot_certs:
+  certbot_www:
+  chatwoot_storage:
+
+services:
+  # -------------------------
+  # PostgreSQL
+  # -------------------------
+  db:
+    image: pgvector/pgvector:pg15
+    container_name: skillgap-db
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - skillgap-net
+
+  # -------------------------
+  # Redis
+  # -------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: skillgap-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - skillgap-net
+
+  # -------------------------
+  # API (NestJS)
+  # -------------------------
+  api:
+    image: ${DOCKER_USERNAME}/skillgap-api:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: skillgap-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      NODE_ENV: production
+      # --- Mobile release gate (public GET /api/v1/app/version) ---
+      # Update APP_LATEST_VERSION and APP_ANDROID_UPDATE_URL together with the
+      # published APK; raise APP_MIN_VERSION only to force an update.
+      APP_LATEST_VERSION: 1.1.0
+      APP_MIN_VERSION: 1.1.0
+      APP_IOS_UPDATE_URL: https://apps.apple.com/ng/app/skillgap-app/id6760603637
+      APP_ANDROID_UPDATE_URL: https://skillgap.co/downloads/app-v1.1.0.apk
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "3500:3500"
+    networks:
+      - skillgap-net
+
+  # -------------------------
+  # Web (Next.js)
+  # -------------------------
+  web:
+    image: ${DOCKER_USERNAME}/skillgap-web:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://api.skillgap.co/api/v1
+    container_name: skillgap-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: 3000
+      # Explicit per-environment API origin. Overrides any value in .env.
+      NEXT_PUBLIC_API_BASE_URL: https://api.skillgap.co/api/v1
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    networks:
+      - skillgap-net
+
+  # -------------------------
+  # Chatwoot
+  # -------------------------
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    container_name: skillgap-chatwoot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      RAILS_ENV: production
+
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE}
+
+      FRONTEND_URL: ${CHATWOOT_FRONTEND_URL}
+
+      REDIS_URL: ${CHATWOOT_REDIS_URL}
+
+      POSTGRES_HOST: ${CHATWOOT_POSTGRES_HOST}
+      POSTGRES_PORT: ${CHATWOOT_POSTGRES_PORT}
+      POSTGRES_DATABASE: ${CHATWOOT_POSTGRES_DB}
+      POSTGRES_USERNAME: ${CHATWOOT_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${CHATWOOT_POSTGRES_PASSWORD}
+      DATABASE_URL: "postgresql://postgres:8bEw3%2B1%29MWa%21Xt-ifVXF@db:5432/chatwoot"
+
+      ENABLE_ACCOUNT_SIGNUP: "false"
+
+    command: bundle exec rails s -p 3000 -b 0.0.0.0
+
+    depends_on:
+      - db
+      - redis
+
+    expose:
+      - "3000"
+
+    volumes:
+      - chatwoot_storage:/app/storage
+
+    networks:
+      - skillgap-net
+    
+  # -------------------------
+  # Chatwoot Worker
+  # -------------------------
+  chatwoot-worker:
+    image: chatwoot/chatwoot:latest
+    container_name: skillgap-chatwoot-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      RAILS_ENV: production
+
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE}
+
+      FRONTEND_URL: ${CHATWOOT_FRONTEND_URL}
+
+      REDIS_URL: ${CHATWOOT_REDIS_URL}
+
+      POSTGRES_HOST: ${CHATWOOT_POSTGRES_HOST}
+      POSTGRES_PORT: ${CHATWOOT_POSTGRES_PORT}
+      POSTGRES_DATABASE: ${CHATWOOT_POSTGRES_DB}
+      POSTGRES_USERNAME: ${CHATWOOT_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${CHATWOOT_POSTGRES_PASSWORD}
+      DATABASE_URL: "postgresql://postgres:8bEw3%2B1%29MWa%21Xt-ifVXF@db:5432/chatwoot"
+
+    command: bundle exec sidekiq
+
+    depends_on:
+      - db
+      - redis
+
+    volumes:
+      - chatwoot_storage:/app/storage
+
+    networks:
+      - skillgap-net
+
+  # -------------------------
+  # Nginx
+  # -------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: skillgap-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/ssl.conf:/etc/nginx/ssl.conf:ro
+      - certbot_certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+      - /var/www/app-downloads:/var/www/app-downloads
+    depends_on:
+      - web
+      - api
+      - chatwoot
+    networks:
+      - skillgap-net
+
+  # -------------------------
+  # Certbot (auto-renewal loop)
+  # -------------------------
+  certbot:
+    image: certbot/certbot
+    container_name: skillgap-certbot
+    volumes:
+      - certbot_certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: /bin/sh
+    command: -c "trap exit TERM; while :; do certbot renew --quiet; sleep 12h; done"
+    restart: unless-stopped
+
+  # -------------------------
+  # Database Backup (PostgreSQL)
+  # -------------------------
+  db-backup:
+    image: prodrigestivill/postgres-backup-local:15-alpine
+    container_name: skillgap-db-backup
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SCHEDULE: ${BACKUP_SCHEDULE}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS}
+    volumes:
+      - ./backups/prod:/backups
+    depends_on:
+      - db
+    networks:
+      - skillgap-net

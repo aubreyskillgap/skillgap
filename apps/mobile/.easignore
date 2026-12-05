@@ -1,0 +1,8 @@
+node_modules
+.expo
+.idea
+android/app/build
+android/.gradle
+ios/build
+dist
+.env

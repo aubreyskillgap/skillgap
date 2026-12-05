@@ -1,0 +1,55 @@
+import { NestFactory, Reflector } from '@nestjs/core';
+import { AppModule } from './app.module';
+import {
+  ClassSerializerInterceptor,
+  ValidationPipe,
+  VersioningType,
+} from '@nestjs/common';
+import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { RedisIoAdapter } from './modules/events/adapters/redis-io.adapter';
+import { EventsGateway } from './modules/events/events.gateway';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, { rawBody: true });
+  app.enableCors({
+    origin: true,
+    credentials: true,
+  });
+  
+  // WebSocket adapter with Redis
+  const redisIoAdapter = new RedisIoAdapter(app);
+  await redisIoAdapter.connectToRedis();
+  app.useWebSocketAdapter(redisIoAdapter);
+
+  const PORT = process.env.PORT || 3500;
+  app.setGlobalPrefix('api');
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+  });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+  app.useGlobalInterceptors(new TransformInterceptor(app.get(Reflector)));
+
+  // Graceful shutdown
+  app.enableShutdownHooks();
+  process.on('SIGTERM', async () => {
+    console.log('SIGTERM signal received: closing HTTP and WS server');
+    const gateway = app.get(EventsGateway);
+    gateway.server.emit('server:restarting');
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await app.close();
+    process.exit(0);
+  });
+
+  await app.listen(PORT, () =>
+    console.log(`Server is running on port ${PORT}`),
+  );
+}
+bootstrap();
