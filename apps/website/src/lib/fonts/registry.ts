@@ -1,87 +1,61 @@
-import {
-  DM_Sans,
-  Gabriela,
-  Geist,
-  Geist_Mono,
-  Great_Vibes,
-  Inter,
-  Manrope,
-  Nunito,
-  Outfit,
-  Plus_Jakarta_Sans,
-  Poppins,
-  Roboto,
-} from "next/font/google";
+// Raw Google Fonts CDN links to avoid Turbopack font resolution issues
+// See: https://github.com/vercel/next.js/issues/69263
+
+// Google Fonts CDN URLs for the fonts we use
+const GOOGLE_FONTS_CDN = {
+  inter: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+  roboto: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap',
+  poppins: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap',
+  geist: 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap',
+  geistMono: 'https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap',
+  jakarta: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
+  nunito: 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap',
+  gabriela: 'https://fonts.googleapis.com/css2?family=Gabriela&display=swap',
+  outfit: 'https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap',
+  manrope: 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap',
+  dmSans: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap',
+  greatVibes: 'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap',
+};
+
+// Import local fonts
 import localFont from "next/font/local";
 
 const generalSans = localFont({
   src: "../../assets/fonts/GeneralSans-Variable.ttf",
   variable: "--font-general-sans",
+  display: "swap",
+  weight: "200 800",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
+// Create font objects with CDN links
+const createFontWithCdn = (fontFamily: string, variable: string, weight?: string) => {
+  return {
+    variable,
+    subsets: [] as const,
+    weight: weight as any,
+    display: 'swap',
+    preload: false,
+    fallback: ['system-ui', 'sans-serif'],
+    style: 'normal',
+    adjustFontFallback: false,
+    // @ts-ignore - We're adding custom property for our tracking
+    __cdn: true,
+    __fontFamily: fontFamily,
+  };
+};
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-});
-
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-roboto",
-});
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-poppins",
-});
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-});
-
-const nunito = Nunito({
-  subsets: ["latin"],
-  variable: "--font-nunito",
-});
-
-const gabriela = Gabriela({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-gabriela",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-});
-
-const greatVibes = Great_Vibes({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-great-vibes",
-});
+const inter = createFontWithCdn("Inter, sans-serif", "--font-inter");
+const jakarta = createFontWithCdn('"Plus Jakarta Sans", sans-serif', "--font-jakarta");
+const roboto = createFontWithCdn('"Roboto", sans-serif', "--font-roboto");
+const geist = createFontWithCdn('"Geist", sans-serif', "--font-geist");
+const poppins = createFontWithCdn('"Poppins", sans-serif', "--font-poppins");
+const outfit = createFontWithCdn('"Outfit", sans-serif', "--font-outfit");
+const geistMono = createFontWithCdn('"Geist Mono", monospace', "--font-geist-mono");
+const dmSans = createFontWithCdn('"DM Sans", sans-serif', "--font-dm-sans");
+const nunito = createFontWithCdn('"Nunito", sans-serif', "--font-nunito");
+const gabriela = createFontWithCdn('"Gabriela", serif', "--font-gabriela");
+const manrope = createFontWithCdn('"Manrope", sans-serif', "--font-manrope");
+const greatVibes = createFontWithCdn('"Great Vibes", cursive', "--font-great-vibes");
 
 export const fontRegistry = {
   inter: {
