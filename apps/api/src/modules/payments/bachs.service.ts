@@ -95,7 +95,9 @@ export class BachsService {
    */
   getConfigSync() {
     return {
+      secretKey: this.config.get<string>('BACHS_SECRET_KEY'),
       webhookSecret: this.config.get<string>('BACHS_WEBHOOK_SECRET'),
+      environment: this.config.get<string>('BACHS_ENVIRONMENT') || 'sandbox',
     };
   }
 
