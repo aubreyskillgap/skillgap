@@ -11,6 +11,28 @@ import { EventsGateway } from './modules/events/events.gateway';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
+  
+  // Add CORS middleware before NestJS enableCors for explicit header control
+  app.use((req, res, next) => {
+    const allowedOrigins = ['https://skillgap.co', 'https://www.skillgap.co'];
+    const origin = req.headers.origin;
+    
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
+    }
+    
+    // Handle preflight OPTIONS requests
+    if (req.method === 'OPTIONS') {
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Requested-With, Accept');
+      return res.status(204).end();
+    }
+    
+    next();
+  });
+  
   app.enableCors({
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps or curl requests)
