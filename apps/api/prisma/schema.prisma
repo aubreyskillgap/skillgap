@@ -566,6 +566,11 @@ model SystemSettings {
   bachsEnvironment    String?  @default("sandbox") // sandbox | live
   supportedCurrencies String[] @default(["NGN"])
 
+  // Bachs feature flags (Phase 1A / D-19)
+  useBachsForDeposits    Boolean @default(false)
+  useBachsForWithdrawals Boolean @default(false)
+  bachsRolloutPercentage Int     @default(0) // 0-100, percentage of users to enable Bachs for
+
   // Cloudinary credentials
   cloudinaryCloudName String?
   cloudinaryApiKey    String?
