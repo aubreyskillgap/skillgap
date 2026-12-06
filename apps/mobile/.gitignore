@@ -4,3 +4,8 @@
 
 expo-env.d.ts
 # @end expo-cli
+
+# Environment files
+# .env is tracked for consistency across environments
+.env.local
+.env.*.local

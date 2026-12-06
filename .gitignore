@@ -21,6 +21,9 @@ web-build/
 .env.production.local
 !.env.example
 
+# Mobile app .env is tracked for consistency
+!apps/mobile/.env
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

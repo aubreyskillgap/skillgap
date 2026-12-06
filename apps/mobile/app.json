@@ -8,6 +8,9 @@
     "scheme": "skillgap",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "env": {
+      "EXPO_PUBLIC_BASE_API_URL": "https://api.skillgap.co/api/v1"
+    },
     "metro": {
       "config": "./metro.config.js"
     },

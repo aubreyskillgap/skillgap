@@ -4,7 +4,8 @@ import { maintenanceStore } from "./maintenanceStore";
 import { regionStore } from "./regionStore";
 import { router } from "expo-router";
 
-const ApiBaseUrl = process.env.EXPO_PUBLIC_BASE_API_URL;
+// Use EXPO_PUBLIC_BASE_API_URL if set, otherwise fall back to config.ts API value
+const ApiBaseUrl = process.env.EXPO_PUBLIC_BASE_API_URL || 'https://api.skillgap.co/api/v1';
 
 export class ApiErrorCodes {
   static ServerError = "server_error";
