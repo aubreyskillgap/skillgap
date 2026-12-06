@@ -110,6 +110,19 @@ export class UpdateSystemSettingsDto {
   @IsOptional()
   paystackCallbackUrl?: string;
 
+  // Bachs credentials (NEW - Phase 1A)
+  @IsString()
+  @IsOptional()
+  bachsSecretKey?: string;
+
+  @IsString()
+  @IsOptional()
+  bachsWebhookSecret?: string;
+
+  @IsEnum(['sandbox', 'live'])
+  @IsOptional()
+  bachsEnvironment?: 'sandbox' | 'live';
+
   @IsString()
   @IsOptional()
   cloudinaryCloudName?: string;

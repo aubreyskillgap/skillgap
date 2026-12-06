@@ -218,27 +218,60 @@ export class PaymentsController {
         throw new InternalServerErrorException('Bachs webhook secret is not configured');
       }
 
-      // Use Bachs SDK's webhook verification (handles timestamp + body signature)
-      try {
-        const { webhooks } = await import('@bachs/sdk');
-        
-        // Bachs SDK expects headers object with signature and timestamp
-        const event = webhooks.constructEvent(
-          req.rawBody,
-          req.headers, // Pass all headers - SDK will extract what it needs
-          webhookSecret,
-          {
-            toleranceSeconds: 300, // 5 minutes tolerance
-          }
-        );
+      // Bachs uses HMAC-SHA256 with timestamp in format: "{timestamp}.{raw_body}"
+      // Headers: X-Bachs-Timestamp, X-Bachs-Signature, X-Bachs-Signature-V2
+      
+      const timestamp = req.headers['x-bachs-timestamp'] as string;
+      const signatureV1 = bachsSignature; // X-Bachs-Signature header
+      const signatureV2 = bachsSignatureV2; // X-Bachs-Signature-V2 header
 
-        // Process Bachs webhook with verified event
-        return this.paymentsService.handleWebhook(event, 'bachs');
-      } catch (error) {
-        // Bachs SDK throws BachsWebhookError for invalid signatures
-        this.paymentsService['logger'].error('Bachs webhook verification failed', error);
-        throw new UnauthorizedException(`Invalid Bachs signature: ${error.message}`);
+      if (!timestamp) {
+        throw new BadRequestException('Missing X-Bachs-Timestamp header');
       }
+
+      // Verify timestamp is within tolerance (5 minutes = 300 seconds)
+      const receivedTime = parseInt(timestamp, 10);
+      const currentTime = Math.floor(Date.now() / 1000);
+      const tolerance = 300;
+
+      if (isNaN(receivedTime) || Math.abs(currentTime - receivedTime) > tolerance) {
+        throw new UnauthorizedException('Webhook timestamp is too old or invalid');
+      }
+
+      // Construct the signed message: "{timestamp}.{raw_body}"
+      const signedPayload = `${timestamp}.${req.rawBody.toString('utf8')}`;
+
+      // Compute expected signature using HMAC-SHA256
+      const expected = crypto
+        .createHmac('sha256', webhookSecret)
+        .update(signedPayload)
+        .digest('hex');
+
+      let isValid = false;
+
+      // Check V2 signature first (supports secret rotation)
+      if (signatureV2) {
+        // Format: "t={timestamp},v1={signature1},v1={signature2}"
+        const parts = signatureV2.split(',');
+        const signatures = parts
+          .filter(part => part.startsWith('v1='))
+          .map(part => part.substring(3));
+
+        // Accept if ANY v1 signature matches (allows for secret rotation)
+        isValid = signatures.some(sig => sig === expected);
+      }
+
+      // Fall back to V1 signature if V2 not provided or didn't match
+      if (!isValid && signatureV1) {
+        isValid = signatureV1 === expected;
+      }
+
+      if (!isValid) {
+        throw new UnauthorizedException('Invalid Bachs webhook signature');
+      }
+
+      // Signature verified - process webhook
+      return this.paymentsService.handleWebhook(payload, 'bachs');
     }
 
     // Should never reach here

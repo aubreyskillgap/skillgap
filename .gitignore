@@ -83,3 +83,7 @@ apps/website/certificates/
 
 .planning/
 docs/
+
+# Documentation files (removed from tracking)
+*.md
+!README.md

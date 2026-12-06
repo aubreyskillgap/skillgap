@@ -21,6 +21,18 @@
         "production": {
             "autoIncrement": true,
             "android": {
+                "buildType": "apk"
+            },
+            "ios": {
+                "autoIncrement": true
+            },
+            "env": {
+                "EAS_BUILD_RUNNER": "eas-build"
+            }
+        },
+        "production-playstore": {
+            "autoIncrement": true,
+            "android": {
                 "buildType": "app-bundle"
             },
             "ios": {

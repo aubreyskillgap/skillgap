@@ -365,17 +365,22 @@ export class PaymentsService {
         );
         
         return {
-          ...account,
-          accountName: '', // Empty indicates "not resolved"
+          account_number: account.accountNumber || '',
+          account_name: '', // Empty indicates "not resolved"
+          bank_code: account.bankCode || '',
+          bank_name: account.bankName || '',
           message: 'Account resolution is not supported for this bank. Please enter the account name as it appears on your bank statement.',
-          resolutionStatus: 'unsupported', // For client to handle appropriately
+          resolution_status: 'unsupported', // For client to handle appropriately
         };
       }
       
       return {
-        ...account,
+        account_number: account.accountNumber || '',
+        account_name: account.accountName,
+        bank_code: account.bankCode || '',
+        bank_name: account.bankName || '',
         message: 'Account verified successfully',
-        resolutionStatus: 'resolved',
+        resolution_status: 'resolved',
       };
     } catch (error) {
       if (error instanceof GatewayError) {
@@ -706,7 +711,7 @@ export class PaymentsService {
         if (replay) return replay;
       }
 
-      // 1. Resolve or find recipient
+      // 1. Validate account first (unless it's already saved)
       let recipientCode = '';
       let accountName = dto.accountName;
 
@@ -720,46 +725,66 @@ export class PaymentsService {
       });
 
       if (existingAccount) {
+        // Saved account - trust it
         recipientCode = existingAccount.recipientCode;
         accountName = existingAccount.accountName;
+        
+        console.log('🔍 WITHDRAWAL - Using saved account');
+        console.log('├─ Recipient code:', recipientCode);
+        console.log('└─ Account name:', accountName);
       } else {
-        // Create recipient on Paystack
+        // New account - MUST validate it first
+        console.log('🔍 WITHDRAWAL - Validating new account before creating recipient');
+        console.log('├─ Account number:', dto.accountNumber);
+        console.log('└─ Bank code:', dto.bankCode);
+        
+        try {
+          const resolution = await this.resolveAccount({
+            accountNumber: dto.accountNumber,
+            bankCode: dto.bankCode,
+          });
+          
+          console.log('🔍 WITHDRAWAL - Account resolution result');
+          console.log('├─ Resolution status:', resolution.resolution_status);
+          console.log('├─ Account name:', resolution.account_name);
+          console.log('└─ Message:', resolution.message);
+          
+          // If resolution failed (invalid account), resolveAccount() already threw BadRequestException
+          // If we reach here, either account was resolved OR resolution is unsupported
+          
+          if (resolution.resolution_status === 'resolved') {
+            // Account was successfully validated
+            accountName = resolution.account_name;
+            console.log('✅ WITHDRAWAL - Account validated successfully:', accountName);
+          } else if (resolution.resolution_status === 'unsupported') {
+            // Bank doesn't support resolution - use provided name
+            accountName = dto.accountName || `${user.firstName} ${user.lastName}`.trim();
+            console.log('⚠️ WITHDRAWAL - Resolution unsupported, using provided name:', accountName);
+            
+            if (!accountName || accountName.trim() === '') {
+              throw new BadRequestException(
+                'Account name is required for this bank. Please enter the account name as it appears on your bank statement.'
+              );
+            }
+          }
+        } catch (error) {
+          // resolveAccount() already threw BadRequestException for invalid accounts
+          // Re-throw to block the withdrawal
+          console.error('❌ WITHDRAWAL - Account validation failed:', error.message);
+          throw error;
+        }
+        
+        // Now create recipient on gateway
         const recipientResponse = await this.createTransferRecipient({
-          name: dto.accountName || 'Unnamed Recipient',
+          name: accountName,
           account_number: dto.accountNumber,
           bank_code: dto.bankCode,
         });
         recipientCode = recipientResponse.data.recipient_code;
-        accountName = recipientResponse.data.details.account_name;
-      }
-
-      // Handle empty or placeholder account names
-      // Mobile app v1.1.1+ pre-fills this with user's first+last name when resolution 
-      // is unsupported, but we keep this fallback for edge cases or old app versions
-      if (!accountName || accountName.trim() === '' || accountName === 'Unnamed Recipient') {
-        // 🔍 Account name fallback
-        console.log('🔍 WITHDRAWAL - Account name empty or placeholder');
-        console.log('├─ Provided name:', dto.accountName);
-        console.log('├─ Existing account name:', existingAccount?.accountName);
-        console.log('├─ Using fallback strategy');
         
-        this.logger.warn(
-          `Account name not provided for ${dto.accountNumber}. ` +
-          `This likely means account resolution was unsupported and user didn't provide name. ` +
-          `Using descriptive placeholder for payout attempt.`
-        );
-
-        // Use a descriptive placeholder that includes the bank and account number
-        // This gives Bachs/bank enough context even without the exact name
-        const bankName = dto.bankName || 'Bank';
-        accountName = `${bankName} ${dto.accountNumber}`;
-        
-        console.log('└─ Fallback name:', accountName);
-      } else {
-        // 🔍 Account name provided (resolved or manually entered)
-        console.log('🔍 WITHDRAWAL - Using provided account name');
-        console.log('├─ Account name:', accountName);
-        console.log('└─ Source: Resolution or user input');
+        console.log('✅ WITHDRAWAL - Recipient created on gateway');
+        console.log('├─ Recipient code:', recipientCode);
+        console.log('└─ Account name:', accountName);
       }
 
       console.log('🔍 WITHDRAWAL - Final account name determined:', accountName);
@@ -1011,6 +1036,9 @@ export class PaymentsService {
           formattedAmount: formatCurrency(dto.amount),
           date: dateStr,
           reference: transferCode,
+          accountNumber: dto.accountNumber,
+          accountName: accountName,
+          bankName: dto.bankName,
         },
       });
 
@@ -1248,6 +1276,12 @@ export class PaymentsService {
         });
 
         if (user) {
+          // Extract bank details from transaction metadata
+          const metadata = transaction.metadata as any;
+          const accountNumber = metadata?.accountNumber || '';
+          const accountName = metadata?.accountName || '';
+          const bankName = transaction.bankName || '';
+
           await this.mailService.queueMail({
             to: user.email,
             subject: 'Withdrawal Alert: Successful',
@@ -1259,6 +1293,9 @@ export class PaymentsService {
               formattedAmount: formatCurrency(transaction.amount),
               date: new Date().toLocaleDateString(),
               reference: transferCode,
+              accountNumber,
+              accountName,
+              bankName,
             },
           });
         }
@@ -1316,6 +1353,12 @@ export class PaymentsService {
         });
 
         if (user) {
+          // Extract bank details from transaction metadata
+          const metadata = transaction.metadata as any;
+          const accountNumber = metadata?.accountNumber || '';
+          const accountName = metadata?.accountName || '';
+          const bankName = transaction.bankName || '';
+
           await this.mailService.queueMail({
             to: user.email,
             subject: isReversal ? 'Withdrawal Alert: Reversed' : 'Withdrawal Alert: Failed',
@@ -1329,6 +1372,9 @@ export class PaymentsService {
               formattedAmount: amount,
               date: new Date().toLocaleDateString(),
               reference: transferCode,
+              accountNumber,
+              accountName,
+              bankName,
             },
           });
         }
@@ -1494,6 +1540,12 @@ export class PaymentsService {
           });
 
           if (user) {
+            // Extract bank details from transaction metadata
+            const metadata = transaction.metadata as any;
+            const accountNumber = metadata?.accountNumber || '';
+            const accountName = metadata?.accountName || '';
+            const bankName = transaction.bankName || '';
+
             await this.mailService.queueMail({
               to: user.email,
               subject: isCanceled ? 'Withdrawal Alert: Cancelled' : 'Withdrawal Alert: Failed',
@@ -1507,6 +1559,9 @@ export class PaymentsService {
                 formattedAmount: amount,
                 date: new Date().toLocaleDateString(),
                 reference: payoutId,
+                accountNumber,
+                accountName,
+                bankName,
               },
             });
           }
@@ -1668,6 +1723,12 @@ export class PaymentsService {
         });
 
         if (user) {
+          // Extract bank details from transaction metadata
+          const metadata = txn.metadata as any;
+          const accountNumber = metadata?.accountNumber || '';
+          const accountName = metadata?.accountName || '';
+          const bankName = txn.bankName || '';
+
           await this.mailService.queueMail({
             to: user.email,
             subject: 'Withdrawal Alert: Completed',
@@ -1679,6 +1740,9 @@ export class PaymentsService {
               formattedAmount: formatCurrency(txn.amount),
               date: new Date().toLocaleDateString(),
               reference: dto.transfer_code,
+              accountNumber,
+              accountName,
+              bankName,
             },
           });
         }

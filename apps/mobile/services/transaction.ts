@@ -57,7 +57,8 @@ export interface IBank {
 export interface IAccountResolve {
   account_number: string;
   account_name: string;
-  bank_id?: number;
+  bank_code?: string;
+  bank_name?: string;
   // Extended fields used in frontend
   amount?: number;
   bankId?: number;
@@ -65,6 +66,8 @@ export interface IAccountResolve {
   bankCode?: string;
   accountName?: string;
   accountNumber?: string;
+  resolution_status?: string;
+  message?: string;
 }
 
 export interface IBankAccount {

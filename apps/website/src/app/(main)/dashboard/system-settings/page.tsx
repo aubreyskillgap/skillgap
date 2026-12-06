@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
@@ -224,6 +225,9 @@ export default function SystemSettingsPage() {
         paystackSecretKey: settings.paystackSecretKey || '',
         paystackPublicKey: settings.paystackPublicKey || '',
         paystackCallbackUrl: settings.paystackCallbackUrl || '',
+        bachsSecretKey: settings.bachsSecretKey || '',
+        bachsWebhookSecret: settings.bachsWebhookSecret || '',
+        bachsEnvironment: settings.bachsEnvironment || 'sandbox',
         cloudinaryCloudName: settings.cloudinaryCloudName || '',
         cloudinaryApiKey: settings.cloudinaryApiKey || '',
         cloudinaryApiSecret: settings.cloudinaryApiSecret || '',
@@ -381,6 +385,39 @@ export default function SystemSettingsPage() {
                 )} />
                 <FormField control={form.control} name="paystackCallbackUrl" render={({ field }) => (
                   <FormItem><FormLabel>Callback URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+              </CardContent>
+            </Card>
+
+            {/* Bachs */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Bachs Integration</CardTitle>
+                <CardDescription>Credentials for payout processing.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField control={form.control} name="bachsSecretKey" render={({ field }) => (
+                  <FormItem><FormLabel>Secret Key (Encrypted)</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="bachsWebhookSecret" render={({ field }) => (
+                  <FormItem><FormLabel>Webhook Secret (Encrypted)</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="bachsEnvironment" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Environment</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select environment" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="sandbox">Sandbox</SelectItem>
+                        <SelectItem value="live">Live</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
                 )} />
               </CardContent>
             </Card>

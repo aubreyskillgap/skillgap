@@ -175,7 +175,7 @@ const Withdraw = () => {
           }
 
           // Check if resolution was unsupported (empty account name but no error)
-          const isResolutionUnsupported = result.resolutionStatus === 'unsupported' || !result.account_name;
+          const isResolutionUnsupported = result.resolution_status === 'unsupported' || !result.account_name;
           
           if (isResolutionUnsupported) {
             // Resolution is not supported for this bank
@@ -201,7 +201,7 @@ const Withdraw = () => {
               bankCode: values.bank.code,
               accountName: userFullName, // Pre-filled with user's name
               accountNumber: values.accountNumber,
-              resolutionStatus: 'unsupported',
+              resolution_status: 'unsupported',
             });
             clearErrors("accountNumber");
             return;
@@ -216,7 +216,7 @@ const Withdraw = () => {
             bankCode: values.bank.code,
             accountName: result.account_name,
             accountNumber: result.account_number,
-            resolutionStatus: 'resolved',
+            resolution_status: 'resolved',
           });
           clearErrors("accountNumber");
         },
@@ -321,7 +321,7 @@ const Withdraw = () => {
     console.log('🔍 MOBILE - Initiating withdrawal');
     console.log('├─ Account name:', finalAccountName || '[EMPTY - will use backend fallback]');
     console.log('├─ Account number:', resolve.account_number || resolve.accountNumber);
-    console.log('└─ Resolution status:', resolve.resolutionStatus || 'unknown');
+    console.log('└─ Resolution status:', resolve.resolution_status || 'unknown');
 
     withdrawalMutation.mutate(
       {
@@ -669,7 +669,7 @@ const Withdraw = () => {
               )}
 
               {/* Show account name input if resolution was unsupported */}
-              {resolve && resolve.resolutionStatus === 'unsupported' && (
+              {resolve && resolve.resolution_status === 'unsupported' && (
                 <View style={{ marginTop: 15 }}>
                   <Text
                     style={{

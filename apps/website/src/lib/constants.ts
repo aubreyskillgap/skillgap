@@ -13,7 +13,7 @@ export const isAppLive = true;
  */
 export const APP_DOWNLOAD_FALLBACKS = {
   ios: "https://apps.apple.com/ng/app/skillgap-app/id6760603637",
-  android: "https://skillgap.co/downloads/app-v1.0.3.apk",
+  android: "https://skillgap.co/downloads/app-v1.1.1.apk",
 } as const;
 
 export const socialMediaLinks = [
