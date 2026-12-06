@@ -11,7 +11,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Bachs } from '@bachs/sdk';
 import { BachsService } from '../bachs.service';
-import { SystemSettingsService } from '../system-settings/system-settings.service';
+import { SystemSettingsService } from '../../system-settings/system-settings.service';
 import {
   PaymentGateway,
   InitializeDepositParams,
