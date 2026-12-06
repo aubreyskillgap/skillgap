@@ -370,29 +370,25 @@ export class PaystackGateway implements PaymentGateway {
    * @param payload - Raw webhook body (string or object)
    * @param signature - X-Paystack-Signature header value
    */
-  verifyWebhook(payload: any, signature: string): boolean {
+  async verifyWebhook(payload: any, signature: string): Promise<boolean> {
     try {
-      const payloadString = typeof payload === 'string' ? payload : JSON.stringify(payload);
-      
-      const config = this.systemSettings.getSettings();
-      const secretKey = config.then(c => c.paystackSecretKey);
+      const settings = await this.systemSettings.getSettings();
+      const secretKey = settings.paystackSecretKey;
 
       if (!secretKey) {
         this.logger.warn('Paystack secret key not configured for webhook verification');
         return false;
       }
 
+      const payloadString = typeof payload === 'string' ? payload : JSON.stringify(payload);
+      
       // Paystack uses HMAC-SHA512
-      secretKey.then(key => {
-        const hash = crypto
-          .createHmac('sha512', key)
-          .update(payloadString)
-          .digest('hex');
+      const hash = crypto
+        .createHmac('sha512', secretKey)
+        .update(payloadString)
+        .digest('hex');
 
-        return hash === signature;
-      });
-
-      return true;
+      return hash === signature;
     } catch (error) {
       this.logger.error('Paystack webhook verification failed', error);
       return false;

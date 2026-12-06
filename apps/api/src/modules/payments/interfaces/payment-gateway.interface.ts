@@ -137,7 +137,7 @@ export interface PaymentGateway {
    * @param signature - Signature from webhook header
    * @returns true if signature is valid
    */
-  verifyWebhook(payload: any, signature: string): boolean;
+  verifyWebhook(payload: any, signature: string): Promise<boolean>;
 
   /**
    * List all supported banks

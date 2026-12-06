@@ -11,6 +11,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Bachs } from '@bachs/sdk';
 import { BachsService } from '../bachs.service';
+import { SystemSettingsService } from '../system-settings/system-settings.service';
 import {
   PaymentGateway,
   InitializeDepositParams,
@@ -31,7 +32,10 @@ export class BachsGateway implements PaymentGateway {
   readonly name = 'bachs' as const;
   private readonly logger = new Logger(BachsGateway.name);
 
-  constructor(private readonly bachsService: BachsService) {}
+  constructor(
+    private readonly bachsService: BachsService,
+    private readonly systemSettings: SystemSettingsService,
+  ) {}
 
   /**
    * Initialize deposit via Bachs Checkout Session
@@ -275,9 +279,14 @@ export class BachsGateway implements PaymentGateway {
   /**
    * Verify webhook signature using HMAC-SHA256
    */
-  verifyWebhook(payload: any, signature: string): boolean {
+  async verifyWebhook(payload: any, signature: string): Promise<boolean> {
     try {
-      const config = this.bachsService.getConfigSync();
+      const settings = await this.systemSettings.getSettings();
+      const config = {
+        secretKey: settings.bachsSecretKey,
+        webhookSecret: settings.bachsWebhookSecret,
+        environment: settings.bachsEnvironment || 'sandbox',
+      };
       
       if (!config.webhookSecret) {
         this.logger.error('Bachs webhook secret not configured');
@@ -354,9 +363,10 @@ export class BachsGateway implements PaymentGateway {
    */
   async resolveAccount(accountNumber: string, bankCode: string): Promise<AccountDetails> {
     try {
-      const config = await this.bachsService.getConfigSync();
-      
-      if (!config.secretKey) {
+      const settings = await this.systemSettings.getSettings();
+      const secretKey = settings.bachsSecretKey;
+
+      if (!secretKey) {
         throw new GatewayError('Bachs secret key not configured', 'bachs');
       }
 
@@ -369,7 +379,7 @@ export class BachsGateway implements PaymentGateway {
         {
           method: 'GET',
           headers: {
-            Authorization: `Bearer ${config.secretKey}`,
+            Authorization: `Bearer ${secretKey}`,
             'Content-Type': 'application/json',
           },
         },
