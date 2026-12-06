@@ -352,43 +352,17 @@ export class PaymentsService {
   }
 
   async resolveAccount(dto: any) {
-    try {
-      // Phase 2: Route through active gateway
-      const gateway = await this.gatewayFactory.getActiveGateway();
-      const account = await gateway.resolveAccount(dto.accountNumber, dto.bankCode);
-      
-      // If account name is empty, it means resolution was unsupported or unavailable
-      if (!account.accountName) {
-        this.logger.warn(
-          `Account resolution unavailable for ${dto.accountNumber} at bank ${dto.bankCode}. ` +
-          'User should provide account name manually.'
-        );
-        
-        return {
-          account_number: account.accountNumber || '',
-          account_name: '', // Empty indicates "not resolved"
-          bank_code: account.bankCode || '',
-          bank_name: account.bankName || '',
-          message: 'Account resolution is not supported for this bank. Please enter the account name as it appears on your bank statement.',
-          resolution_status: 'unsupported', // For client to handle appropriately
-        };
-      }
-      
-      return {
-        account_number: account.accountNumber || '',
-        account_name: account.accountName,
-        bank_code: account.bankCode || '',
-        bank_name: account.bankName || '',
-        message: 'Account verified successfully',
-        resolution_status: 'resolved',
-      };
-    } catch (error) {
-      if (error instanceof GatewayError) {
-        // This is a real validation failure (account not found, invalid details, etc.)
-        throw new BadRequestException(error.message);
-      }
-      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error resolving account');
-    }
+    const gateway = await this.gatewayFactory.getActiveGateway();
+    const account = await gateway.resolveAccount(dto.accountNumber, dto.bankCode);
+    
+    return {
+      account_number: account.accountNumber || '',
+      account_name: account.accountName,
+      bank_code: account.bankCode || '',
+      bank_name: account.bankName || '',
+      message: 'Account verified successfully',
+      resolution_status: account.resolutionStatus || 'resolved',
+    };
   }
 
   async getSavedAccounts(userId: string) {

@@ -174,8 +174,8 @@ const Withdraw = () => {
             return;
           }
 
-          // Check if resolution was unsupported (empty account name but no error)
-          const isResolutionUnsupported = result.resolution_status === 'unsupported' || !result.account_name;
+          // Check if resolution was unsupported (resolution_status explicitly set to 'unsupported')
+          const isResolutionUnsupported = result.resolution_status === 'unsupported';
           
           if (isResolutionUnsupported) {
             // Resolution is not supported for this bank

@@ -388,23 +388,14 @@ export class BachsGateway implements PaymentGateway {
       const data = await response.json();
 
       if (!response.ok || !data.resolved) {
-        // Account not found or invalid - this is a validation error, not a service error
-        if (response.status === 404 || !data.resolved) {
-          this.logger.warn(
-            `Bachs account verification failed: ${data.message || 'Account not found'}. ` +
-            'Withdrawal will proceed without verification.'
-          );
-
-          return {
-            accountNumber,
-            accountName: '', // Empty = unverified (not an error)
-            bankCode,
-            bankName: '',
-          };
-        }
+        // Account not found or invalid - this is a validation error
+        // The gateway should throw an error so the user cannot proceed
+        this.logger.warn(
+          `Bachs account verification failed: ${data.message || 'Account not found'}`,
+        );
 
         throw new GatewayError(
-          data.message || 'Account verification failed',
+          data.message || 'Account not found',
           'bachs',
           response.status,
           data,
@@ -417,19 +408,13 @@ export class BachsGateway implements PaymentGateway {
         accountNumber: data.account_number || accountNumber,
         accountName: data.account_name || '',
         bankCode,
-        bankName: '', // Bachs doesn't return bank_name in response
+        bankName: '',
+        resolutionStatus: data.account_name ? 'resolved' : 'unsupported',
       };
     } catch (error) {
       if (error instanceof GatewayError) throw error;
       
       this.logger.error('Bachs account resolution failed', error);
-      
-      // Re-throw BadRequestException if it was already converted
-      if (error && typeof error === 'object' && 'message' in error) {
-        // Check if this is a gateway error with proper status
-        throw error;
-      }
-      
       throw new GatewayError(
         error.message || 'Failed to resolve account with Bachs',
         'bachs',

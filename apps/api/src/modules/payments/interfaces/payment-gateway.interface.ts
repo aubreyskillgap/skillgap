@@ -74,6 +74,7 @@ export interface AccountDetails {
   accountName: string;
   bankCode: string;
   bankName: string;
+  resolutionStatus?: 'resolved' | 'unsupported';
 }
 
 export interface TransferRecipient {
