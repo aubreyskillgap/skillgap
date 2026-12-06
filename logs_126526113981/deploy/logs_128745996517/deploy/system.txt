@@ -1,0 +1,9 @@
+2026-12-06T05:49:31.9450000Z Evaluating deploy.if
+2026-12-06T05:49:31.9450000Z Evaluating: (success() && (((github.event.workflow_run.conclusion == 'success') && (((github.event.workflow_run.head_branch == 'main') || (github.event.workflow_run.head_branch == 'develop'))))))
+2026-12-06T05:49:31.9450000Z Expanded: (true && (('success' == 'success') && (('main' == 'main') || (github.event.workflow_run.head_branch == 'develop'))))
+2026-12-06T05:49:31.9450000Z Result: true
+2026-12-06T05:49:31.9500000Z Job is about to start running on the hosted runner: GitHub Actions 1000000362
+2026-12-06T05:49:31.9500000Z Job is waiting for a hosted runner to come online.
+2026-12-06T05:49:31.9470000Z Requested labels: ubuntu-latest
+2026-12-06T05:49:31.9470000Z Job defined at: aubreyskillgap/skillgap/.github/workflows/cd.yml@refs/heads/main
+2026-12-06T05:49:31.9470000Z Waiting for a runner to pick up this job...

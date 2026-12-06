@@ -1,0 +1,8 @@
+2026-12-06T09:42:56.1970000Z Job is about to start running on the hosted runner: GitHub Actions 1000000373
+2026-12-06T09:42:56.1970000Z Job is waiting for a hosted runner to come online.
+2026-12-06T09:42:56.1910000Z Evaluating docker-web.if
+2026-12-06T09:42:56.1910000Z Evaluating: success()
+2026-12-06T09:42:56.1910000Z Result: true
+2026-12-06T09:42:56.1940000Z Requested labels: ubuntu-latest
+2026-12-06T09:42:56.1940000Z Job defined at: aubreyskillgap/skillgap/.github/workflows/ci.yml@refs/heads/main
+2026-12-06T09:42:56.1940000Z Waiting for a runner to pick up this job...

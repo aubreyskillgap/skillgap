@@ -1,0 +1,20 @@
+﻿2026-12-06T07:50:11.8005139Z ##[group]Run nrwl/nx-set-shas@v4
+2026-12-06T07:50:11.8005649Z with:
+2026-12-06T07:50:11.8009233Z   gh-token: ***
+2026-12-06T07:50:11.8009605Z   main-branch-name: main
+2026-12-06T07:50:11.8009988Z   remote: origin
+2026-12-06T07:50:11.8010368Z   set-environment-variables-for-job: true
+2026-12-06T07:50:11.8010845Z   error-on-no-successful-workflow: false
+2026-12-06T07:50:11.8011297Z   last-successful-event: push
+2026-12-06T07:50:11.8011691Z   working-directory: .
+2026-12-06T07:50:11.8012087Z   use-previous-merge-group-commit: true
+2026-12-06T07:50:11.8012521Z ##[endgroup]
+2026-12-06T07:50:12.1935635Z 
+2026-12-06T07:50:12.1938267Z Workflow Id not provided. Using workflow '345181179'
+2026-12-06T07:50:13.2466404Z 
+2026-12-06T07:50:13.2467215Z Found the last successful workflow run on 'origin/main'
+2026-12-06T07:50:13.2467857Z Commit: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T07:50:13.2468161Z 
+2026-12-06T07:50:13.2468379Z Base SHAda5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T07:50:13.2468888Z Head SHAe4ed7d6939ceacadda420980429ef4807820da7a
+2026-12-06T07:50:13.2556963Z NX_BASE and NX_HEAD environment variables have been set for the current Job

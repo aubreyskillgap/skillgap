@@ -1,0 +1,1555 @@
+﻿2026-12-06T05:43:01.6227792Z Current runner version: '2.338.2'
+2026-12-06T05:43:01.6246183Z ##[group]Runner Image Provisioner
+2026-12-06T05:43:01.6246961Z Hosted Compute Agent
+2026-12-06T05:43:01.6247483Z Version: 20261111.635
+2026-12-06T05:43:01.6247994Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T05:43:01.6248561Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T05:43:01.6249185Z Worker ID: {fa63224b-aac0-4164-a40b-201fa133bc44}
+2026-12-06T05:43:01.6249787Z Region: centralus
+2026-12-06T05:43:01.6250262Z Cloud: Azure
+2026-12-06T05:43:01.6251025Z ##[endgroup]
+2026-12-06T05:43:01.6252375Z ##[group]Operating System
+2026-12-06T05:43:01.6252912Z Ubuntu
+2026-12-06T05:43:01.6253388Z 26.04.1
+2026-12-06T05:43:01.6253843Z LTS
+2026-12-06T05:43:01.6254272Z ##[endgroup]
+2026-12-06T05:43:01.6255000Z ##[group]Runner Image
+2026-12-06T05:43:01.6255547Z Image: ubuntu-26.04
+2026-12-06T05:43:01.6256017Z Version: 20261129.15.1
+2026-12-06T05:43:01.6257033Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-06T05:43:01.6258164Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-06T05:43:01.6258907Z ##[endgroup]
+2026-12-06T05:43:01.6259820Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T05:43:01.6262006Z Actions: read
+2026-12-06T05:43:01.6262435Z Contents: read
+2026-12-06T05:43:01.6262938Z Metadata: read
+2026-12-06T05:43:01.6263428Z ##[endgroup]
+2026-12-06T05:43:01.6265043Z Secret source: Actions
+2026-12-06T05:43:01.6265741Z Cache mode: write
+2026-12-06T05:43:01.6266351Z Prepare workflow directory
+2026-12-06T05:43:01.6506567Z Prepare all required actions
+2026-12-06T05:43:01.6560072Z Getting action download info
+2026-12-06T05:43:01.9117506Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T05:43:02.0273550Z Download action repository 'docker/setup-buildx-action@v3' (SHA:8d2750c68a42422c14e847fe6c8ac0403b4cbd6f)
+2026-12-06T05:43:02.5520513Z Download action repository 'docker/login-action@v3' (SHA:c94ce9fb468520275223c153574b00df6fe4bcc9)
+2026-12-06T05:43:03.0448700Z Download action repository 'docker/metadata-action@v5' (SHA:c299e40c65443455700f0fdfc63efafe5b349051)
+2026-12-06T05:43:03.5753912Z Download action repository 'docker/build-push-action@v5' (SHA:ca052bb54ab0790a636c9b5f226502c73d547a25)
+2026-12-06T05:43:04.1390628Z Complete job name: docker-api
+2026-12-06T05:43:04.1946494Z ##[group]Run actions/checkout@v4
+2026-12-06T05:43:04.1946966Z with:
+2026-12-06T05:43:04.1947378Z   repository: aubrey***/***
+2026-12-06T05:43:04.1949133Z   token: ***
+2026-12-06T05:43:04.1949376Z   ssh-strict: true
+2026-12-06T05:43:04.1949685Z   ssh-user: git
+2026-12-06T05:43:04.1949961Z   persist-credentials: true
+2026-12-06T05:43:04.1950254Z   clean: true
+2026-12-06T05:43:04.1950514Z   sparse-checkout-cone-mode: true
+2026-12-06T05:43:04.1951098Z   fetch-depth: 1
+2026-12-06T05:43:04.1951427Z   fetch-tags: false
+2026-12-06T05:43:04.1951709Z   show-progress: true
+2026-12-06T05:43:04.1951975Z   lfs: false
+2026-12-06T05:43:04.1952237Z   submodules: false
+2026-12-06T05:43:04.1952521Z   set-safe-directory: true
+2026-12-06T05:43:04.1952826Z   allow-unsafe-pr-checkout: false
+2026-12-06T05:43:04.1953299Z ##[endgroup]
+2026-12-06T05:43:04.4139773Z Syncing repository: aubrey***/***
+2026-12-06T05:43:04.4141642Z ##[group]Getting Git version info
+2026-12-06T05:43:04.4142502Z Working directory is '/home/runner/work/***/***'
+2026-12-06T05:43:04.4143133Z [command]/usr/bin/git version
+2026-12-06T05:43:04.4143488Z git version 2.56.1
+2026-12-06T05:43:04.4148345Z ##[endgroup]
+2026-12-06T05:43:04.4158807Z Temporarily overriding HOME='/home/runner/work/_temp/09ac9a5e-c4b0-4602-b475-ad7e29ebdd17' before making global git config changes
+2026-12-06T05:43:04.4159719Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T05:43:04.4163190Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/***/***
+2026-12-06T05:43:04.4217115Z Deleting the contents of '/home/runner/work/***/***'
+2026-12-06T05:43:04.4219637Z ##[group]Initializing the repository
+2026-12-06T05:43:04.4224195Z [command]/usr/bin/git init /home/runner/work/***/***
+2026-12-06T05:43:04.4309863Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-06T05:43:04.4311472Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-06T05:43:04.4312299Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-06T05:43:04.4312796Z hint: call:
+2026-12-06T05:43:04.4313114Z hint:
+2026-12-06T05:43:04.4313628Z hint: 	git config --global init.defaultBranch <name>
+2026-12-06T05:43:04.4314023Z hint:
+2026-12-06T05:43:04.4314459Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-06T05:43:04.4315112Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-06T05:43:04.4315830Z hint:
+2026-12-06T05:43:04.4316228Z hint: 	git branch -m <name>
+2026-12-06T05:43:04.4316637Z hint:
+2026-12-06T05:43:04.4317185Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-06T05:43:04.4328723Z Initialized empty Git repository in /home/runner/work/***/***/.git/
+2026-12-06T05:43:04.4336788Z [command]/usr/bin/git remote add origin https://github.com/aubrey***/***
+2026-12-06T05:43:04.4381064Z ##[endgroup]
+2026-12-06T05:43:04.4382121Z ##[group]Disabling automatic garbage collection
+2026-12-06T05:43:04.4383004Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-06T05:43:04.4406395Z ##[endgroup]
+2026-12-06T05:43:04.4407293Z ##[group]Setting up auth
+2026-12-06T05:43:04.4418470Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T05:43:04.4444077Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T05:43:04.4773936Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T05:43:04.4808762Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T05:43:04.4988258Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T05:43:04.5011704Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T05:43:04.5181277Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-06T05:43:04.5214840Z ##[endgroup]
+2026-12-06T05:43:04.5215379Z ##[group]Fetching the repository
+2026-12-06T05:43:04.5221328Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +da5a30a4046d55e0ed98443d7b60e2453bba9bf2:refs/remotes/origin/main
+2026-12-06T05:43:05.0886913Z From https://github.com/aubrey***/***
+2026-12-06T05:43:05.0888184Z  * [new ref]         da5a30a4046d55e0ed98443d7b60e2453bba9bf2 -> origin/main
+2026-12-06T05:43:05.0891484Z ##[endgroup]
+2026-12-06T05:43:05.0892275Z ##[group]Determining the checkout info
+2026-12-06T05:43:05.0894985Z ##[endgroup]
+2026-12-06T05:43:05.0901126Z [command]/usr/bin/git sparse-checkout disable
+2026-12-06T05:43:05.0953828Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-06T05:43:05.0978257Z ##[group]Checking out the ref
+2026-12-06T05:43:05.0982884Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-06T05:43:05.1532307Z Switched to a new branch 'main'
+2026-12-06T05:43:05.1536452Z branch 'main' set up to track 'origin/main'.
+2026-12-06T05:43:05.1542623Z ##[endgroup]
+2026-12-06T05:43:05.1573940Z [command]/usr/bin/git log -1 --format=%H
+2026-12-06T05:43:05.1590017Z da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:43:05.1783120Z ##[group]Run docker/setup-buildx-action@v3
+2026-12-06T05:43:05.1783535Z with:
+2026-12-06T05:43:05.1783793Z   driver: docker-container
+2026-12-06T05:43:05.1784073Z   use: true
+2026-12-06T05:43:05.1784333Z   keep-state: false
+2026-12-06T05:43:05.1784576Z   cache-binary: true
+2026-12-06T05:43:05.1784809Z   cleanup: true
+2026-12-06T05:43:05.1785037Z   install: false
+2026-12-06T05:43:05.1785287Z ##[endgroup]
+2026-12-06T05:43:05.3524334Z (node:2190) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:43:05.3525210Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:43:05.3584680Z ##[group]Docker info
+2026-12-06T05:43:05.3592664Z [command]/usr/bin/docker version
+2026-12-06T05:43:05.4527006Z Client: Docker Engine - Community
+2026-12-06T05:43:05.4527449Z  Version:           29.4.2
+2026-12-06T05:43:05.4527995Z  API version:       1.54
+2026-12-06T05:43:05.4528442Z  Go version:        go1.26.2
+2026-12-06T05:43:05.4528754Z  Git commit:        055a478
+2026-12-06T05:43:05.4529024Z  Built:             Fri May  1 10:24:04 2026
+2026-12-06T05:43:05.4529322Z  OS/Arch:           linux/amd64
+2026-12-06T05:43:05.4529560Z  Context:           default
+2026-12-06T05:43:05.4529711Z 
+2026-12-06T05:43:05.4529847Z Server: Docker Engine - Community
+2026-12-06T05:43:05.4530099Z  Engine:
+2026-12-06T05:43:05.4530327Z   Version:          29.4.2
+2026-12-06T05:43:05.4530596Z   API version:      1.54 (minimum version 1.40)
+2026-12-06T05:43:05.4531077Z   Go version:       go1.26.2
+2026-12-06T05:43:05.4531342Z   Git commit:       d329809
+2026-12-06T05:43:05.4531597Z   Built:            Fri May  1 10:24:04 2026
+2026-12-06T05:43:05.4531891Z   OS/Arch:          linux/amd64
+2026-12-06T05:43:05.4532152Z   Experimental:     false
+2026-12-06T05:43:05.4532405Z  containerd:
+2026-12-06T05:43:05.4532658Z   Version:          v2.4.2
+2026-12-06T05:43:05.4532966Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T05:43:05.4533282Z  runc:
+2026-12-06T05:43:05.4533507Z   Version:          1.5.3
+2026-12-06T05:43:05.4533767Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-06T05:43:05.4534006Z  docker-init:
+2026-12-06T05:43:05.4534208Z   Version:          0.19.0
+2026-12-06T05:43:05.4534435Z   GitCommit:        de40ad0
+2026-12-06T05:43:05.4561427Z [command]/usr/bin/docker info
+2026-12-06T05:43:05.6390774Z Client: Docker Engine - Community
+2026-12-06T05:43:05.6391518Z  Version:    29.4.2
+2026-12-06T05:43:05.6391931Z  Context:    default
+2026-12-06T05:43:05.6392273Z  Debug Mode: false
+2026-12-06T05:43:05.6392567Z  Plugins:
+2026-12-06T05:43:05.6392883Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-06T05:43:05.6393218Z     Version:  v0.39.1
+2026-12-06T05:43:05.6393593Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-06T05:43:05.6394018Z   compose: Docker Compose (Docker Inc.)
+2026-12-06T05:43:05.6394388Z     Version:  v5.1.3
+2026-12-06T05:43:05.6394756Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-06T05:43:05.6395008Z 
+2026-12-06T05:43:05.6395118Z Server:
+2026-12-06T05:43:05.6395391Z  Containers: 0
+2026-12-06T05:43:05.6395699Z   Running: 0
+2026-12-06T05:43:05.6396016Z   Paused: 0
+2026-12-06T05:43:05.6396274Z   Stopped: 0
+2026-12-06T05:43:05.6396531Z  Images: 6
+2026-12-06T05:43:05.6396800Z  Server Version: 29.4.2
+2026-12-06T05:43:05.6397227Z  Storage Driver: overlayfs
+2026-12-06T05:43:05.6397611Z   driver-type: io.containerd.snapshotter.v1
+2026-12-06T05:43:05.6397963Z  Logging Driver: json-file
+2026-12-06T05:43:05.6398273Z  Cgroup Driver: systemd
+2026-12-06T05:43:05.6398659Z  Cgroup Version: 2
+2026-12-06T05:43:05.6398918Z  Plugins:
+2026-12-06T05:43:05.6399213Z   Volume: local
+2026-12-06T05:43:05.6399513Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-06T05:43:05.6399998Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-06T05:43:05.6400532Z  CDI spec directories:
+2026-12-06T05:43:05.6401275Z   /etc/cdi
+2026-12-06T05:43:05.6401875Z   /var/run/cdi
+2026-12-06T05:43:05.6402310Z  Swarm: inactive
+2026-12-06T05:43:05.6402669Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-06T05:43:05.6403130Z  Default Runtime: runc
+2026-12-06T05:43:05.6403416Z  Init Binary: docker-init
+2026-12-06T05:43:05.6403826Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T05:43:05.6404310Z  runc version: v1.5.3-0-g46365c62
+2026-12-06T05:43:05.6404665Z  init version: de40ad0
+2026-12-06T05:43:05.6404948Z  Security Options:
+2026-12-06T05:43:05.6405199Z   apparmor
+2026-12-06T05:43:05.6405510Z   seccomp
+2026-12-06T05:43:05.6405778Z    Profile: builtin
+2026-12-06T05:43:05.6406104Z   cgroupns
+2026-12-06T05:43:05.6406344Z  Kernel Version: 7.0.0-1020-azure
+2026-12-06T05:43:05.6406629Z  Operating System: Ubuntu 26.04.1 LTS
+2026-12-06T05:43:05.6406968Z  OSType: linux
+2026-12-06T05:43:05.6407219Z  Architecture: x86_64
+2026-12-06T05:43:05.6407521Z  CPUs: 4
+2026-12-06T05:43:05.6407769Z  Total Memory: 15.61GiB
+2026-12-06T05:43:05.6408084Z  Name: runnervm5g69j
+2026-12-06T05:43:05.6408455Z  ID: 5e6d5f43-d65b-4607-ab1a-5e3524e9d4fe
+2026-12-06T05:43:05.6408797Z  Docker Root Dir: /var/lib/docker
+2026-12-06T05:43:05.6409167Z  Debug Mode: false
+2026-12-06T05:43:05.6409423Z  Username: githubactions
+2026-12-06T05:43:05.6409740Z  Experimental: false
+2026-12-06T05:43:05.6410038Z  Insecure Registries:
+2026-12-06T05:43:05.6414734Z   ::1/128
+2026-12-06T05:43:05.6415117Z   127.0.0.0/8
+2026-12-06T05:43:05.6415469Z  Live Restore Enabled: false
+2026-12-06T05:43:05.6415900Z  Firewall Backend: iptables
+2026-12-06T05:43:05.6416097Z 
+2026-12-06T05:43:05.6416831Z ##[endgroup]
+2026-12-06T05:43:05.6955605Z ##[group]Buildx version
+2026-12-06T05:43:05.6980434Z [command]/usr/bin/docker buildx version
+2026-12-06T05:43:05.7429735Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-06T05:43:05.7449221Z ##[endgroup]
+2026-12-06T05:43:05.7574725Z ##[group]Inspecting default docker context
+2026-12-06T05:43:05.7692474Z [
+2026-12-06T05:43:05.7693019Z   {
+2026-12-06T05:43:05.7693377Z     "Name": "default",
+2026-12-06T05:43:05.7693679Z     "Metadata": {},
+2026-12-06T05:43:05.7694004Z     "Endpoints": {
+2026-12-06T05:43:05.7694280Z       "docker": {
+2026-12-06T05:43:05.7694615Z         "Host": "unix:///var/run/docker.sock",
+2026-12-06T05:43:05.7694921Z         "SkipTLSVerify": false
+2026-12-06T05:43:05.7695174Z       }
+2026-12-06T05:43:05.7695397Z     },
+2026-12-06T05:43:05.7695615Z     "TLSMaterial": {},
+2026-12-06T05:43:05.7695913Z     "Storage": {
+2026-12-06T05:43:05.7696279Z       "MetadataPath": "<IN MEMORY>",
+2026-12-06T05:43:05.7696630Z       "TLSPath": "<IN MEMORY>"
+2026-12-06T05:43:05.7696966Z     }
+2026-12-06T05:43:05.7697272Z   }
+2026-12-06T05:43:05.7697543Z ]
+2026-12-06T05:43:05.7698145Z ##[endgroup]
+2026-12-06T05:43:05.7698639Z ##[group]Creating a new builder instance
+2026-12-06T05:43:05.8733713Z [command]/usr/bin/docker buildx create --name builder-a6c5b8d0-e315-4257-90c9-653cb5134835 --driver docker-container --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use
+2026-12-06T05:43:05.9411669Z builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:43:05.9430990Z ##[endgroup]
+2026-12-06T05:43:05.9431781Z ##[group]Booting builder
+2026-12-06T05:43:05.9458394Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:43:05.9889165Z #1 [internal] booting buildkit
+2026-12-06T05:43:06.1394911Z #1 pulling image moby/buildkit:buildx-stable-1
+2026-12-06T05:43:09.3860788Z #1 pulling image moby/buildkit:buildx-stable-1 3.4s done
+2026-12-06T05:43:10.4301836Z #1 creating container buildx_buildkit_builder-a6c5b8d0-e315-4257-90c9-653cb51348350
+2026-12-06T05:43:12.5581071Z #1 creating container buildx_buildkit_builder-a6c5b8d0-e315-4257-90c9-653cb51348350 2.1s done
+2026-12-06T05:43:12.5803180Z #1 DONE 6.6s
+2026-12-06T05:43:12.6060973Z Name:          builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:43:12.6061449Z Driver:        docker-container
+2026-12-06T05:43:12.6062118Z Last Activity: 2026-12-06 05:43:05 +0000 UTC
+2026-12-06T05:43:12.6062477Z 
+2026-12-06T05:43:12.6062582Z Nodes:
+2026-12-06T05:43:12.6063039Z Name:                  builder-a6c5b8d0-e315-4257-90c9-653cb51348350
+2026-12-06T05:43:12.6063418Z Endpoint:              unix:///var/run/docker.sock
+2026-12-06T05:43:12.6063937Z Status:                running
+2026-12-06T05:43:12.6064567Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+2026-12-06T05:43:12.6065135Z BuildKit version:      v0.35.1
+2026-12-06T05:43:12.6065596Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+2026-12-06T05:43:12.6066036Z Labels:
+2026-12-06T05:43:12.6066394Z  org.mobyproject.buildkit.worker.executor:         oci
+2026-12-06T05:43:12.6066841Z  org.mobyproject.buildkit.worker.hostname:         5b1047ba776d
+2026-12-06T05:43:12.6067248Z  org.mobyproject.buildkit.worker.network:          host
+2026-12-06T05:43:12.6067645Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+2026-12-06T05:43:12.6068061Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+2026-12-06T05:43:12.6068576Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+2026-12-06T05:43:12.6069028Z GC Policy rule#0:
+2026-12-06T05:43:12.6069306Z  All:            false
+2026-12-06T05:43:12.6069723Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+2026-12-06T05:43:12.6070144Z  Keep Duration:  48h0m0s
+2026-12-06T05:43:12.6070458Z  Max Used Space: 488.3MiB
+2026-12-06T05:43:12.6070849Z GC Policy rule#1:
+2026-12-06T05:43:12.6071181Z  All:            false
+2026-12-06T05:43:12.6071519Z  Keep Duration:  1440h0m0s
+2026-12-06T05:43:12.6071804Z  Reserved Space: 9.313GiB
+2026-12-06T05:43:12.6072108Z  Max Used Space: 93.13GiB
+2026-12-06T05:43:12.6072369Z  Min Free Space: 27.01GiB
+2026-12-06T05:43:12.6072703Z GC Policy rule#2:
+2026-12-06T05:43:12.6072952Z  All:            false
+2026-12-06T05:43:12.6073210Z  Reserved Space: 9.313GiB
+2026-12-06T05:43:12.6073522Z  Max Used Space: 93.13GiB
+2026-12-06T05:43:12.6073838Z  Min Free Space: 27.01GiB
+2026-12-06T05:43:12.6074124Z GC Policy rule#3:
+2026-12-06T05:43:12.6074372Z  All:            true
+2026-12-06T05:43:12.6074621Z  Reserved Space: 9.313GiB
+2026-12-06T05:43:12.6074944Z  Max Used Space: 93.13GiB
+2026-12-06T05:43:12.6075232Z  Min Free Space: 27.01GiB
+2026-12-06T05:43:12.6140149Z ##[endgroup]
+2026-12-06T05:43:12.6929081Z ##[group]Inspect builder
+2026-12-06T05:43:12.6975563Z {
+2026-12-06T05:43:12.6975918Z   "nodes": [
+2026-12-06T05:43:12.6976145Z     {
+2026-12-06T05:43:12.6976491Z       "name": "builder-a6c5b8d0-e315-4257-90c9-653cb51348350",
+2026-12-06T05:43:12.6976924Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-06T05:43:12.6977290Z       "status": "running",
+2026-12-06T05:43:12.6977907Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-06T05:43:12.6978428Z       "buildkit": "v0.35.1",
+2026-12-06T05:43:12.6978877Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-06T05:43:12.6979341Z       "features": {
+2026-12-06T05:43:12.6979630Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-06T05:43:12.6980012Z         "Cache export": true,
+2026-12-06T05:43:12.6980329Z         "Direct push": true,
+2026-12-06T05:43:12.6980566Z         "Docker exporter": true,
+2026-12-06T05:43:12.6981055Z         "Multi-platform build": true,
+2026-12-06T05:43:12.6981310Z         "OCI exporter": true
+2026-12-06T05:43:12.6981548Z       },
+2026-12-06T05:43:12.6981747Z       "labels": {
+2026-12-06T05:43:12.6982058Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-06T05:43:12.6982414Z         "org.mobyproject.buildkit.worker.hostname": "5b1047ba776d",
+2026-12-06T05:43:12.6982790Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-06T05:43:12.6983229Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-06T05:43:12.6983889Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-06T05:43:12.6984419Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-06T05:43:12.6984729Z       },
+2026-12-06T05:43:12.6984932Z       "gcPolicy": [
+2026-12-06T05:43:12.6985289Z         {
+2026-12-06T05:43:12.6985521Z           "all": false,
+2026-12-06T05:43:12.6985753Z           "filter": [
+2026-12-06T05:43:12.6986066Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-06T05:43:12.6986400Z           ],
+2026-12-06T05:43:12.6986684Z           "keepDuration": "48h0m0s",
+2026-12-06T05:43:12.6986984Z           "maxUsedSpace": "488.3MiB"
+2026-12-06T05:43:12.6987292Z         },
+2026-12-06T05:43:12.6987623Z         {
+2026-12-06T05:43:12.6987878Z           "all": false,
+2026-12-06T05:43:12.6988199Z           "keepDuration": "1440h0m0s",
+2026-12-06T05:43:12.6988523Z           "reservedSpace": "9.313GiB",
+2026-12-06T05:43:12.6988853Z           "maxUsedSpace": "93.13GiB",
+2026-12-06T05:43:12.6989253Z           "minFreeSpace": "27.01GiB"
+2026-12-06T05:43:12.6989555Z         },
+2026-12-06T05:43:12.6989796Z         {
+2026-12-06T05:43:12.6989985Z           "all": false,
+2026-12-06T05:43:12.6990247Z           "reservedSpace": "9.313GiB",
+2026-12-06T05:43:12.6990516Z           "maxUsedSpace": "93.13GiB",
+2026-12-06T05:43:12.6990939Z           "minFreeSpace": "27.01GiB"
+2026-12-06T05:43:12.6991224Z         },
+2026-12-06T05:43:12.6991421Z         {
+2026-12-06T05:43:12.6991675Z           "all": true,
+2026-12-06T05:43:12.6992023Z           "reservedSpace": "9.313GiB",
+2026-12-06T05:43:12.6992318Z           "maxUsedSpace": "93.13GiB",
+2026-12-06T05:43:12.6992673Z           "minFreeSpace": "27.01GiB"
+2026-12-06T05:43:12.6993002Z         }
+2026-12-06T05:43:12.6993254Z       ]
+2026-12-06T05:43:12.6993489Z     }
+2026-12-06T05:43:12.6993868Z   ],
+2026-12-06T05:43:12.6994229Z   "name": "builder-a6c5b8d0-e315-4257-90c9-653cb5134835",
+2026-12-06T05:43:12.6994662Z   "driver": "docker-container",
+2026-12-06T05:43:12.6995042Z   "lastActivity": "2026-12-06T05:43:05.000Z"
+2026-12-06T05:43:12.6995362Z }
+2026-12-06T05:43:12.6996009Z ##[endgroup]
+2026-12-06T05:43:12.6996638Z ##[group]BuildKit version
+2026-12-06T05:43:12.6997041Z builder-a6c5b8d0-e315-4257-90c9-653cb51348350: v0.35.1
+2026-12-06T05:43:12.6997640Z ##[endgroup]
+2026-12-06T05:43:12.7108690Z ##[group]Run docker/login-action@v3
+2026-12-06T05:43:12.7109032Z with:
+2026-12-06T05:43:12.7109510Z   username: ***
+2026-12-06T05:43:12.7109770Z   password: ***
+2026-12-06T05:43:12.7110029Z   logout: true
+2026-12-06T05:43:12.7110265Z ##[endgroup]
+2026-12-06T05:43:12.9522000Z Logging into docker.io...
+2026-12-06T05:43:12.9538817Z (node:2680) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:43:12.9539481Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:43:13.2454584Z Login Succeeded!
+2026-12-06T05:43:13.2596687Z ##[group]Run docker/metadata-action@v5
+2026-12-06T05:43:13.2597036Z with:
+2026-12-06T05:43:13.2597284Z   images: ***/***-api
+2026-12-06T05:43:13.2597801Z   tags: type=ref,event=branch
+type=sha,prefix={{branch}}-
+type=raw,value=latest,enable={{is_default_branch}}
+type=raw,value=staging,enable=false
+
+2026-12-06T05:43:13.2598284Z   context: workflow
+2026-12-06T05:43:13.2599927Z   github-token: ***
+2026-12-06T05:43:13.2600148Z ##[endgroup]
+2026-12-06T05:43:13.5186819Z (node:2700) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:43:13.5187680Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:43:13.9233211Z ##[group]Context info
+2026-12-06T05:43:13.9233891Z eventName: push
+2026-12-06T05:43:13.9234269Z sha: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:43:13.9234807Z ref: refs/heads/main
+2026-12-06T05:43:13.9235190Z workflow: CI
+2026-12-06T05:43:13.9235750Z action: meta
+2026-12-06T05:43:13.9236172Z actor: devvpluggtech-star
+2026-12-06T05:43:13.9236584Z runNumber: 127
+2026-12-06T05:43:13.9237307Z runId: 47614327483
+2026-12-06T05:43:13.9238097Z commitDate: Sun Dec 06 2026 05:41:02 GMT+0000 (Coordinated Universal Time)
+2026-12-06T05:43:13.9239013Z ##[endgroup]
+2026-12-06T05:43:13.9239571Z ##[group]Processing images input
+2026-12-06T05:43:13.9240134Z name=***/***-api,enable=true
+2026-12-06T05:43:13.9240902Z ##[endgroup]
+2026-12-06T05:43:13.9251209Z ##[group]Processing tags input
+2026-12-06T05:43:13.9253071Z type=ref,event=branch,enable=true,priority=600
+2026-12-06T05:43:13.9253678Z type=raw,value=latest,enable={{is_default_branch}},priority=200
+2026-12-06T05:43:13.9254360Z type=raw,value=staging,enable=false,priority=200
+2026-12-06T05:43:13.9255039Z type=sha,prefix={{branch}}-,format=short,enable=true,priority=100
+2026-12-06T05:43:13.9255926Z ##[endgroup]
+2026-12-06T05:43:13.9256663Z ##[group]Processing flavor input
+2026-12-06T05:43:13.9257172Z latest=auto
+2026-12-06T05:43:13.9257613Z prefix=
+2026-12-06T05:43:13.9258012Z prefixLatest=false
+2026-12-06T05:43:13.9258481Z suffix=
+2026-12-06T05:43:13.9258897Z suffixLatest=false
+2026-12-06T05:43:13.9259660Z ##[endgroup]
+2026-12-06T05:43:13.9300319Z ##[group]Docker image version
+2026-12-06T05:43:13.9300988Z main
+2026-12-06T05:43:13.9301468Z ##[endgroup]
+2026-12-06T05:43:13.9303740Z ##[group]Docker tags
+2026-12-06T05:43:13.9304302Z ***/***-api:main
+2026-12-06T05:43:13.9304732Z ***/***-api:latest
+2026-12-06T05:43:13.9305025Z ***/***-api:main-da5a30a
+2026-12-06T05:43:13.9305443Z ##[endgroup]
+2026-12-06T05:43:13.9440230Z ##[group]Docker labels
+2026-12-06T05:43:13.9440741Z org.opencontainers.image.created=2026-12-06T05:43:13.925Z
+2026-12-06T05:43:13.9441277Z org.opencontainers.image.description=
+2026-12-06T05:43:13.9441607Z org.opencontainers.image.licenses=
+2026-12-06T05:43:13.9442045Z org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:43:13.9442641Z org.opencontainers.image.source=https://github.com/aubrey***/***
+2026-12-06T05:43:13.9443065Z org.opencontainers.image.title=***
+2026-12-06T05:43:13.9443598Z org.opencontainers.image.url=https://github.com/aubrey***/***
+2026-12-06T05:43:13.9444054Z org.opencontainers.image.version=main
+2026-12-06T05:43:13.9444648Z ##[endgroup]
+2026-12-06T05:43:13.9445218Z ##[group]Annotations
+2026-12-06T05:43:13.9445560Z manifest:org.opencontainers.image.created=2026-12-06T05:43:13.925Z
+2026-12-06T05:43:13.9446123Z manifest:org.opencontainers.image.description=
+2026-12-06T05:43:13.9446523Z manifest:org.opencontainers.image.licenses=
+2026-12-06T05:43:13.9446971Z manifest:org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:43:13.9447530Z manifest:org.opencontainers.image.source=https://github.com/aubrey***/***
+2026-12-06T05:43:13.9448046Z manifest:org.opencontainers.image.title=***
+2026-12-06T05:43:13.9448595Z manifest:org.opencontainers.image.url=https://github.com/aubrey***/***
+2026-12-06T05:43:13.9449380Z manifest:org.opencontainers.image.version=main
+2026-12-06T05:43:13.9449984Z ##[endgroup]
+2026-12-06T05:43:13.9450356Z ##[group]JSON output
+2026-12-06T05:43:13.9450565Z {
+2026-12-06T05:43:13.9451003Z   "tags": [
+2026-12-06T05:43:13.9451260Z     "***/***-api:main",
+2026-12-06T05:43:13.9451570Z     "***/***-api:latest",
+2026-12-06T05:43:13.9451862Z     "***/***-api:main-da5a30a"
+2026-12-06T05:43:13.9452084Z   ],
+2026-12-06T05:43:13.9452276Z   "tag-names": [
+2026-12-06T05:43:13.9452541Z     "main",
+2026-12-06T05:43:13.9452819Z     "latest",
+2026-12-06T05:43:13.9453132Z     "main-da5a30a"
+2026-12-06T05:43:13.9453377Z   ],
+2026-12-06T05:43:13.9453599Z   "labels": {
+2026-12-06T05:43:13.9453940Z     "org.opencontainers.image.created": "2026-12-06T05:43:13.925Z",
+2026-12-06T05:43:13.9454406Z     "org.opencontainers.image.description": "",
+2026-12-06T05:43:13.9454799Z     "org.opencontainers.image.licenses": "",
+2026-12-06T05:43:13.9455173Z     "org.opencontainers.image.revision": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:43:13.9455880Z     "org.opencontainers.image.source": "https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9456398Z     "org.opencontainers.image.title": "***",
+2026-12-06T05:43:13.9456997Z     "org.opencontainers.image.url": "https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9457486Z     "org.opencontainers.image.version": "main"
+2026-12-06T05:43:13.9457828Z   },
+2026-12-06T05:43:13.9458194Z   "annotations": [
+2026-12-06T05:43:13.9458572Z     "manifest:org.opencontainers.image.created=2026-12-06T05:43:13.925Z",
+2026-12-06T05:43:13.9458983Z     "manifest:org.opencontainers.image.description=",
+2026-12-06T05:43:13.9459297Z     "manifest:org.opencontainers.image.licenses=",
+2026-12-06T05:43:13.9459805Z     "manifest:org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:43:13.9460598Z     "manifest:org.opencontainers.image.source=https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9461370Z     "manifest:org.opencontainers.image.title=***",
+2026-12-06T05:43:13.9461889Z     "manifest:org.opencontainers.image.url=https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9462347Z     "manifest:org.opencontainers.image.version=main"
+2026-12-06T05:43:13.9462653Z   ]
+2026-12-06T05:43:13.9462864Z }
+2026-12-06T05:43:13.9463276Z ##[endgroup]
+2026-12-06T05:43:13.9463749Z ##[group]Bake file definition (tags)
+2026-12-06T05:43:13.9464024Z {
+2026-12-06T05:43:13.9464230Z   "target": {
+2026-12-06T05:43:13.9464453Z     "docker-metadata-action": {
+2026-12-06T05:43:13.9464726Z       "tags": [
+2026-12-06T05:43:13.9464986Z         "***/***-api:main",
+2026-12-06T05:43:13.9465237Z         "***/***-api:latest",
+2026-12-06T05:43:13.9465532Z         "***/***-api:main-da5a30a"
+2026-12-06T05:43:13.9465756Z       ],
+2026-12-06T05:43:13.9465979Z       "args": {
+2026-12-06T05:43:13.9466273Z         "DOCKER_META_IMAGES": "***/***-api",
+2026-12-06T05:43:13.9466552Z         "DOCKER_META_VERSION": "main"
+2026-12-06T05:43:13.9466793Z       }
+2026-12-06T05:43:13.9466969Z     }
+2026-12-06T05:43:13.9467187Z   }
+2026-12-06T05:43:13.9467428Z }
+2026-12-06T05:43:13.9467784Z ##[endgroup]
+2026-12-06T05:43:13.9468183Z ##[group]Bake file definition (labels)
+2026-12-06T05:43:13.9468470Z {
+2026-12-06T05:43:13.9468672Z   "target": {
+2026-12-06T05:43:13.9468898Z     "docker-metadata-action": {
+2026-12-06T05:43:13.9469127Z       "labels": {
+2026-12-06T05:43:13.9469372Z         "org.opencontainers.image.created": "2026-12-06T05:43:13.925Z",
+2026-12-06T05:43:13.9469773Z         "org.opencontainers.image.description": "",
+2026-12-06T05:43:13.9470059Z         "org.opencontainers.image.licenses": "",
+2026-12-06T05:43:13.9470431Z         "org.opencontainers.image.revision": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:43:13.9471070Z         "org.opencontainers.image.source": "https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9471449Z         "org.opencontainers.image.title": "***",
+2026-12-06T05:43:13.9471831Z         "org.opencontainers.image.url": "https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9472391Z         "org.opencontainers.image.version": "main"
+2026-12-06T05:43:13.9472708Z       }
+2026-12-06T05:43:13.9472889Z     }
+2026-12-06T05:43:13.9473071Z   }
+2026-12-06T05:43:13.9473311Z }
+2026-12-06T05:43:13.9473632Z ##[endgroup]
+2026-12-06T05:43:13.9474076Z ##[group]Bake file definition (annotations)
+2026-12-06T05:43:13.9474445Z {
+2026-12-06T05:43:13.9474636Z   "target": {
+2026-12-06T05:43:13.9474831Z     "docker-metadata-action": {
+2026-12-06T05:43:13.9475112Z       "annotations": [
+2026-12-06T05:43:13.9475631Z         "manifest:org.opencontainers.image.created=2026-12-06T05:43:13.925Z",
+2026-12-06T05:43:13.9476027Z         "manifest:org.opencontainers.image.description=",
+2026-12-06T05:43:13.9476324Z         "manifest:org.opencontainers.image.licenses=",
+2026-12-06T05:43:13.9476725Z         "manifest:org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:43:13.9477297Z         "manifest:org.opencontainers.image.source=https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9477819Z         "manifest:org.opencontainers.image.title=***",
+2026-12-06T05:43:13.9478387Z         "manifest:org.opencontainers.image.url=https://github.com/aubrey***/***",
+2026-12-06T05:43:13.9478896Z         "manifest:org.opencontainers.image.version=main"
+2026-12-06T05:43:13.9479235Z       ]
+2026-12-06T05:43:13.9479482Z     }
+2026-12-06T05:43:13.9479705Z   }
+2026-12-06T05:43:13.9479960Z }
+2026-12-06T05:43:13.9480331Z ##[endgroup]
+2026-12-06T05:43:13.9863804Z ##[group]Run docker/build-push-action@v5
+2026-12-06T05:43:13.9864092Z with:
+2026-12-06T05:43:13.9864327Z   context: .
+2026-12-06T05:43:13.9864557Z   file: ./Dockerfile.api
+2026-12-06T05:43:13.9864781Z   push: true
+2026-12-06T05:43:13.9865292Z   tags: ***/***-api:main
+***/***-api:latest
+***/***-api:main-da5a30a
+2026-12-06T05:43:13.9866725Z   labels: org.opencontainers.image.created=2026-12-06T05:43:13.925Z
+org.opencontainers.image.description=
+org.opencontainers.image.licenses=
+org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+org.opencontainers.image.source=https://github.com/aubrey***/***
+org.opencontainers.image.title=***
+org.opencontainers.image.url=https://github.com/aubrey***/***
+org.opencontainers.image.version=main
+2026-12-06T05:43:13.9867982Z   cache-from: type=gha
+2026-12-06T05:43:13.9868227Z   cache-to: type=gha,mode=max
+2026-12-06T05:43:13.9868540Z   load: false
+2026-12-06T05:43:13.9868758Z   no-cache: false
+2026-12-06T05:43:13.9869086Z   pull: false
+2026-12-06T05:43:13.9871089Z   github-token: ***
+2026-12-06T05:43:13.9871400Z env:
+2026-12-06T05:43:13.9871643Z   DOCKER_METADATA_OUTPUT_VERSION: main
+2026-12-06T05:43:13.9872169Z   DOCKER_METADATA_OUTPUT_TAGS: ***/***-api:main
+***/***-api:latest
+***/***-api:main-da5a30a
+2026-12-06T05:43:13.9872611Z   DOCKER_METADATA_OUTPUT_TAG_NAMES: main
+latest
+main-da5a30a
+2026-12-06T05:43:13.9874093Z   DOCKER_METADATA_OUTPUT_LABELS: org.opencontainers.image.created=2026-12-06T05:43:13.925Z
+org.opencontainers.image.description=
+org.opencontainers.image.licenses=
+org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+org.opencontainers.image.source=https://github.com/aubrey***/***
+org.opencontainers.image.title=***
+org.opencontainers.image.url=https://github.com/aubrey***/***
+org.opencontainers.image.version=main
+2026-12-06T05:43:13.9876624Z   DOCKER_METADATA_OUTPUT_ANNOTATIONS: manifest:org.opencontainers.image.created=2026-12-06T05:43:13.925Z
+manifest:org.opencontainers.image.description=
+manifest:org.opencontainers.image.licenses=
+manifest:org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+manifest:org.opencontainers.image.source=https://github.com/aubrey***/***
+manifest:org.opencontainers.image.title=***
+manifest:org.opencontainers.image.url=https://github.com/aubrey***/***
+manifest:org.opencontainers.image.version=main
+2026-12-06T05:43:13.9881191Z   DOCKER_METADATA_OUTPUT_JSON: {"tags":["***/***-api:main","***/***-api:latest","***/***-api:main-da5a30a"],"tag-names":["main","latest","main-da5a30a"],"labels":{"org.opencontainers.image.created":"2026-12-06T05:43:13.925Z","org.opencontainers.image.description":"","org.opencontainers.image.licenses":"","org.opencontainers.image.revision":"da5a30a4046d55e0ed98443d7b60e2453bba9bf2","org.opencontainers.image.source":"https://github.com/aubrey***/***","org.opencontainers.image.title":"***","org.opencontainers.image.url":"https://github.com/aubrey***/***","org.opencontainers.image.version":"main"},"annotations":["manifest:org.opencontainers.image.created=2026-12-06T05:43:13.925Z","manifest:org.opencontainers.image.description=","manifest:org.opencontainers.image.licenses=","manifest:org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2","manifest:org.opencontainers.image.source=https://github.com/aubrey***/***","manifest:org.opencontainers.image.title=***","manifest:org.opencontainers.image.url=https://github.com/aubrey***/***","manifest:org.opencontainers.image.version=main"]}
+2026-12-06T05:43:13.9884484Z   DOCKER_METADATA_OUTPUT_BAKE_FILE_TAGS: /home/runner/work/_temp/docker-actions-toolkit-mxCjY0/docker-metadata-action-bake-tags.json
+2026-12-06T05:43:13.9885240Z   DOCKER_METADATA_OUTPUT_BAKE_FILE_LABELS: /home/runner/work/_temp/docker-actions-toolkit-mxCjY0/docker-metadata-action-bake-labels.json
+2026-12-06T05:43:13.9886154Z   DOCKER_METADATA_OUTPUT_BAKE_FILE_ANNOTATIONS: /home/runner/work/_temp/docker-actions-toolkit-mxCjY0/docker-metadata-action-bake-annotations.json
+2026-12-06T05:43:13.9886989Z   DOCKER_METADATA_OUTPUT_BAKE_FILE: /home/runner/work/_temp/docker-actions-toolkit-mxCjY0/docker-metadata-action-bake.json
+2026-12-06T05:43:13.9887496Z ##[endgroup]
+2026-12-06T05:43:14.1504464Z (node:2712) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:43:14.1505555Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:43:14.1517064Z ##[group]GitHub Actions runtime token ACs
+2026-12-06T05:43:14.1522209Z refs/heads/main: read/write
+2026-12-06T05:43:14.1522826Z ##[endgroup]
+2026-12-06T05:43:14.1523416Z ##[group]Docker info
+2026-12-06T05:43:14.1554885Z [command]/usr/bin/docker version
+2026-12-06T05:43:14.1745830Z Client: Docker Engine - Community
+2026-12-06T05:43:14.1747454Z  Version:           29.4.2
+2026-12-06T05:43:14.1748398Z  API version:       1.54
+2026-12-06T05:43:14.1749049Z  Go version:        go1.26.2
+2026-12-06T05:43:14.1749621Z  Git commit:        055a478
+2026-12-06T05:43:14.1750085Z  Built:             Fri May  1 10:24:04 2026
+2026-12-06T05:43:14.1750570Z  OS/Arch:           linux/amd64
+2026-12-06T05:43:14.1751286Z  Context:           default
+2026-12-06T05:43:14.1751544Z 
+2026-12-06T05:43:14.1751809Z Server: Docker Engine - Community
+2026-12-06T05:43:14.1752336Z  Engine:
+2026-12-06T05:43:14.1752941Z   Version:          29.4.2
+2026-12-06T05:43:14.1753398Z   API version:      1.54 (minimum version 1.40)
+2026-12-06T05:43:14.1753953Z   Go version:       go1.26.2
+2026-12-06T05:43:14.1754491Z   Git commit:       d329809
+2026-12-06T05:43:14.1755033Z   Built:            Fri May  1 10:24:04 2026
+2026-12-06T05:43:14.1755512Z   OS/Arch:          linux/amd64
+2026-12-06T05:43:14.1756115Z   Experimental:     false
+2026-12-06T05:43:14.1756534Z  containerd:
+2026-12-06T05:43:14.1756902Z   Version:          v2.4.2
+2026-12-06T05:43:14.1757977Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T05:43:14.1758465Z  runc:
+2026-12-06T05:43:14.1758857Z   Version:          1.5.3
+2026-12-06T05:43:14.1759290Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-06T05:43:14.1759775Z  docker-init:
+2026-12-06T05:43:14.1760195Z   Version:          0.19.0
+2026-12-06T05:43:14.1760601Z   GitCommit:        de40ad0
+2026-12-06T05:43:14.1782880Z [command]/usr/bin/docker info
+2026-12-06T05:43:14.2246498Z Client: Docker Engine - Community
+2026-12-06T05:43:14.2247179Z  Version:    29.4.2
+2026-12-06T05:43:14.2248133Z  Context:    default
+2026-12-06T05:43:14.2248648Z  Debug Mode: false
+2026-12-06T05:43:14.2249170Z  Plugins:
+2026-12-06T05:43:14.2249676Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-06T05:43:14.2250195Z     Version:  v0.39.1
+2026-12-06T05:43:14.2251049Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-06T05:43:14.2251419Z   compose: Docker Compose (Docker Inc.)
+2026-12-06T05:43:14.2251701Z     Version:  v5.1.3
+2026-12-06T05:43:14.2252015Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-06T05:43:14.2252198Z 
+2026-12-06T05:43:14.2252301Z Server:
+2026-12-06T05:43:14.2252554Z  Containers: 1
+2026-12-06T05:43:14.2252821Z   Running: 1
+2026-12-06T05:43:14.2253034Z   Paused: 0
+2026-12-06T05:43:14.2253238Z   Stopped: 0
+2026-12-06T05:43:14.2253423Z  Images: 7
+2026-12-06T05:43:14.2253672Z  Server Version: 29.4.2
+2026-12-06T05:43:14.2253972Z  Storage Driver: overlayfs
+2026-12-06T05:43:14.2254259Z   driver-type: io.containerd.snapshotter.v1
+2026-12-06T05:43:14.2254534Z  Logging Driver: json-file
+2026-12-06T05:43:14.2254751Z  Cgroup Driver: systemd
+2026-12-06T05:43:14.2255038Z  Cgroup Version: 2
+2026-12-06T05:43:14.2255253Z  Plugins:
+2026-12-06T05:43:14.2255473Z   Volume: local
+2026-12-06T05:43:14.2255707Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-06T05:43:14.2256180Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-06T05:43:14.2256949Z  CDI spec directories:
+2026-12-06T05:43:14.2257246Z   /etc/cdi
+2026-12-06T05:43:14.2257538Z   /var/run/cdi
+2026-12-06T05:43:14.2257819Z  Swarm: inactive
+2026-12-06T05:43:14.2258188Z  Runtimes: runc io.containerd.runc.v2
+2026-12-06T05:43:14.2258867Z  Default Runtime: runc
+2026-12-06T05:43:14.2259425Z  Init Binary: docker-init
+2026-12-06T05:43:14.2260279Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T05:43:14.2270592Z  runc version: v1.5.3-0-g46365c62
+2026-12-06T05:43:14.2271375Z  init version: de40ad0
+2026-12-06T05:43:14.2271901Z  Security Options:
+2026-12-06T05:43:14.2272348Z   apparmor
+2026-12-06T05:43:14.2272656Z   seccomp
+2026-12-06T05:43:14.2272997Z    Profile: builtin
+2026-12-06T05:43:14.2273293Z   cgroupns
+2026-12-06T05:43:14.2273542Z  Kernel Version: 7.0.0-1020-azure
+2026-12-06T05:43:14.2273812Z  Operating System: Ubuntu 26.04.1 LTS
+2026-12-06T05:43:14.2274072Z  OSType: linux
+2026-12-06T05:43:14.2274337Z  Architecture: x86_64
+2026-12-06T05:43:14.2274576Z  CPUs: 4
+2026-12-06T05:43:14.2274789Z  Total Memory: 15.61GiB
+2026-12-06T05:43:14.2275018Z  Name: runnervm5g69j
+2026-12-06T05:43:14.2275293Z  ID: 5e6d5f43-d65b-4607-ab1a-5e3524e9d4fe
+2026-12-06T05:43:14.2275590Z  Docker Root Dir: /var/lib/docker
+2026-12-06T05:43:14.2275836Z  Debug Mode: false
+2026-12-06T05:43:14.2276102Z  Username: ***
+2026-12-06T05:43:14.2276328Z  Experimental: false
+2026-12-06T05:43:14.2276571Z  Insecure Registries:
+2026-12-06T05:43:14.2276829Z   ::1/128
+2026-12-06T05:43:14.2277024Z   127.0.0.0/8
+2026-12-06T05:43:14.2277246Z  Live Restore Enabled: false
+2026-12-06T05:43:14.2277508Z  Firewall Backend: iptables
+2026-12-06T05:43:14.2277649Z 
+2026-12-06T05:43:14.2282055Z ##[endgroup]
+2026-12-06T05:43:14.2282578Z ##[group]Proxy configuration
+2026-12-06T05:43:14.2283011Z No proxy configuration found
+2026-12-06T05:43:14.2283614Z ##[endgroup]
+2026-12-06T05:43:14.2732750Z ##[group]Buildx version
+2026-12-06T05:43:14.2748243Z [command]/usr/bin/docker buildx version
+2026-12-06T05:43:14.3158255Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-06T05:43:14.3174217Z ##[endgroup]
+2026-12-06T05:43:14.3174773Z ##[group]Builder info
+2026-12-06T05:43:14.4037944Z {
+2026-12-06T05:43:14.4038465Z   "nodes": [
+2026-12-06T05:43:14.4038975Z     {
+2026-12-06T05:43:14.4039425Z       "name": "builder-a6c5b8d0-e315-4257-90c9-653cb51348350",
+2026-12-06T05:43:14.4039936Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-06T05:43:14.4040440Z       "status": "running",
+2026-12-06T05:43:14.4041407Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-06T05:43:14.4042173Z       "buildkit": "v0.35.1",
+2026-12-06T05:43:14.4042752Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-06T05:43:14.4043351Z       "features": {
+2026-12-06T05:43:14.4043877Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-06T05:43:14.4044427Z         "Cache export": true,
+2026-12-06T05:43:14.4044848Z         "Direct push": true,
+2026-12-06T05:43:14.4045253Z         "Docker exporter": true,
+2026-12-06T05:43:14.4045610Z         "Multi-platform build": true,
+2026-12-06T05:43:14.4046101Z         "OCI exporter": true
+2026-12-06T05:43:14.4046540Z       },
+2026-12-06T05:43:14.4046960Z       "labels": {
+2026-12-06T05:43:14.4047458Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-06T05:43:14.4048057Z         "org.mobyproject.buildkit.worker.hostname": "5b1047ba776d",
+2026-12-06T05:43:14.4048741Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-06T05:43:14.4049335Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-06T05:43:14.4050082Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-06T05:43:14.4050834Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-06T05:43:14.4051422Z       },
+2026-12-06T05:43:14.4051784Z       "gcPolicy": [
+2026-12-06T05:43:14.4052512Z         {
+2026-12-06T05:43:14.4052923Z           "all": false,
+2026-12-06T05:43:14.4053285Z           "filter": [
+2026-12-06T05:43:14.4053860Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-06T05:43:14.4054580Z           ],
+2026-12-06T05:43:14.4055012Z           "keepDuration": "48h0m0s"
+2026-12-06T05:43:14.4055436Z         },
+2026-12-06T05:43:14.4055770Z         {
+2026-12-06T05:43:14.4056131Z           "all": false,
+2026-12-06T05:43:14.4056621Z           "keepDuration": "1440h0m0s"
+2026-12-06T05:43:14.4057069Z         },
+2026-12-06T05:43:14.4057437Z         {
+2026-12-06T05:43:14.4057776Z           "all": false
+2026-12-06T05:43:14.4058193Z         },
+2026-12-06T05:43:14.4058554Z         {
+2026-12-06T05:43:14.4058918Z           "all": true
+2026-12-06T05:43:14.4059363Z         }
+2026-12-06T05:43:14.4059722Z       ]
+2026-12-06T05:43:14.4060096Z     }
+2026-12-06T05:43:14.4060426Z   ],
+2026-12-06T05:43:14.4061064Z   "name": "builder-a6c5b8d0-e315-4257-90c9-653cb5134835",
+2026-12-06T05:43:14.4061735Z   "driver": "docker-container",
+2026-12-06T05:43:14.4062161Z   "lastActivity": "2026-12-06T05:43:05.000Z"
+2026-12-06T05:43:14.4062657Z }
+2026-12-06T05:43:14.4063448Z ##[endgroup]
+2026-12-06T05:43:14.5339521Z [command]/usr/bin/docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --file ./Dockerfile.api --iidfile /home/runner/work/_temp/docker-actions-toolkit-dydW8H/build-iidfile-1b318d026e.txt --label org.opencontainers.image.created=2026-12-06T05:43:13.925Z --label org.opencontainers.image.description= --label org.opencontainers.image.licenses= --label org.opencontainers.image.revision=da5a30a4046d55e0ed98443d7b60e2453bba9bf2 --label org.opencontainers.image.source=https://github.com/aubrey***/*** --label org.opencontainers.image.title=*** --label org.opencontainers.image.url=https://github.com/aubrey***/*** --label org.opencontainers.image.version=main --attest type=provenance,mode=max,builder-id=https://github.com/aubrey***/***/actions/runs/47614327483 --tag ***/***-api:main --tag ***/***-api:latest --tag ***/***-api:main-da5a30a --metadata-file /home/runner/work/_temp/docker-actions-toolkit-dydW8H/build-metadata-a815edc432.json --push .
+2026-12-06T05:43:14.7649046Z #0 building with "builder-a6c5b8d0-e315-4257-90c9-653cb5134835" instance using docker-container driver
+2026-12-06T05:43:14.7649730Z 
+2026-12-06T05:43:14.7650087Z #1 [internal] load build definition from Dockerfile.api
+2026-12-06T05:43:14.7650845Z #1 transferring dockerfile: 2.05kB done
+2026-12-06T05:43:14.7651197Z #1 DONE 0.0s
+2026-12-06T05:43:14.7651414Z 
+2026-12-06T05:43:14.7651749Z #2 [auth] library/node:pull token for registry-1.docker.io
+2026-12-06T05:43:14.9153621Z #2 DONE 0.0s
+2026-12-06T05:43:14.9153819Z 
+2026-12-06T05:43:14.9154008Z #3 [internal] load metadata for docker.io/library/node:24-alpine
+2026-12-06T05:43:15.3041639Z #3 DONE 0.7s
+2026-12-06T05:43:15.4724960Z 
+2026-12-06T05:43:15.4725420Z #4 [internal] load .dockerignore
+2026-12-06T05:43:15.4725969Z #4 transferring context: 1.17kB done
+2026-12-06T05:43:15.4726326Z #4 DONE 0.0s
+2026-12-06T05:43:15.4726479Z 
+2026-12-06T05:43:15.4726617Z #5 [internal] load build context
+2026-12-06T05:43:15.4726900Z #5 DONE 0.0s
+2026-12-06T05:43:15.4726999Z 
+2026-12-06T05:43:15.4727309Z #6 [base 1/3] FROM docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-06T05:43:15.4728012Z #6 resolve docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 done
+2026-12-06T05:43:15.4728429Z #6 DONE 0.0s
+2026-12-06T05:43:15.4728549Z 
+2026-12-06T05:43:15.4728720Z #7 importing cache manifest from gha:7338131082051756452
+2026-12-06T05:43:15.5478755Z #7 DONE 0.2s
+2026-12-06T05:43:15.6596851Z 
+2026-12-06T05:43:15.6598181Z #6 [base 1/3] FROM docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-06T05:43:15.7628418Z #6 ...
+2026-12-06T05:43:15.7628987Z 
+2026-12-06T05:43:15.7629232Z #5 [internal] load build context
+2026-12-06T05:43:15.7633875Z #5 transferring context: 11.97MB 0.2s done
+2026-12-06T05:43:15.7635741Z #5 DONE 0.2s
+2026-12-06T05:43:15.7636572Z 
+2026-12-06T05:43:15.7638058Z #6 [base 1/3] FROM docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-06T05:43:15.7639083Z #6 sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9 1.26MB / 1.26MB 0.1s done
+2026-12-06T05:43:15.7640017Z #6 sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 15.73MB / 57.63MB 0.2s
+2026-12-06T05:43:15.7641011Z #6 sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 0B / 3.87MB 0.2s
+2026-12-06T05:43:15.8934276Z #6 sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 57.63MB / 57.63MB 0.3s
+2026-12-06T05:43:15.8934978Z #6 sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 3.87MB / 3.87MB 0.2s done
+2026-12-06T05:43:15.8935812Z #6 sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765 443B / 443B 0.2s done
+2026-12-06T05:43:15.8936328Z #6 extracting sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b
+2026-12-06T05:43:16.1490263Z #6 extracting sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 0.3s done
+2026-12-06T05:43:16.3047544Z #6 sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 57.63MB / 57.63MB 0.6s done
+2026-12-06T05:43:16.3048700Z #6 extracting sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c
+2026-12-06T05:43:16.8451171Z #6 extracting sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 0.7s done
+2026-12-06T05:43:16.8451734Z #6 DONE 1.3s
+2026-12-06T05:43:17.0213528Z 
+2026-12-06T05:43:17.0214753Z #6 [base 1/3] FROM docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-06T05:43:17.0215351Z #6 extracting sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9 0.0s done
+2026-12-06T05:43:17.0215868Z #6 extracting sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765 done
+2026-12-06T05:43:17.0216364Z #6 DONE 1.3s
+2026-12-06T05:43:17.0216474Z 
+2026-12-06T05:43:17.0216701Z #8 [base 2/3] RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+2026-12-06T05:43:17.4749117Z #8 0.604 Preparing pnpm@10.28.2 for immediate activation...
+2026-12-06T05:43:18.0537997Z #8 ...
+2026-12-06T05:43:18.0538245Z 
+2026-12-06T05:43:18.0538341Z #9 [runner  2/10] WORKDIR /app
+2026-12-06T05:43:18.0538856Z #9 DONE 1.2s
+2026-12-06T05:43:18.2051639Z 
+2026-12-06T05:43:18.2052185Z #10 [runner  3/10] RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+2026-12-06T05:43:18.2203618Z #10 0.166 Preparing pnpm@10.28.2 for immediate activation...
+2026-12-06T05:43:18.3225838Z #10 ...
+2026-12-06T05:43:18.3226328Z 
+2026-12-06T05:43:18.3227142Z #8 [base 2/3] RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+2026-12-06T05:43:18.3229421Z #8 DONE 1.4s
+2026-12-06T05:43:18.3230038Z 
+2026-12-06T05:43:18.3231075Z #11 [base 3/3] WORKDIR /app
+2026-12-06T05:43:18.3231746Z #11 DONE 0.0s
+2026-12-06T05:43:18.5044451Z 
+2026-12-06T05:43:18.5045420Z #12 [deps 1/2] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+2026-12-06T05:43:18.5046231Z #12 DONE 0.0s
+2026-12-06T05:43:18.5046704Z 
+2026-12-06T05:43:18.5047433Z #13 [deps 2/2] RUN pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
+2026-12-06T05:43:18.9867594Z #13 0.635 Lockfile is up to date, resolution step is skipped
+2026-12-06T05:43:19.1062693Z #13 ...
+2026-12-06T05:43:19.1063008Z 
+2026-12-06T05:43:19.1063404Z #10 [runner  3/10] RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+2026-12-06T05:43:19.1063885Z #10 DONE 1.0s
+2026-12-06T05:43:19.1064092Z 
+2026-12-06T05:43:19.1064576Z #13 [deps 2/2] RUN pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
+2026-12-06T05:43:19.1065245Z #13 0.724 Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T05:43:19.3383804Z #13 0.836 Packages: +2275
+2026-12-06T05:43:19.3384313Z #13 0.836 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-06T05:43:19.4025416Z #13 1.051 
+2026-12-06T05:43:19.4026687Z #13 1.051    ╭───────────────────────────────────────────────╮
+2026-12-06T05:43:19.4027389Z #13 1.051    │                                               │
+2026-12-06T05:43:19.4027811Z #13 1.051    │     Update available! 10.28.2 → 12.26.0.      │
+2026-12-06T05:43:19.4028272Z #13 1.051    │     Changelog: https://pnpm.io/v/12.26.0      │
+2026-12-06T05:43:19.4028750Z #13 1.051    │   To update, run: corepack use pnpm@12.26.0   │
+2026-12-06T05:43:19.4029204Z #13 1.051    │                                               │
+2026-12-06T05:43:19.4029706Z #13 1.051    ╰───────────────────────────────────────────────╯
+2026-12-06T05:43:19.4030035Z #13 1.051 
+2026-12-06T05:43:20.0756187Z #13 1.724 Progress: resolved 2275, reused 0, downloaded 63, added 22
+2026-12-06T05:43:21.0764316Z #13 2.725 Progress: resolved 2275, reused 0, downloaded 249, added 209
+2026-12-06T05:43:22.0767595Z #13 3.725 Progress: resolved 2275, reused 0, downloaded 347, added 250
+2026-12-06T05:43:23.0765110Z #13 4.725 Progress: resolved 2275, reused 0, downloaded 599, added 544
+2026-12-06T05:43:24.0767827Z #13 5.725 Progress: resolved 2275, reused 0, downloaded 839, added 709
+2026-12-06T05:43:25.0813379Z #13 6.730 Progress: resolved 2275, reused 0, downloaded 952, added 805
+2026-12-06T05:43:26.0822427Z #13 7.731 Progress: resolved 2275, reused 0, downloaded 1000, added 825
+2026-12-06T05:43:27.0836871Z #13 8.732 Progress: resolved 2275, reused 0, downloaded 1086, added 870
+2026-12-06T05:43:28.0833199Z #13 9.732 Progress: resolved 2275, reused 0, downloaded 1299, added 1056
+2026-12-06T05:43:29.0855058Z #13 10.73 Progress: resolved 2275, reused 0, downloaded 1466, added 1319
+2026-12-06T05:43:30.0844593Z #13 11.73 Progress: resolved 2275, reused 0, downloaded 1720, added 1622
+2026-12-06T05:43:31.0846759Z #13 12.73 Progress: resolved 2275, reused 0, downloaded 1983, added 2015
+2026-12-06T05:43:32.0879273Z #13 13.73 Progress: resolved 2275, reused 0, downloaded 2200, added 2158
+2026-12-06T05:43:32.4149934Z #13 14.06 Progress: resolved 2275, reused 0, downloaded 2219, added 2275, done
+2026-12-06T05:43:33.3033966Z #13 14.95 
+2026-12-06T05:43:33.3034477Z #13 14.95 dependencies:
+2026-12-06T05:43:33.3034981Z #13 14.95 + @bachs/sdk 1.0.0
+2026-12-06T05:43:33.3035336Z #13 14.95 + @dnd-kit/core 6.3.1
+2026-12-06T05:43:33.3035702Z #13 14.95 + @dnd-kit/modifiers 9.0.0
+2026-12-06T05:43:33.3036024Z #13 14.95 + @dnd-kit/sortable 10.0.0
+2026-12-06T05:43:33.3036317Z #13 14.95 + @dnd-kit/utilities 3.2.2
+2026-12-06T05:43:33.3036598Z #13 14.95 + @hookform/resolvers 5.2.2
+2026-12-06T05:43:33.3036893Z #13 14.95 + @nestjs/bullmq 11.0.4
+2026-12-06T05:43:33.3037185Z #13 14.95 + @nestjs/cache-manager 3.1.0
+2026-12-06T05:43:33.3037495Z #13 14.95 + @nestjs/common 11.1.13
+2026-12-06T05:43:33.3037848Z #13 14.95 + @nestjs/config 4.0.3
+2026-12-06T05:43:33.3038166Z #13 14.95 + @nestjs/core 11.1.13
+2026-12-06T05:43:33.3038496Z #13 14.95 + @nestjs/event-emitter 3.0.1
+2026-12-06T05:43:33.3038829Z #13 14.95 + @nestjs/jwt 11.0.2
+2026-12-06T05:43:33.3039201Z #13 14.95 + @nestjs/mapped-types 2.1.0
+2026-12-06T05:43:33.3039728Z #13 14.95 + @nestjs/passport 11.0.5
+2026-12-06T05:43:33.3040066Z #13 14.95 + @nestjs/platform-express 11.1.13
+2026-12-06T05:43:33.3040374Z #13 14.95 + @nestjs/platform-socket.io 11.1.13
+2026-12-06T05:43:33.3040894Z #13 14.95 + @nestjs/schedule 6.1.1
+2026-12-06T05:43:33.3041205Z #13 14.95 + @nestjs/swagger 11.2.6
+2026-12-06T05:43:33.3041490Z #13 14.95 + @nestjs/throttler 6.5.0
+2026-12-06T05:43:33.3041845Z #13 14.95 + @nestjs/websockets 11.1.13
+2026-12-06T05:43:33.3042222Z #13 14.95 + @prisma/adapter-pg 7.3.0
+2026-12-06T05:43:33.3042598Z #13 14.95 + @prisma/client 7.3.0
+2026-12-06T05:43:33.3042962Z #13 14.95 + @react-native-masked-view/masked-view 0.3.2
+2026-12-06T05:43:33.3043367Z #13 14.95 + @socket.io/redis-adapter 8.3.0
+2026-12-06T05:43:33.3044016Z #13 14.95 + @tanstack/react-query 5.90.20
+2026-12-06T05:43:33.3044380Z #13 14.95 + @tanstack/react-query-devtools 5.91.3
+2026-12-06T05:43:33.3044843Z #13 14.95 + @tanstack/react-table 8.21.3
+2026-12-06T05:43:33.3045386Z #13 14.95 + @types/pg 8.18.0
+2026-12-06T05:43:33.3045764Z #13 14.95 + argon2 0.44.0
+2026-12-06T05:43:33.3046103Z #13 14.95 + axios 1.13.5
+2026-12-06T05:43:33.3046470Z #13 14.95 + axios-retry 4.5.0
+2026-12-06T05:43:33.3046854Z #13 14.95 + bullmq 5.67.3
+2026-12-06T05:43:33.3047185Z #13 14.95 + cache-manager 7.2.8
+2026-12-06T05:43:33.3047580Z #13 14.95 + cache-manager-redis-yet 5.1.5
+2026-12-06T05:43:33.3047967Z #13 14.95 + class-transformer 0.5.1
+2026-12-06T05:43:33.3048447Z #13 14.95 + class-validator 0.14.3
+2026-12-06T05:43:33.3048863Z #13 14.95 + class-variance-authority 0.7.1
+2026-12-06T05:43:33.3049260Z #13 14.95 + cloudinary 2.9.0
+2026-12-06T05:43:33.3049661Z #13 14.95 + clsx 2.1.1
+2026-12-06T05:43:33.3050112Z #13 14.95 + cmdk 1.1.1
+2026-12-06T05:43:33.3050492Z #13 14.95 + date-fns 3.6.0
+2026-12-06T05:43:33.3051079Z #13 14.95 + embla-carousel-react 8.6.0
+2026-12-06T05:43:33.3051537Z #13 14.95 + expo 54.0.33
+2026-12-06T05:43:33.3051949Z #13 14.95 + expo-server-sdk 6.0.0
+2026-12-06T05:43:33.3052347Z #13 14.95 + handlebars 4.7.8
+2026-12-06T05:43:33.3052703Z #13 14.95 + input-otp 1.4.2
+2026-12-06T05:43:33.3053101Z #13 14.95 + ioredis 5.9.2
+2026-12-06T05:43:33.3053421Z #13 14.95 + lucide-react 0.562.0
+2026-12-06T05:43:33.3053964Z #13 14.95 + multer 1.4.5-lts.2
+2026-12-06T05:43:33.3054365Z #13 14.95 + next 16.0.11
+2026-12-06T05:43:33.3054713Z #13 14.95 + next-themes 0.4.6
+2026-12-06T05:43:33.3055104Z #13 14.95 + nodemailer 6.10.1
+2026-12-06T05:43:33.3055396Z #13 14.95 + passport 0.7.0
+2026-12-06T05:43:33.3055900Z #13 14.95 + passport-jwt 4.0.1
+2026-12-06T05:43:33.3056216Z #13 14.95 + pg 8.18.0
+2026-12-06T05:43:33.3056710Z #13 14.95 + radix-ui 1.4.3
+2026-12-06T05:43:33.3057117Z #13 14.95 + react 19.1.0
+2026-12-06T05:43:33.3057577Z #13 14.95 + react-day-picker 9.13.1
+2026-12-06T05:43:33.3058009Z #13 14.95 + react-dom 19.1.0
+2026-12-06T05:43:33.3058379Z #13 14.95 + react-fast-marquee 1.6.5
+2026-12-06T05:43:33.3058906Z #13 14.95 + react-hook-form 7.71.1
+2026-12-06T05:43:33.3059351Z #13 14.95 + react-icons 5.5.0
+2026-12-06T05:43:33.3059835Z #13 14.95 + react-native 0.81.5
+2026-12-06T05:43:33.3060399Z #13 14.95 + react-resizable-panels 3.0.6
+2026-12-06T05:43:33.3069726Z #13 14.95 + react-scroll 1.9.3
+2026-12-06T05:43:33.3070437Z #13 14.95 + react-simple-maps 3.0.0
+2026-12-06T05:43:33.3071016Z #13 14.95 + recharts 2.15.4
+2026-12-06T05:43:33.3071321Z #13 14.95 + redis 5.10.0
+2026-12-06T05:43:33.3071814Z #13 14.95 + reflect-metadata 0.2.2
+2026-12-06T05:43:33.3072304Z #13 14.95 + rxjs 7.8.2
+2026-12-06T05:43:33.3072714Z #13 14.95 + simple-icons 15.22.0
+2026-12-06T05:43:33.3073076Z #13 14.95 + socket.io 4.8.3
+2026-12-06T05:43:33.3073421Z #13 14.95 + socket.io-client 4.8.3
+2026-12-06T05:43:33.3074017Z #13 14.95 + sonner 2.0.7
+2026-12-06T05:43:33.3074492Z #13 14.95 + tailwind-merge 3.4.0
+2026-12-06T05:43:33.3074905Z #13 14.95 + ts-node 10.9.2
+2026-12-06T05:43:33.3075304Z #13 14.95 + tslib 2.8.1
+2026-12-06T05:43:33.3075752Z #13 14.95 + tsx 4.21.0
+2026-12-06T05:43:33.3076112Z #13 14.95 + vaul 1.1.2
+2026-12-06T05:43:33.3076484Z #13 14.95 + zod 4.3.6
+2026-12-06T05:43:33.3076823Z #13 14.95 + zustand 5.0.11
+2026-12-06T05:43:33.3077234Z #13 14.95 
+2026-12-06T05:43:33.3077626Z #13 14.95 devDependencies:
+2026-12-06T05:43:33.3077981Z #13 14.95 + @biomejs/biome 2.3.8
+2026-12-06T05:43:33.3078347Z #13 14.95 + @commitlint/cli 20.4.1
+2026-12-06T05:43:33.3078765Z #13 14.95 + @commitlint/config-conventional 20.4.1
+2026-12-06T05:43:33.3079196Z #13 14.95 + @eslint/js 9.39.2
+2026-12-06T05:43:33.3079544Z #13 14.95 + @expo/cli 54.0.23
+2026-12-06T05:43:33.3079824Z #13 14.95 + @nestjs/cli 11.0.16
+2026-12-06T05:43:33.3080167Z #13 14.95 + @nestjs/schematics 11.0.9
+2026-12-06T05:43:33.3080539Z #13 14.95 + @nestjs/testing 11.1.13
+2026-12-06T05:43:33.3081071Z #13 14.95 + @nx/docker 22.3.3
+2026-12-06T05:43:33.3081685Z #13 14.95 + @nx/eslint 22.3.3
+2026-12-06T05:43:33.3082046Z #13 14.95 + @nx/expo 22.3.3
+2026-12-06T05:43:33.3082358Z #13 14.95 + @nx/jest 22.3.3
+2026-12-06T05:43:33.3082715Z #13 14.95 + @nx/next 22.3.3
+2026-12-06T05:43:33.3083032Z #13 14.95 + @nx/react-native 22.3.3
+2026-12-06T05:43:33.3083486Z #13 14.95 + @prisma/config 7.3.0
+2026-12-06T05:43:33.3083907Z #13 14.95 + @tailwindcss/postcss 4.1.18
+2026-12-06T05:43:33.3084363Z #13 14.95 + @types/express 5.0.6
+2026-12-06T05:43:33.3084799Z #13 14.95 + @types/jest 30.0.0
+2026-12-06T05:43:33.3085327Z #13 14.95 + @types/multer 2.0.0
+2026-12-06T05:43:33.3085847Z #13 14.95 + @types/node 22.19.10
+2026-12-06T05:43:33.3086461Z #13 14.95 + @types/nodemailer 7.0.9
+2026-12-06T05:43:33.3086933Z #13 14.95 + @types/passport-jwt 4.0.1
+2026-12-06T05:43:33.3087453Z #13 14.95 + @types/react 19.2.13
+2026-12-06T05:43:33.3087953Z #13 14.95 + @types/react-dom 19.2.3
+2026-12-06T05:43:33.3088419Z #13 14.95 + @types/react-scroll 1.8.10
+2026-12-06T05:43:33.3089008Z #13 14.95 + @types/react-simple-maps 3.0.6
+2026-12-06T05:43:33.3089476Z #13 14.95 + @types/supertest 6.0.3
+2026-12-06T05:43:33.3089933Z #13 14.95 + babel-plugin-react-compiler 1.0.0
+2026-12-06T05:43:33.3090522Z #13 14.95 + cross-env 10.1.0
+2026-12-06T05:43:33.3091224Z #13 14.95 + eslint 8.57.1
+2026-12-06T05:43:33.3091643Z #13 14.95 + eslint-config-prettier 10.1.8
+2026-12-06T05:43:33.3092085Z #13 14.95 + eslint-plugin-prettier 5.5.5
+2026-12-06T05:43:33.3092563Z #13 14.95 + globals 16.5.0
+2026-12-06T05:43:33.3092979Z #13 14.95 + husky 9.1.7
+2026-12-06T05:43:33.3093388Z #13 14.95 + jest 30.2.0
+2026-12-06T05:43:33.3093739Z #13 14.95 + lint-staged 15.5.2
+2026-12-06T05:43:33.3094119Z #13 14.95 + metro-config 0.83.3
+2026-12-06T05:43:33.3094505Z #13 14.95 + metro-resolver 0.83.3
+2026-12-06T05:43:33.3094938Z #13 14.95 + nx 22.3.3
+2026-12-06T05:43:33.3095423Z #13 14.95 + postcss 8.5.6
+2026-12-06T05:43:33.3095873Z #13 14.95 + prisma 7.3.0
+2026-12-06T05:43:33.3096251Z #13 14.95 + supertest 7.2.2
+2026-12-06T05:43:33.3096747Z #13 14.95 + tailwindcss 4.1.18
+2026-12-06T05:43:33.3097101Z #13 14.95 + ts-loader 9.5.4
+2026-12-06T05:43:33.3097475Z #13 14.95 + tsconfig-paths 4.2.0
+2026-12-06T05:43:33.3097800Z #13 14.95 + tw-animate-css 1.4.0
+2026-12-06T05:43:33.3098163Z #13 14.95 + typescript 5.9.3
+2026-12-06T05:43:33.3098508Z #13 14.95 + typescript-eslint 8.55.0
+2026-12-06T05:43:33.3098866Z #13 14.95 
+2026-12-06T05:43:33.4634274Z #13 14.96 Done in 14.8s using pnpm v10.28.2
+2026-12-06T05:43:40.5937671Z #13 DONE 22.2s
+2026-12-06T05:43:47.1556054Z 
+2026-12-06T05:43:47.1557240Z #14 [build 1/6] COPY --from=deps /app/node_modules ./node_modules
+2026-12-06T05:44:03.8750180Z #14 DONE 16.7s
+2026-12-06T05:44:04.0260230Z 
+2026-12-06T05:44:04.0260800Z #15 [build 2/6] COPY . .
+2026-12-06T05:44:04.7740085Z #15 DONE 0.9s
+2026-12-06T05:44:04.9420588Z 
+2026-12-06T05:44:04.9421517Z #16 [build 3/6] WORKDIR /app/apps/api
+2026-12-06T05:44:04.9421960Z #16 DONE 0.0s
+2026-12-06T05:44:04.9422116Z 
+2026-12-06T05:44:04.9422697Z #17 [build 4/6] RUN npx prisma generate --schema ./prisma/schema.prisma
+2026-12-06T05:44:05.9138305Z #17 1.122 [dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  override existing env vars with { override: true }
+2026-12-06T05:44:06.0686490Z #17 1.122 [dotenv@17.2.3] injecting env (0) from ../../.env -- tip: 🛠️  run anywhere with `dotenvx run -- yourcommand`
+2026-12-06T05:44:06.0687269Z #17 1.122 [dotenv@17.2.3] injecting env (0) from .env -- tip: 📡 add observability to secrets: https://dotenvx.com/ops
+2026-12-06T05:44:06.0687925Z #17 1.123 [dotenv@17.2.3] injecting env (0) from ../../.env -- tip: ⚙️  override existing env vars with { override: true }
+2026-12-06T05:44:06.0688359Z #17 1.127 Loaded Prisma config from prisma.config.ts.
+2026-12-06T05:44:06.0688643Z #17 1.127 
+2026-12-06T05:44:06.5339829Z #17 1.743 Prisma schema loaded from prisma/schema.prisma.
+2026-12-06T05:44:06.9223076Z #17 2.131 
+2026-12-06T05:44:06.9223966Z #17 2.131 ✔ Generated Prisma Client (v7.3.0) to ./src/generated/client in 225ms
+2026-12-06T05:44:06.9224719Z #17 2.131 
+2026-12-06T05:44:06.9225596Z #17 2.131 Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+2026-12-06T05:44:06.9226070Z #17 2.131 
+2026-12-06T05:44:06.9226943Z #17 2.131 
+2026-12-06T05:44:07.0538486Z #17 2.154 npm notice
+2026-12-06T05:44:07.0539713Z #17 2.154 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+2026-12-06T05:44:07.0540623Z #17 2.154 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-06T05:44:07.0541393Z #17 2.154 npm notice To update run: npm install -g npm@12.2.3
+2026-12-06T05:44:07.0541896Z #17 2.154 npm notice
+2026-12-06T05:44:07.0542400Z #17 DONE 2.3s
+2026-12-06T05:44:07.2157317Z 
+2026-12-06T05:44:07.2158131Z #18 [build 5/6] WORKDIR /app
+2026-12-06T05:44:07.2158519Z #18 DONE 0.0s
+2026-12-06T05:44:07.2158688Z 
+2026-12-06T05:44:07.2158854Z #19 [build 6/6] RUN cd apps/api && npx nest build
+2026-12-06T05:44:13.7571181Z #19 DONE 6.7s
+2026-12-06T05:44:13.9357814Z 
+2026-12-06T05:44:13.9359132Z #20 [runner  4/10] COPY --from=build /app/apps/api/dist ./dist
+2026-12-06T05:44:13.9599720Z #20 DONE 0.2s
+2026-12-06T05:44:14.1419435Z 
+2026-12-06T05:44:14.1420975Z #21 [runner  5/10] COPY --from=build /app/apps/api/prisma ./prisma
+2026-12-06T05:44:14.1421513Z #21 DONE 0.0s
+2026-12-06T05:44:15.8241359Z 
+2026-12-06T05:44:15.8243078Z #22 [runner  6/10] COPY --from=build /app/apps/api/prisma.config.ts ./prisma.config.ts
+2026-12-06T05:44:16.0116430Z #22 DONE 0.0s
+2026-12-06T05:44:16.0116641Z 
+2026-12-06T05:44:16.0117051Z #23 [runner  7/10] COPY --from=build /app/apps/api/src/generated ./apps/api/src/generated
+2026-12-06T05:44:16.0533008Z #23 DONE 0.2s
+2026-12-06T05:44:16.2357891Z 
+2026-12-06T05:44:16.2359158Z #24 [runner  8/10] COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.npmrc ./
+2026-12-06T05:44:16.2359902Z #24 DONE 0.0s
+2026-12-06T05:44:16.2360194Z 
+2026-12-06T05:44:16.2360796Z #25 [runner  9/10] COPY --from=build /app/apps/api/package.json ./apps/api/package.json
+2026-12-06T05:44:16.2361320Z #25 DONE 0.0s
+2026-12-06T05:44:16.2361504Z 
+2026-12-06T05:44:16.2362058Z #26 [runner 10/10] RUN pnpm install --prod --frozen-lockfile --ignore-scripts --shamefully-hoist ||     pnpm install --prod --no-frozen-lockfile --ignore-scripts --shamefully-hoist
+2026-12-06T05:44:16.5827545Z #26 0.497 Scope: all 2 workspace projects
+2026-12-06T05:44:16.7272691Z #26 0.641 Lockfile is up to date, resolution step is skipped
+2026-12-06T05:44:16.8891244Z #26 0.714 Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T05:44:16.8892215Z #26 0.804 Packages: +1206
+2026-12-06T05:44:16.8893911Z #26 0.804 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-06T05:44:17.2056901Z #26 1.120 
+2026-12-06T05:44:17.2057990Z #26 1.120    ╭───────────────────────────────────────────────╮
+2026-12-06T05:44:17.2058713Z #26 1.120    │                                               │
+2026-12-06T05:44:17.2059511Z #26 1.120    │     Update available! 10.28.2 → 12.26.0.      │
+2026-12-06T05:44:17.2060047Z #26 1.120    │     Changelog: https://pnpm.io/v/12.26.0      │
+2026-12-06T05:44:17.2060872Z #26 1.120    │   To update, run: corepack use pnpm@12.26.0   │
+2026-12-06T05:44:17.2061374Z #26 1.120    │                                               │
+2026-12-06T05:44:17.2061878Z #26 1.120    ╰───────────────────────────────────────────────╯
+2026-12-06T05:44:17.2062207Z #26 1.120 
+2026-12-06T05:44:17.8024033Z #26 1.715 Progress: resolved 1206, reused 0, downloaded 140, added 77
+2026-12-06T05:44:18.8044611Z #26 2.718 Progress: resolved 1206, reused 0, downloaded 268, added 227
+2026-12-06T05:44:19.8062843Z #26 3.721 Progress: resolved 1206, reused 0, downloaded 510, added 359
+2026-12-06T05:44:20.8056300Z #26 4.720 Progress: resolved 1206, reused 0, downloaded 760, added 687
+2026-12-06T05:44:21.8061142Z #26 5.721 Progress: resolved 1206, reused 0, downloaded 912, added 825
+2026-12-06T05:44:22.8067548Z #26 6.721 Progress: resolved 1206, reused 0, downloaded 1018, added 879
+2026-12-06T05:44:23.8094357Z #26 7.723 Progress: resolved 1206, reused 0, downloaded 1064, added 899
+2026-12-06T05:44:24.8076629Z #26 8.722 Progress: resolved 1206, reused 0, downloaded 1151, added 1078
+2026-12-06T05:44:25.2510431Z #26 9.166 Progress: resolved 1206, reused 0, downloaded 1152, added 1206, done
+2026-12-06T05:44:25.9544215Z #26 9.869 
+2026-12-06T05:44:25.9545080Z #26 9.869 dependencies:
+2026-12-06T05:44:25.9545737Z #26 9.869 + @bachs/sdk 1.0.0
+2026-12-06T05:44:25.9546335Z #26 9.869 + @dnd-kit/core 6.3.1
+2026-12-06T05:44:25.9547196Z #26 9.869 + @dnd-kit/modifiers 9.0.0
+2026-12-06T05:44:25.9547581Z #26 9.869 + @dnd-kit/sortable 10.0.0
+2026-12-06T05:44:25.9548024Z #26 9.869 + @dnd-kit/utilities 3.2.2
+2026-12-06T05:44:25.9548356Z #26 9.869 + @hookform/resolvers 5.2.2
+2026-12-06T05:44:25.9548694Z #26 9.869 + @nestjs/bullmq 11.0.4
+2026-12-06T05:44:25.9549016Z #26 9.869 + @nestjs/cache-manager 3.1.0
+2026-12-06T05:44:25.9549343Z #26 9.869 + @nestjs/common 11.1.13
+2026-12-06T05:44:25.9549613Z #26 9.869 + @nestjs/config 4.0.3
+2026-12-06T05:44:25.9549850Z #26 9.869 + @nestjs/core 11.1.13
+2026-12-06T05:44:25.9550137Z #26 9.869 + @nestjs/event-emitter 3.0.1
+2026-12-06T05:44:25.9550401Z #26 9.869 + @nestjs/jwt 11.0.2
+2026-12-06T05:44:25.9550905Z #26 9.869 + @nestjs/mapped-types 2.1.0
+2026-12-06T05:44:25.9551246Z #26 9.869 + @nestjs/passport 11.0.5
+2026-12-06T05:44:25.9551569Z #26 9.869 + @nestjs/platform-express 11.1.13
+2026-12-06T05:44:25.9551869Z #26 9.869 + @nestjs/platform-socket.io 11.1.13
+2026-12-06T05:44:25.9552183Z #26 9.869 + @nestjs/schedule 6.1.1
+2026-12-06T05:44:25.9552419Z #26 9.869 + @nestjs/swagger 11.2.6
+2026-12-06T05:44:25.9552645Z #26 9.869 + @nestjs/throttler 6.5.0
+2026-12-06T05:44:25.9552944Z #26 9.869 + @nestjs/websockets 11.1.13
+2026-12-06T05:44:25.9553236Z #26 9.869 + @prisma/adapter-pg 7.3.0
+2026-12-06T05:44:25.9553508Z #26 9.869 + @prisma/client 7.3.0
+2026-12-06T05:44:25.9553769Z #26 9.869 + @react-native-masked-view/masked-view 0.3.2
+2026-12-06T05:44:25.9554069Z #26 9.869 + @socket.io/redis-adapter 8.3.0
+2026-12-06T05:44:25.9554328Z #26 9.869 + @tanstack/react-query 5.90.20
+2026-12-06T05:44:25.9554751Z #26 9.869 + @tanstack/react-query-devtools 5.91.3
+2026-12-06T05:44:25.9555113Z #26 9.869 + @tanstack/react-table 8.21.3
+2026-12-06T05:44:25.9555420Z #26 9.869 + @types/pg 8.18.0
+2026-12-06T05:44:25.9555712Z #26 9.869 + argon2 0.44.0
+2026-12-06T05:44:25.9556072Z #26 9.869 + axios 1.13.5
+2026-12-06T05:44:25.9556348Z #26 9.869 + axios-retry 4.5.0
+2026-12-06T05:44:25.9556671Z #26 9.869 + bullmq 5.67.3
+2026-12-06T05:44:25.9556976Z #26 9.869 + cache-manager 7.2.8
+2026-12-06T05:44:25.9557349Z #26 9.869 + cache-manager-redis-yet 5.1.5
+2026-12-06T05:44:25.9557708Z #26 9.869 + class-transformer 0.5.1
+2026-12-06T05:44:25.9558047Z #26 9.869 + class-validator 0.14.3
+2026-12-06T05:44:25.9558417Z #26 9.869 + class-variance-authority 0.7.1
+2026-12-06T05:44:25.9558776Z #26 9.869 + cloudinary 2.9.0
+2026-12-06T05:44:25.9559086Z #26 9.869 + clsx 2.1.1
+2026-12-06T05:44:25.9559382Z #26 9.869 + cmdk 1.1.1
+2026-12-06T05:44:25.9559615Z #26 9.869 + date-fns 3.6.0
+2026-12-06T05:44:25.9559981Z #26 9.869 + embla-carousel-react 8.6.0
+2026-12-06T05:44:25.9560312Z #26 9.869 + expo 54.0.33
+2026-12-06T05:44:25.9560625Z #26 9.869 + expo-server-sdk 6.0.0
+2026-12-06T05:44:25.9561123Z #26 9.869 + handlebars 4.7.8
+2026-12-06T05:44:25.9561408Z #26 9.869 + input-otp 1.4.2
+2026-12-06T05:44:25.9561803Z #26 9.869 + ioredis 5.9.2
+2026-12-06T05:44:25.9562141Z #26 9.869 + lucide-react 0.562.0
+2026-12-06T05:44:25.9562542Z #26 9.869 + multer 1.4.5-lts.2
+2026-12-06T05:44:25.9562863Z #26 9.869 + next 16.0.11
+2026-12-06T05:44:25.9563287Z #26 9.869 + next-themes 0.4.6
+2026-12-06T05:44:25.9563645Z #26 9.869 + nodemailer 6.10.1
+2026-12-06T05:44:25.9564030Z #26 9.869 + passport 0.7.0
+2026-12-06T05:44:25.9564474Z #26 9.869 + passport-jwt 4.0.1
+2026-12-06T05:44:25.9564798Z #26 9.869 + pg 8.18.0
+2026-12-06T05:44:25.9565143Z #26 9.869 + radix-ui 1.4.3
+2026-12-06T05:44:25.9565485Z #26 9.869 + react 19.1.0
+2026-12-06T05:44:25.9565791Z #26 9.869 + react-day-picker 9.13.1
+2026-12-06T05:44:25.9566153Z #26 9.869 + react-dom 19.1.0
+2026-12-06T05:44:25.9578402Z #26 9.869 + react-fast-marquee 1.6.5
+2026-12-06T05:44:25.9578894Z #26 9.869 + react-hook-form 7.71.1
+2026-12-06T05:44:25.9579181Z #26 9.869 + react-icons 5.5.0
+2026-12-06T05:44:25.9579453Z #26 9.869 + react-native 0.81.5
+2026-12-06T05:44:25.9579981Z #26 9.869 + react-resizable-panels 3.0.6
+2026-12-06T05:44:25.9580237Z #26 9.869 + react-scroll 1.9.3
+2026-12-06T05:44:25.9580482Z #26 9.869 + react-simple-maps 3.0.0
+2026-12-06T05:44:25.9580917Z #26 9.869 + recharts 2.15.4
+2026-12-06T05:44:25.9581141Z #26 9.869 + redis 5.10.0
+2026-12-06T05:44:25.9581427Z #26 9.869 + reflect-metadata 0.2.2
+2026-12-06T05:44:25.9581672Z #26 9.869 + rxjs 7.8.2
+2026-12-06T05:44:25.9581907Z #26 9.869 + simple-icons 15.22.0
+2026-12-06T05:44:25.9582201Z #26 9.869 + socket.io 4.8.3
+2026-12-06T05:44:25.9582482Z #26 9.869 + socket.io-client 4.8.3
+2026-12-06T05:44:25.9582756Z #26 9.869 + sonner 2.0.7
+2026-12-06T05:44:25.9582986Z #26 9.869 + tailwind-merge 3.4.0
+2026-12-06T05:44:25.9583223Z #26 9.869 + ts-node 10.9.2
+2026-12-06T05:44:25.9583477Z #26 9.869 + tslib 2.8.1
+2026-12-06T05:44:25.9583732Z #26 9.869 + tsx 4.21.0
+2026-12-06T05:44:25.9583971Z #26 9.869 + vaul 1.1.2
+2026-12-06T05:44:25.9584183Z #26 9.869 + zod 4.3.6
+2026-12-06T05:44:25.9584404Z #26 9.869 + zustand 5.0.11
+2026-12-06T05:44:25.9584668Z #26 9.869 
+2026-12-06T05:44:25.9584888Z #26 9.869 devDependencies: skipped
+2026-12-06T05:44:25.9585154Z #26 9.869 
+2026-12-06T05:44:26.1127334Z #26 9.877 Done in 9.7s using pnpm v10.28.2
+2026-12-06T05:44:32.9299158Z #26 DONE 16.8s
+2026-12-06T05:44:33.0818666Z 
+2026-12-06T05:44:33.0819493Z #27 exporting to image
+2026-12-06T05:44:33.0819929Z #27 exporting layers
+2026-12-06T05:45:06.5511324Z #27 exporting layers 33.6s done
+2026-12-06T05:45:06.7347011Z #27 exporting manifest sha256:6ada3d35066c6488caff671ee586ec787850fdf55f23f3070b189d19e2727319 done
+2026-12-06T05:45:06.7348198Z #27 exporting config sha256:e789b1ae73549d54fecd22478653532038cf4a641b012424f1e9c6fa52e4d2be done
+2026-12-06T05:45:06.7349170Z #27 exporting attestation manifest sha256:ac13e50a9b3d7c6fa1b61cb4009cf508629934bffff29e7be1c7a4b9d7d1dda1 0.0s done
+2026-12-06T05:45:06.7350404Z #27 exporting manifest list sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6 done
+2026-12-06T05:45:06.7351366Z #27 pushing layers
+2026-12-06T05:45:06.7351770Z #27 ...
+2026-12-06T05:45:06.7352023Z 
+2026-12-06T05:45:06.7352245Z #28 exporting to GitHub Actions Cache
+2026-12-06T05:45:06.7352747Z #28 preparing build cache for export
+2026-12-06T05:45:06.8951925Z #28 ...
+2026-12-06T05:45:06.8952403Z 
+2026-12-06T05:45:06.8952932Z #29 [auth] ***/***-api:pull,push token for registry-1.docker.io
+2026-12-06T05:45:06.8953855Z #29 DONE 0.0s
+2026-12-06T05:45:07.0445646Z 
+2026-12-06T05:45:07.0446415Z #27 exporting to image
+2026-12-06T05:45:13.7281366Z #27 pushing layers 7.1s done
+2026-12-06T05:45:13.7282746Z #27 pushing manifest for docker.io/***/***-api:main@sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6
+2026-12-06T05:45:15.8974426Z #27 pushing manifest for docker.io/***/***-api:main@sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6 2.2s done
+2026-12-06T05:45:16.0535683Z #27 pushing layers 0.2s done
+2026-12-06T05:45:16.0536743Z #27 pushing manifest for docker.io/***/***-api:latest@sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6
+2026-12-06T05:45:17.5676251Z #27 pushing manifest for docker.io/***/***-api:latest@sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6 1.5s done
+2026-12-06T05:45:17.7228110Z #27 pushing layers 0.2s done
+2026-12-06T05:45:17.7229120Z #27 pushing manifest for docker.io/***/***-api:main-da5a30a@sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6
+2026-12-06T05:45:19.2624196Z #27 pushing manifest for docker.io/***/***-api:main-da5a30a@sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6 1.5s done
+2026-12-06T05:45:19.2625561Z #27 DONE 46.3s
+2026-12-06T05:45:19.2626085Z 
+2026-12-06T05:45:19.2626528Z #28 exporting to GitHub Actions Cache
+2026-12-06T05:46:26.1350445Z #28 preparing build cache for export 79.6s done
+2026-12-06T05:46:26.1353139Z #28 sending cache export
+2026-12-06T05:46:26.3049834Z #28 writing layer sha256:03a70c482b7c27931b84299bffb521cb5cce0ee370b5c3c1870be2c1cde06a71
+2026-12-06T05:46:27.0704183Z #28 writing layer sha256:03a70c482b7c27931b84299bffb521cb5cce0ee370b5c3c1870be2c1cde06a71 0.8s done
+2026-12-06T05:46:27.2656015Z #28 writing layer sha256:22e899f4efc435bc78ad67ff67a7f6dcb50f4db8e5e1398c296ee53803bf6a34
+2026-12-06T05:46:27.4349764Z #28 writing layer sha256:22e899f4efc435bc78ad67ff67a7f6dcb50f4db8e5e1398c296ee53803bf6a34 0.3s done
+2026-12-06T05:46:27.6272015Z #28 writing layer sha256:45d0bf10fbc45c02863f273287d16c0df6ee904a5f84523155b5662cc36d5bae
+2026-12-06T05:46:27.8959672Z #28 writing layer sha256:45d0bf10fbc45c02863f273287d16c0df6ee904a5f84523155b5662cc36d5bae 0.4s done
+2026-12-06T05:46:28.0351545Z #28 writing layer sha256:538ce3027dd1964a01127c56ad783378f0b9be8cab96e65efce7592f7e1314e7
+2026-12-06T05:46:30.1981698Z #28 writing layer sha256:538ce3027dd1964a01127c56ad783378f0b9be8cab96e65efce7592f7e1314e7 2.2s done
+2026-12-06T05:46:30.3906895Z #28 writing layer sha256:624121b62ae63f06e26da69d7fa8909a9c640397d101c7009a426194ccf90c7a
+2026-12-06T05:46:30.6092729Z #28 writing layer sha256:624121b62ae63f06e26da69d7fa8909a9c640397d101c7009a426194ccf90c7a 0.4s done
+2026-12-06T05:46:30.8072614Z #28 writing layer sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765
+2026-12-06T05:46:30.9493669Z #28 writing layer sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765 0.3s done
+2026-12-06T05:46:31.1434907Z #28 writing layer sha256:65b58165676aa680be4ada880af95ff84e5c6709ee2b97434febc92feccdcaca
+2026-12-06T05:46:57.3996385Z #28 writing layer sha256:65b58165676aa680be4ada880af95ff84e5c6709ee2b97434febc92feccdcaca 26.4s done
+2026-12-06T05:46:57.5938698Z #28 writing layer sha256:6a11d6697686d16fc626b5f2e32a816dbb804916737c118d24c099f6c7a36bd0
+2026-12-06T05:46:57.7023235Z #28 writing layer sha256:6a11d6697686d16fc626b5f2e32a816dbb804916737c118d24c099f6c7a36bd0 0.3s done
+2026-12-06T05:46:57.8951808Z #28 writing layer sha256:6afdef17873aceb5cbdd08b61b477ccd20b0c5407fe4678c9d8dc189f1df55d5
+2026-12-06T05:46:57.9030133Z #28 writing layer sha256:6afdef17873aceb5cbdd08b61b477ccd20b0c5407fe4678c9d8dc189f1df55d5 0.2s done
+2026-12-06T05:46:58.0954710Z #28 writing layer sha256:74d9f2a7ba3a47aa706c341ccbef614bd7cab4462bc7b16686d5586a7f6f4e69
+2026-12-06T05:46:58.2402980Z #28 writing layer sha256:74d9f2a7ba3a47aa706c341ccbef614bd7cab4462bc7b16686d5586a7f6f4e69 0.3s done
+2026-12-06T05:46:58.4351757Z #28 writing layer sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9
+2026-12-06T05:46:58.7918476Z #28 writing layer sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9 0.5s done
+2026-12-06T05:46:58.9864936Z #28 writing layer sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c
+2026-12-06T05:47:02.2094257Z #28 writing layer sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 3.4s done
+2026-12-06T05:47:02.4011538Z #28 writing layer sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b
+2026-12-06T05:47:02.9859999Z #28 writing layer sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 0.7s done
+2026-12-06T05:47:03.1775694Z #28 writing layer sha256:9ac23bf380adca237ced8a7a72e3994c02a72af3347e05abee3722cd9d6192d3
+2026-12-06T05:47:38.6858124Z #28 writing layer sha256:9ac23bf380adca237ced8a7a72e3994c02a72af3347e05abee3722cd9d6192d3 35.7s done
+2026-12-06T05:47:38.8776147Z #28 writing layer sha256:a77418e8f195f89c3e67b41c2275b1757c2af05a338e3fc879322fa59fccc6e2
+2026-12-06T05:47:39.7350118Z #28 writing layer sha256:a77418e8f195f89c3e67b41c2275b1757c2af05a338e3fc879322fa59fccc6e2 1.0s done
+2026-12-06T05:47:39.9273333Z #28 writing layer sha256:cec527875ac0617d0c68ee0c87a9da5b72b2e7a4e6085e9f4f810384f180d760
+2026-12-06T05:47:40.4545314Z #28 writing layer sha256:cec527875ac0617d0c68ee0c87a9da5b72b2e7a4e6085e9f4f810384f180d760 0.7s done
+2026-12-06T05:47:40.6466346Z #28 writing layer sha256:d382c0f850ce65665b9a005ba9c3aeb8a976a81d53fff5d0ecd00f5a4cf63b38
+2026-12-06T05:47:41.1715516Z #28 writing layer sha256:d382c0f850ce65665b9a005ba9c3aeb8a976a81d53fff5d0ecd00f5a4cf63b38 0.7s done
+2026-12-06T05:47:41.3685450Z #28 writing layer sha256:d4547b48c6a249bd37759e0ba3df1e9c45fb06049a83248c8fefe7238fd1fff8
+2026-12-06T05:47:41.9018708Z #28 writing layer sha256:d4547b48c6a249bd37759e0ba3df1e9c45fb06049a83248c8fefe7238fd1fff8 0.7s done
+2026-12-06T05:47:42.0960328Z #28 writing layer sha256:e4637895e869ccc1c9f302bfdb62cdb3962669aee5942b3377e83de96c30bbb8
+2026-12-06T05:48:01.3430564Z #28 writing layer sha256:e4637895e869ccc1c9f302bfdb62cdb3962669aee5942b3377e83de96c30bbb8 19.4s done
+2026-12-06T05:48:01.5366491Z #28 writing layer sha256:ede6c17cf3f95f7cea3f36b923275d3fb6cdff76a481033f565f41f57d012110
+2026-12-06T05:48:01.6948895Z #28 writing layer sha256:ede6c17cf3f95f7cea3f36b923275d3fb6cdff76a481033f565f41f57d012110 0.3s done
+2026-12-06T05:48:01.8961681Z #28 writing layer sha256:f62d6b1ce4f6b3caf9499dad15573cb476cdec34a9727ef0f04929b6953eaa76
+2026-12-06T05:48:02.4538535Z #28 writing layer sha256:f62d6b1ce4f6b3caf9499dad15573cb476cdec34a9727ef0f04929b6953eaa76 0.7s done
+2026-12-06T05:48:02.8482176Z #28 sending cache export 96.7s done
+2026-12-06T05:48:02.8482675Z #28 DONE 176.3s
+2026-12-06T05:48:02.8841851Z 
+2026-12-06T05:48:02.8842906Z #30 resolving provenance for metadata file
+2026-12-06T05:48:02.8843368Z #30 DONE 0.0s
+2026-12-06T05:48:02.8913092Z ##[group]ImageID
+2026-12-06T05:48:02.8913856Z sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6
+2026-12-06T05:48:02.8916258Z ##[endgroup]
+2026-12-06T05:48:02.8916936Z ##[group]Digest
+2026-12-06T05:48:02.8917668Z sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6
+2026-12-06T05:48:02.8918291Z ##[endgroup]
+2026-12-06T05:48:02.8919020Z ##[group]Metadata
+2026-12-06T05:48:02.8919345Z {
+2026-12-06T05:48:02.8919675Z   "buildx.build.provenance": {
+2026-12-06T05:48:02.8919982Z     "builder": {
+2026-12-06T05:48:02.8920379Z       "id": "https://github.com/aubrey***/***/actions/runs/47614327483"
+2026-12-06T05:48:02.8920879Z     },
+2026-12-06T05:48:02.8921205Z     "buildType": "https://mobyproject.org/buildkit@v1",
+2026-12-06T05:48:02.8921548Z     "materials": [
+2026-12-06T05:48:02.8921757Z       {
+2026-12-06T05:48:02.8922154Z         "uri": "pkg:docker/node@24-alpine?platform=linux%2Famd64",
+2026-12-06T05:48:02.8922511Z         "digest": {
+2026-12-06T05:48:02.8922810Z           "sha256": "c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54"
+2026-12-06T05:48:02.8923175Z         }
+2026-12-06T05:48:02.8923367Z       }
+2026-12-06T05:48:02.8923675Z     ],
+2026-12-06T05:48:02.8923926Z     "invocation": {
+2026-12-06T05:48:02.8924144Z       "configSource": {
+2026-12-06T05:48:02.8924407Z         "entryPoint": "Dockerfile.api"
+2026-12-06T05:48:02.8924653Z       },
+2026-12-06T05:48:02.8924907Z       "parameters": {
+2026-12-06T05:48:02.8925131Z         "frontend": "dockerfile.v0",
+2026-12-06T05:48:02.8925370Z         "args": {
+2026-12-06T05:48:02.8925716Z           "label:org.opencontainers.image.created": "2026-12-06T05:43:13.925Z",
+2026-12-06T05:48:02.8926190Z           "label:org.opencontainers.image.description": "",
+2026-12-06T05:48:02.8926605Z           "label:org.opencontainers.image.licenses": "",
+2026-12-06T05:48:02.8927095Z           "label:org.opencontainers.image.revision": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.8927742Z           "label:org.opencontainers.image.source": "https://github.com/aubrey***/***",
+2026-12-06T05:48:02.8928282Z           "label:org.opencontainers.image.title": "***",
+2026-12-06T05:48:02.8928764Z           "label:org.opencontainers.image.url": "https://github.com/aubrey***/***",
+2026-12-06T05:48:02.8929326Z           "label:org.opencontainers.image.version": "main"
+2026-12-06T05:48:02.8929656Z         },
+2026-12-06T05:48:02.8929863Z         "locals": [
+2026-12-06T05:48:02.8930084Z           {
+2026-12-06T05:48:02.8930367Z             "name": "context"
+2026-12-06T05:48:02.8931041Z           },
+2026-12-06T05:48:02.8931298Z           {
+2026-12-06T05:48:02.8931569Z             "name": "dockerfile"
+2026-12-06T05:48:02.8931826Z           }
+2026-12-06T05:48:02.8932160Z         ],
+2026-12-06T05:48:02.8932625Z         "root": {
+2026-12-06T05:48:02.8932987Z           "configSource": {
+2026-12-06T05:48:02.8933330Z             "path": "Dockerfile.api"
+2026-12-06T05:48:02.8933734Z           },
+2026-12-06T05:48:02.8933999Z           "request": {
+2026-12-06T05:48:02.8934324Z             "args": {
+2026-12-06T05:48:02.8934692Z               "label:org.opencontainers.image.created": "2026-12-06T05:43:13.925Z",
+2026-12-06T05:48:02.8935215Z               "label:org.opencontainers.image.description": "",
+2026-12-06T05:48:02.8935684Z               "label:org.opencontainers.image.licenses": "",
+2026-12-06T05:48:02.8936252Z               "label:org.opencontainers.image.revision": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.8936956Z               "label:org.opencontainers.image.source": "https://github.com/aubrey***/***",
+2026-12-06T05:48:02.8937474Z               "label:org.opencontainers.image.title": "***",
+2026-12-06T05:48:02.8937990Z               "label:org.opencontainers.image.url": "https://github.com/aubrey***/***",
+2026-12-06T05:48:02.8938596Z               "label:org.opencontainers.image.version": "main",
+2026-12-06T05:48:02.8938999Z               "vcs:localdir:context": ".",
+2026-12-06T05:48:02.8939697Z               "vcs:localdir:dockerfile": ".",
+2026-12-06T05:48:02.8940111Z               "vcs:revision": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.8941137Z               "vcs:source": "https://github.com/aubrey***/***"
+2026-12-06T05:48:02.8941504Z             }
+2026-12-06T05:48:02.8941787Z           }
+2026-12-06T05:48:02.8942053Z         },
+2026-12-06T05:48:02.8942367Z         "compatibilityVersion": 30
+2026-12-06T05:48:02.8942705Z       },
+2026-12-06T05:48:02.8942984Z       "environment": {
+2026-12-06T05:48:02.8943299Z         "dockerfileVersion": "1.29.0",
+2026-12-06T05:48:02.8943705Z         "github_actor": "devvpluggtech-star",
+2026-12-06T05:48:02.8944037Z         "github_actor_id": "362525956",
+2026-12-06T05:48:02.8944440Z         "github_event_name": "push",
+2026-12-06T05:48:02.8944767Z         "github_event_payload": {
+2026-12-06T05:48:02.8945177Z           "after": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.8945529Z           "base_ref": null,
+2026-12-06T05:48:02.8945880Z           "before": "04afaa2cd1de8012f132e8e89bffa0aec1c957b0",
+2026-12-06T05:48:02.8946315Z           "commits": [
+2026-12-06T05:48:02.8946576Z             {
+2026-12-06T05:48:02.8946886Z               "author": {
+2026-12-06T05:48:02.8947174Z                 "email": "rugair@mylawyersabi.com",
+2026-12-06T05:48:02.8947498Z                 "name": "Rugair",
+2026-12-06T05:48:02.8947848Z                 "username": "Rugair"
+2026-12-06T05:48:02.8948204Z               },
+2026-12-06T05:48:02.8948513Z               "committer": {
+2026-12-06T05:48:02.8948922Z                 "email": "rugair@mylawyersabi.com",
+2026-12-06T05:48:02.8949344Z                 "name": "Rugair",
+2026-12-06T05:48:02.8949662Z                 "username": "Rugair"
+2026-12-06T05:48:02.8949900Z               },
+2026-12-06T05:48:02.8950154Z               "distinct": true,
+2026-12-06T05:48:02.8950432Z               "id": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.8951095Z               "message": "fix: add axios and axios-retry to package.json files",
+2026-12-06T05:48:02.8951452Z               "timestamp": "2026-12-06T06:41:02+01:00",
+2026-12-06T05:48:02.8951849Z               "tree_id": "850e8fae73277265fac5ea9b422c93ea6f4bf6b1",
+2026-12-06T05:48:02.8952376Z               "url": "https://github.com/aubrey***/***/commit/da5a30a4046d55e0ed98443d7b60e2453bba9bf2"
+2026-12-06T05:48:02.8952884Z             }
+2026-12-06T05:48:02.8953214Z           ],
+2026-12-06T05:48:02.8953745Z           "compare": "https://github.com/aubrey***/***/compare/04afaa2cd1de...da5a30a4046d",
+2026-12-06T05:48:02.8954382Z           "created": false,
+2026-12-06T05:48:02.8954737Z           "deleted": false,
+2026-12-06T05:48:02.8955033Z           "forced": false,
+2026-12-06T05:48:02.8955324Z           "head_commit": {
+2026-12-06T05:48:02.8955723Z             "author": {
+2026-12-06T05:48:02.8955957Z               "email": "rugair@mylawyersabi.com",
+2026-12-06T05:48:02.8956257Z               "name": "Rugair",
+2026-12-06T05:48:02.8956520Z               "username": "Rugair"
+2026-12-06T05:48:02.8956759Z             },
+2026-12-06T05:48:02.8957007Z             "committer": {
+2026-12-06T05:48:02.8957233Z               "email": "rugair@mylawyersabi.com",
+2026-12-06T05:48:02.8957522Z               "name": "Rugair",
+2026-12-06T05:48:02.8957771Z               "username": "Rugair"
+2026-12-06T05:48:02.8958041Z             },
+2026-12-06T05:48:02.8958245Z             "distinct": true,
+2026-12-06T05:48:02.8958493Z             "id": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.8958871Z             "message": "fix: add axios and axios-retry to package.json files",
+2026-12-06T05:48:02.8959246Z             "timestamp": "2026-12-06T06:41:02+01:00",
+2026-12-06T05:48:02.8959568Z             "tree_id": "850e8fae73277265fac5ea9b422c93ea6f4bf6b1",
+2026-12-06T05:48:02.8960011Z             "url": "https://github.com/aubrey***/***/commit/da5a30a4046d55e0ed98443d7b60e2453bba9bf2"
+2026-12-06T05:48:02.8960390Z           },
+2026-12-06T05:48:02.8960626Z           "pusher": {
+2026-12-06T05:48:02.8961063Z             "email": "devvpluggtech@gmail.com",
+2026-12-06T05:48:02.8961361Z             "name": "devvpluggtech-star"
+2026-12-06T05:48:02.8961605Z           },
+2026-12-06T05:48:02.8961848Z           "ref": "refs/heads/main",
+2026-12-06T05:48:02.8962117Z           "repository": {
+2026-12-06T05:48:02.8962350Z             "allow_forking": true,
+2026-12-06T05:48:02.8962778Z             "archive_url": "https://api.github.com/repos/aubrey***/***/{archive_format}{/ref}",
+2026-12-06T05:48:02.8963131Z             "archived": false,
+2026-12-06T05:48:02.8963493Z             "assignees_url": "https://api.github.com/repos/aubrey***/***/assignees{/user}",
+2026-12-06T05:48:02.8963992Z             "blobs_url": "https://api.github.com/repos/aubrey***/***/git/blobs{/sha}",
+2026-12-06T05:48:02.8964421Z             "branches_url": "https://api.github.com/repos/aubrey***/***/branches{/branch}",
+2026-12-06T05:48:02.8964867Z             "clone_url": "https://github.com/aubrey***/***.git",
+2026-12-06T05:48:02.8965304Z             "collaborators_url": "https://api.github.com/repos/aubrey***/***/collaborators{/collaborator}",
+2026-12-06T05:48:02.8965840Z             "comments_url": "https://api.github.com/repos/aubrey***/***/comments{/number}",
+2026-12-06T05:48:02.8966282Z             "commits_url": "https://api.github.com/repos/aubrey***/***/commits{/sha}",
+2026-12-06T05:48:02.8966734Z             "compare_url": "https://api.github.com/repos/aubrey***/***/compare/{base}...{head}",
+2026-12-06T05:48:02.8967229Z             "contents_url": "https://api.github.com/repos/aubrey***/***/contents/{+path}",
+2026-12-06T05:48:02.8967664Z             "contributors_url": "https://api.github.com/repos/aubrey***/***/contributors",
+2026-12-06T05:48:02.8968253Z             "created_at": 1787988575,
+2026-12-06T05:48:02.8968616Z             "default_branch": "main",
+2026-12-06T05:48:02.8969132Z             "deployments_url": "https://api.github.com/repos/aubrey***/***/deployments",
+2026-12-06T05:48:02.8969577Z             "description": null,
+2026-12-06T05:48:02.8969890Z             "disabled": false,
+2026-12-06T05:48:02.8970242Z             "downloads_url": "https://api.github.com/repos/aubrey***/***/downloads",
+2026-12-06T05:48:02.8970807Z             "events_url": "https://api.github.com/repos/aubrey***/***/events",
+2026-12-06T05:48:02.8971159Z             "fork": false,
+2026-12-06T05:48:02.8971382Z             "forks": 0,
+2026-12-06T05:48:02.8971622Z             "forks_count": 0,
+2026-12-06T05:48:02.8971977Z             "forks_url": "https://api.github.com/repos/aubrey***/***/forks",
+2026-12-06T05:48:02.8972415Z             "full_name": "aubrey***/***",
+2026-12-06T05:48:02.8972845Z             "git_commits_url": "https://api.github.com/repos/aubrey***/***/git/commits{/sha}",
+2026-12-06T05:48:02.8973378Z             "git_refs_url": "https://api.github.com/repos/aubrey***/***/git/refs{/sha}",
+2026-12-06T05:48:02.8973860Z             "git_tags_url": "https://api.github.com/repos/aubrey***/***/git/tags{/sha}",
+2026-12-06T05:48:02.8974245Z             "git_url": "git://github.com/aubrey***/***.git",
+2026-12-06T05:48:02.8974529Z             "has_discussions": false,
+2026-12-06T05:48:02.8974789Z             "has_downloads": true,
+2026-12-06T05:48:02.8975064Z             "has_issues": true,
+2026-12-06T05:48:02.8975327Z             "has_pages": false,
+2026-12-06T05:48:02.8975568Z             "has_projects": true,
+2026-12-06T05:48:02.8975815Z             "has_pull_requests": true,
+2026-12-06T05:48:02.8976119Z             "has_wiki": false,
+2026-12-06T05:48:02.8976326Z             "homepage": null,
+2026-12-06T05:48:02.8976762Z             "hooks_url": "https://api.github.com/repos/aubrey***/***/hooks",
+2026-12-06T05:48:02.8977147Z             "html_url": "https://github.com/aubrey***/***",
+2026-12-06T05:48:02.8977479Z             "id": 1350372955,
+2026-12-06T05:48:02.8977748Z             "is_template": false,
+2026-12-06T05:48:02.8978172Z             "issue_comment_url": "https://api.github.com/repos/aubrey***/***/issues/comments{/number}",
+2026-12-06T05:48:02.8978678Z             "issue_events_url": "https://api.github.com/repos/aubrey***/***/issues/events{/number}",
+2026-12-06T05:48:02.8979139Z             "issues_url": "https://api.github.com/repos/aubrey***/***/issues{/number}",
+2026-12-06T05:48:02.8979601Z             "keys_url": "https://api.github.com/repos/aubrey***/***/keys{/key_id}",
+2026-12-06T05:48:02.8980078Z             "labels_url": "https://api.github.com/repos/aubrey***/***/labels{/name}",
+2026-12-06T05:48:02.8980459Z             "language": "TypeScript",
+2026-12-06T05:48:02.8981099Z             "languages_url": "https://api.github.com/repos/aubrey***/***/languages",
+2026-12-06T05:48:02.8981421Z             "license": null,
+2026-12-06T05:48:02.8981748Z             "master_branch": "main",
+2026-12-06T05:48:02.8982090Z             "merges_url": "https://api.github.com/repos/aubrey***/***/merges",
+2026-12-06T05:48:02.8982591Z             "milestones_url": "https://api.github.com/repos/aubrey***/***/milestones{/number}",
+2026-12-06T05:48:02.8982973Z             "mirror_url": null,
+2026-12-06T05:48:02.8983217Z             "name": "***",
+2026-12-06T05:48:02.8983483Z             "node_id": "R_kgDOUH0OWw",
+2026-12-06T05:48:02.8983937Z             "notifications_url": "https://api.github.com/repos/aubrey***/***/notifications{?since,all,participating}",
+2026-12-06T05:48:02.8984374Z             "open_issues": 0,
+2026-12-06T05:48:02.8984617Z             "open_issues_count": 0,
+2026-12-06T05:48:02.8984867Z             "owner": {
+2026-12-06T05:48:02.8985238Z               "avatar_url": "https://avatars.githubusercontent.com/u/177859132?v=4",
+2026-12-06T05:48:02.8985587Z               "email": "aubrey***@gmail.com",
+2026-12-06T05:48:02.8985992Z               "events_url": "https://api.github.com/users/aubrey***/events{/privacy}",
+2026-12-06T05:48:02.8986405Z               "followers_url": "https://api.github.com/users/aubrey***/followers",
+2026-12-06T05:48:02.8986906Z               "following_url": "https://api.github.com/users/aubrey***/following{/other_user}",
+2026-12-06T05:48:02.8987408Z               "gists_url": "https://api.github.com/users/aubrey***/gists{/gist_id}",
+2026-12-06T05:48:02.8987792Z               "gravatar_id": "",
+2026-12-06T05:48:02.8988176Z               "html_url": "https://github.com/aubrey***",
+2026-12-06T05:48:02.8988616Z               "id": 177859132,
+2026-12-06T05:48:02.8988952Z               "login": "aubrey***",
+2026-12-06T05:48:02.8989310Z               "name": "aubrey***",
+2026-12-06T05:48:02.8989603Z               "node_id": "U_kgDOCpnqPA",
+2026-12-06T05:48:02.8990118Z               "organizations_url": "https://api.github.com/users/aubrey***/orgs",
+2026-12-06T05:48:02.8990917Z               "received_events_url": "https://api.github.com/users/aubrey***/received_events",
+2026-12-06T05:48:02.8991467Z               "repos_url": "https://api.github.com/users/aubrey***/repos",
+2026-12-06T05:48:02.8991789Z               "site_admin": false,
+2026-12-06T05:48:02.8992158Z               "starred_url": "https://api.github.com/users/aubrey***/starred{/owner}{/repo}",
+2026-12-06T05:48:02.8992614Z               "subscriptions_url": "https://api.github.com/users/aubrey***/subscriptions",
+2026-12-06T05:48:02.8993017Z               "type": "User",
+2026-12-06T05:48:02.8993314Z               "url": "https://api.github.com/users/aubrey***",
+2026-12-06T05:48:02.8993624Z               "user_view_type": "public"
+2026-12-06T05:48:02.8993875Z             },
+2026-12-06T05:48:02.8994143Z             "private": false,
+2026-12-06T05:48:02.8994397Z             "pull_request_creation_policy": "all",
+2026-12-06T05:48:02.8994767Z             "pulls_url": "https://api.github.com/repos/aubrey***/***/pulls{/number}",
+2026-12-06T05:48:02.8995128Z             "pushed_at": 1796535723,
+2026-12-06T05:48:02.8995507Z             "releases_url": "https://api.github.com/repos/aubrey***/***/releases{/id}",
+2026-12-06T05:48:02.8995870Z             "size": 11310,
+2026-12-06T05:48:02.8996169Z             "ssh_url": "git@github.com:aubrey***/***.git",
+2026-12-06T05:48:02.8996444Z             "stargazers": 0,
+2026-12-06T05:48:02.8996686Z             "stargazers_count": 0,
+2026-12-06T05:48:02.8997044Z             "stargazers_url": "https://api.github.com/repos/aubrey***/***/stargazers",
+2026-12-06T05:48:02.8997520Z             "statuses_url": "https://api.github.com/repos/aubrey***/***/statuses/{sha}",
+2026-12-06T05:48:02.8997951Z             "subscribers_url": "https://api.github.com/repos/aubrey***/***/subscribers",
+2026-12-06T05:48:02.8998441Z             "subscription_url": "https://api.github.com/repos/aubrey***/***/subscription",
+2026-12-06T05:48:02.8998831Z             "svn_url": "https://github.com/aubrey***/***",
+2026-12-06T05:48:02.8999231Z             "tags_url": "https://api.github.com/repos/aubrey***/***/tags",
+2026-12-06T05:48:02.8999621Z             "teams_url": "https://api.github.com/repos/aubrey***/***/teams",
+2026-12-06T05:48:02.8999920Z             "topics": [],
+2026-12-06T05:48:02.9000279Z             "trees_url": "https://api.github.com/repos/aubrey***/***/git/trees{/sha}",
+2026-12-06T05:48:02.9000627Z             "updated_at": "2026-11-29T03:37:20Z",
+2026-12-06T05:48:02.9001153Z             "url": "https://api.github.com/repos/aubrey***/***",
+2026-12-06T05:48:02.9001482Z             "visibility": "public",
+2026-12-06T05:48:02.9001718Z             "watchers": 0,
+2026-12-06T05:48:02.9001979Z             "watchers_count": 0,
+2026-12-06T05:48:02.9002247Z             "web_commit_signoff_required": false
+2026-12-06T05:48:02.9002541Z           },
+2026-12-06T05:48:02.9002745Z           "sender": {
+2026-12-06T05:48:02.9003038Z             "avatar_url": "https://avatars.githubusercontent.com/u/362525956?v=4",
+2026-12-06T05:48:02.9003484Z             "events_url": "https://api.github.com/users/devvpluggtech-star/events{/privacy}",
+2026-12-06T05:48:02.9003970Z             "followers_url": "https://api.github.com/users/devvpluggtech-star/followers",
+2026-12-06T05:48:02.9004434Z             "following_url": "https://api.github.com/users/devvpluggtech-star/following{/other_user}",
+2026-12-06T05:48:02.9004892Z             "gists_url": "https://api.github.com/users/devvpluggtech-star/gists{/gist_id}",
+2026-12-06T05:48:02.9005226Z             "gravatar_id": "",
+2026-12-06T05:48:02.9005561Z             "html_url": "https://github.com/devvpluggtech-star",
+2026-12-06T05:48:02.9005866Z             "id": 362525956,
+2026-12-06T05:48:02.9006128Z             "login": "devvpluggtech-star",
+2026-12-06T05:48:02.9006390Z             "node_id": "U_kgDOFZu1BA",
+2026-12-06T05:48:02.9006751Z             "organizations_url": "https://api.github.com/users/devvpluggtech-star/orgs",
+2026-12-06T05:48:02.9007323Z             "received_events_url": "https://api.github.com/users/devvpluggtech-star/received_events",
+2026-12-06T05:48:02.9007818Z             "repos_url": "https://api.github.com/users/devvpluggtech-star/repos",
+2026-12-06T05:48:02.9008155Z             "site_admin": false,
+2026-12-06T05:48:02.9008530Z             "starred_url": "https://api.github.com/users/devvpluggtech-star/starred{/owner}{/repo}",
+2026-12-06T05:48:02.9008994Z             "subscriptions_url": "https://api.github.com/users/devvpluggtech-star/subscriptions",
+2026-12-06T05:48:02.9009378Z             "type": "User",
+2026-12-06T05:48:02.9009658Z             "url": "https://api.github.com/users/devvpluggtech-star",
+2026-12-06T05:48:02.9010083Z             "user_view_type": "public"
+2026-12-06T05:48:02.9010326Z           }
+2026-12-06T05:48:02.9010526Z         },
+2026-12-06T05:48:02.9011068Z         "github_job": "docker-api",
+2026-12-06T05:48:02.9011467Z         "github_ref": "refs/heads/main",
+2026-12-06T05:48:02.9011768Z         "github_ref_name": "main",
+2026-12-06T05:48:02.9012017Z         "github_ref_protected": "false",
+2026-12-06T05:48:02.9012304Z         "github_ref_type": "branch",
+2026-12-06T05:48:02.9012636Z         "github_repository": "aubrey***/***",
+2026-12-06T05:48:02.9012915Z         "github_repository_id": "1350372955",
+2026-12-06T05:48:02.9013353Z         "github_repository_owner": "aubrey***",
+2026-12-06T05:48:02.9013650Z         "github_repository_owner_id": "177859132",
+2026-12-06T05:48:02.9013960Z         "github_run_attempt": "1",
+2026-12-06T05:48:02.9014206Z         "github_run_id": "47614327483",
+2026-12-06T05:48:02.9014459Z         "github_run_number": "127",
+2026-12-06T05:48:02.9014745Z         "github_runner_arch": "X64",
+2026-12-06T05:48:02.9015017Z         "github_runner_environment": "github-hosted",
+2026-12-06T05:48:02.9015331Z         "github_runner_image_os": "ubuntu26",
+2026-12-06T05:48:02.9015610Z         "github_runner_image_version": "20261129.15.1",
+2026-12-06T05:48:02.9015949Z         "github_runner_name": "GitHub Actions 1000000361",
+2026-12-06T05:48:02.9016225Z         "github_runner_os": "Linux",
+2026-12-06T05:48:02.9016560Z         "github_runner_tracking_id": "github_d84555f1-6f7d-4eff-b5c0-f38cd95d0699",
+2026-12-06T05:48:02.9016935Z         "github_server_url": "https://github.com",
+2026-12-06T05:48:02.9017262Z         "github_triggering_actor": "devvpluggtech-star",
+2026-12-06T05:48:02.9017549Z         "github_workflow": "CI",
+2026-12-06T05:48:02.9017900Z         "github_workflow_ref": "aubrey***/***/.github/workflows/ci.yml@refs/heads/main",
+2026-12-06T05:48:02.9018303Z         "github_workflow_sha": "da5a30a4046d55e0ed98443d7b60e2453bba9bf2",
+2026-12-06T05:48:02.9018673Z         "platform": "linux/amd64"
+2026-12-06T05:48:02.9018910Z       }
+2026-12-06T05:48:02.9019333Z     }
+2026-12-06T05:48:02.9019525Z   },
+2026-12-06T05:48:02.9020015Z   "buildx.build.ref": "builder-a6c5b8d0-e315-4257-90c9-653cb5134835/builder-a6c5b8d0-e315-4257-90c9-653cb51348350/jqzpc6w4oq8ee1wpwoyh8cnek",
+2026-12-06T05:48:02.9020532Z   "containerimage.descriptor": {
+2026-12-06T05:48:02.9021031Z     "mediaType": "application/vnd.oci.image.index.v1+json",
+2026-12-06T05:48:02.9021453Z     "digest": "sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6",
+2026-12-06T05:48:02.9021880Z     "size": 856
+2026-12-06T05:48:02.9022095Z   },
+2026-12-06T05:48:02.9022442Z   "containerimage.digest": "sha256:5477e3ba23e4c7e5885e8e0b819febd6167de1bff84646a59c54679c962c0eb6",
+2026-12-06T05:48:02.9023068Z   "image.name": "***/***-api:main,***/***-api:latest,***/***-api:main-da5a30a"
+2026-12-06T05:48:02.9023402Z }
+2026-12-06T05:48:02.9023823Z ##[endgroup]
+2026-12-06T05:48:02.9117538Z Post job cleanup.
+2026-12-06T05:48:03.0712533Z ##[group]Removing temp folder /home/runner/work/_temp/docker-actions-toolkit-dydW8H
+2026-12-06T05:48:03.0720418Z (node:3442) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:48:03.0721959Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:48:03.0722745Z ##[endgroup]
+2026-12-06T05:48:03.0723244Z ##[group]Post cache
+2026-12-06T05:48:03.0723566Z State not set
+2026-12-06T05:48:03.0724045Z ##[endgroup]
+2026-12-06T05:48:03.0887917Z Post job cleanup.
+2026-12-06T05:48:03.3186481Z ##[group]Logout from docker.io
+2026-12-06T05:48:03.3201397Z (node:3450) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:48:03.3202020Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:48:03.3232836Z [command]/usr/bin/docker logout docker.io
+2026-12-06T05:48:03.3356911Z Removing login credentials for docker.io
+2026-12-06T05:48:03.3381214Z ##[endgroup]
+2026-12-06T05:48:03.3381715Z ##[group]Post cache
+2026-12-06T05:48:03.3381924Z State not set
+2026-12-06T05:48:03.3382261Z ##[endgroup]
+2026-12-06T05:48:03.3489308Z Post job cleanup.
+2026-12-06T05:48:03.5328323Z ##[group]Removing builder
+2026-12-06T05:48:03.5332463Z (node:3472) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:48:03.5333147Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:48:03.6412947Z [command]/usr/bin/docker buildx rm builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:49:26.9420579Z builder-a6c5b8d0-e315-4257-90c9-653cb5134835 removed
+2026-12-06T05:49:26.9445809Z ##[endgroup]
+2026-12-06T05:49:26.9446633Z ##[group]Cleaning up certificates
+2026-12-06T05:49:26.9447249Z ##[endgroup]
+2026-12-06T05:49:26.9452273Z ##[group]Post cache
+2026-12-06T05:49:26.9452476Z State not set
+2026-12-06T05:49:26.9452729Z ##[endgroup]
+2026-12-06T05:49:26.9595627Z Post job cleanup.
+2026-12-06T05:49:27.0228324Z [command]/usr/bin/git version
+2026-12-06T05:49:27.0258728Z git version 2.56.1
+2026-12-06T05:49:27.0283806Z Temporarily overriding HOME='/home/runner/work/_temp/fdf99c71-5491-4709-95a9-9a526459a12f' before making global git config changes
+2026-12-06T05:49:27.0284630Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T05:49:27.0288327Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/***/***
+2026-12-06T05:49:27.0317091Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T05:49:27.0340977Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T05:49:27.0540900Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T05:49:27.0575697Z http.https://github.com/.extraheader
+2026-12-06T05:49:27.0583327Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-06T05:49:27.0618323Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T05:49:27.0823854Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T05:49:27.0847723Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T05:49:27.1186515Z Cleaning up orphan processes
+2026-12-06T05:49:27.1404523Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v5, docker/login-action@v3, docker/metadata-action@v5, docker/setup-buildx-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

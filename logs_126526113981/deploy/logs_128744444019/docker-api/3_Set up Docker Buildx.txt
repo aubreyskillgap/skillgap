@@ -1,0 +1,243 @@
+﻿2026-12-06T05:43:05.1783099Z ##[group]Run docker/setup-buildx-action@v3
+2026-12-06T05:43:05.1783532Z with:
+2026-12-06T05:43:05.1783790Z   driver: docker-container
+2026-12-06T05:43:05.1784071Z   use: true
+2026-12-06T05:43:05.1784331Z   keep-state: false
+2026-12-06T05:43:05.1784574Z   cache-binary: true
+2026-12-06T05:43:05.1784807Z   cleanup: true
+2026-12-06T05:43:05.1785035Z   install: false
+2026-12-06T05:43:05.1785285Z ##[endgroup]
+2026-12-06T05:43:05.3524260Z (node:2190) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:43:05.3525206Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:43:05.3584626Z ##[group]Docker info
+2026-12-06T05:43:05.3592434Z [command]/usr/bin/docker version
+2026-12-06T05:43:05.4526926Z Client: Docker Engine - Community
+2026-12-06T05:43:05.4527444Z  Version:           29.4.2
+2026-12-06T05:43:05.4527989Z  API version:       1.54
+2026-12-06T05:43:05.4528322Z  Go version:        go1.26.2
+2026-12-06T05:43:05.4528751Z  Git commit:        055a478
+2026-12-06T05:43:05.4529021Z  Built:             Fri May  1 10:24:04 2026
+2026-12-06T05:43:05.4529320Z  OS/Arch:           linux/amd64
+2026-12-06T05:43:05.4529558Z  Context:           default
+2026-12-06T05:43:05.4529708Z 
+2026-12-06T05:43:05.4529803Z Server: Docker Engine - Community
+2026-12-06T05:43:05.4530097Z  Engine:
+2026-12-06T05:43:05.4530325Z   Version:          29.4.2
+2026-12-06T05:43:05.4530594Z   API version:      1.54 (minimum version 1.40)
+2026-12-06T05:43:05.4531070Z   Go version:       go1.26.2
+2026-12-06T05:43:05.4531340Z   Git commit:       d329809
+2026-12-06T05:43:05.4531595Z   Built:            Fri May  1 10:24:04 2026
+2026-12-06T05:43:05.4531888Z   OS/Arch:          linux/amd64
+2026-12-06T05:43:05.4532150Z   Experimental:     false
+2026-12-06T05:43:05.4532402Z  containerd:
+2026-12-06T05:43:05.4532649Z   Version:          v2.4.2
+2026-12-06T05:43:05.4532964Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T05:43:05.4533273Z  runc:
+2026-12-06T05:43:05.4533505Z   Version:          1.5.3
+2026-12-06T05:43:05.4533764Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-06T05:43:05.4534004Z  docker-init:
+2026-12-06T05:43:05.4534206Z   Version:          0.19.0
+2026-12-06T05:43:05.4534433Z   GitCommit:        de40ad0
+2026-12-06T05:43:05.4561410Z [command]/usr/bin/docker info
+2026-12-06T05:43:05.6390604Z Client: Docker Engine - Community
+2026-12-06T05:43:05.6391509Z  Version:    29.4.2
+2026-12-06T05:43:05.6391923Z  Context:    default
+2026-12-06T05:43:05.6392269Z  Debug Mode: false
+2026-12-06T05:43:05.6392562Z  Plugins:
+2026-12-06T05:43:05.6392879Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-06T05:43:05.6393215Z     Version:  v0.39.1
+2026-12-06T05:43:05.6393589Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-06T05:43:05.6394015Z   compose: Docker Compose (Docker Inc.)
+2026-12-06T05:43:05.6394384Z     Version:  v5.1.3
+2026-12-06T05:43:05.6394727Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-06T05:43:05.6394987Z 
+2026-12-06T05:43:05.6395115Z Server:
+2026-12-06T05:43:05.6395388Z  Containers: 0
+2026-12-06T05:43:05.6395681Z   Running: 0
+2026-12-06T05:43:05.6396013Z   Paused: 0
+2026-12-06T05:43:05.6396271Z   Stopped: 0
+2026-12-06T05:43:05.6396528Z  Images: 6
+2026-12-06T05:43:05.6396797Z  Server Version: 29.4.2
+2026-12-06T05:43:05.6397217Z  Storage Driver: overlayfs
+2026-12-06T05:43:05.6397607Z   driver-type: io.containerd.snapshotter.v1
+2026-12-06T05:43:05.6397960Z  Logging Driver: json-file
+2026-12-06T05:43:05.6398264Z  Cgroup Driver: systemd
+2026-12-06T05:43:05.6398657Z  Cgroup Version: 2
+2026-12-06T05:43:05.6398915Z  Plugins:
+2026-12-06T05:43:05.6399208Z   Volume: local
+2026-12-06T05:43:05.6399509Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-06T05:43:05.6399994Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-06T05:43:05.6400528Z  CDI spec directories:
+2026-12-06T05:43:05.6401267Z   /etc/cdi
+2026-12-06T05:43:05.6401561Z   /var/run/cdi
+2026-12-06T05:43:05.6402307Z  Swarm: inactive
+2026-12-06T05:43:05.6402665Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-06T05:43:05.6403127Z  Default Runtime: runc
+2026-12-06T05:43:05.6403413Z  Init Binary: docker-init
+2026-12-06T05:43:05.6403823Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T05:43:05.6404307Z  runc version: v1.5.3-0-g46365c62
+2026-12-06T05:43:05.6404662Z  init version: de40ad0
+2026-12-06T05:43:05.6404945Z  Security Options:
+2026-12-06T05:43:05.6405197Z   apparmor
+2026-12-06T05:43:05.6405475Z   seccomp
+2026-12-06T05:43:05.6405774Z    Profile: builtin
+2026-12-06T05:43:05.6406100Z   cgroupns
+2026-12-06T05:43:05.6406341Z  Kernel Version: 7.0.0-1020-azure
+2026-12-06T05:43:05.6406626Z  Operating System: Ubuntu 26.04.1 LTS
+2026-12-06T05:43:05.6406966Z  OSType: linux
+2026-12-06T05:43:05.6407216Z  Architecture: x86_64
+2026-12-06T05:43:05.6407517Z  CPUs: 4
+2026-12-06T05:43:05.6407766Z  Total Memory: 15.61GiB
+2026-12-06T05:43:05.6408023Z  Name: runnervm5g69j
+2026-12-06T05:43:05.6408438Z  ID: 5e6d5f43-d65b-4607-ab1a-5e3524e9d4fe
+2026-12-06T05:43:05.6408793Z  Docker Root Dir: /var/lib/docker
+2026-12-06T05:43:05.6409164Z  Debug Mode: false
+2026-12-06T05:43:05.6409419Z  Username: githubactions
+2026-12-06T05:43:05.6409737Z  Experimental: false
+2026-12-06T05:43:05.6410035Z  Insecure Registries:
+2026-12-06T05:43:05.6414703Z   ::1/128
+2026-12-06T05:43:05.6415113Z   127.0.0.0/8
+2026-12-06T05:43:05.6415428Z  Live Restore Enabled: false
+2026-12-06T05:43:05.6415892Z  Firewall Backend: iptables
+2026-12-06T05:43:05.6416094Z 
+2026-12-06T05:43:05.6416822Z ##[endgroup]
+2026-12-06T05:43:05.6955573Z ##[group]Buildx version
+2026-12-06T05:43:05.6980405Z [command]/usr/bin/docker buildx version
+2026-12-06T05:43:05.7429705Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-06T05:43:05.7449189Z ##[endgroup]
+2026-12-06T05:43:05.7574703Z ##[group]Inspecting default docker context
+2026-12-06T05:43:05.7692449Z [
+2026-12-06T05:43:05.7693015Z   {
+2026-12-06T05:43:05.7693344Z     "Name": "default",
+2026-12-06T05:43:05.7693673Z     "Metadata": {},
+2026-12-06T05:43:05.7693998Z     "Endpoints": {
+2026-12-06T05:43:05.7694274Z       "docker": {
+2026-12-06T05:43:05.7694611Z         "Host": "unix:///var/run/docker.sock",
+2026-12-06T05:43:05.7694918Z         "SkipTLSVerify": false
+2026-12-06T05:43:05.7695168Z       }
+2026-12-06T05:43:05.7695395Z     },
+2026-12-06T05:43:05.7695609Z     "TLSMaterial": {},
+2026-12-06T05:43:05.7695906Z     "Storage": {
+2026-12-06T05:43:05.7696271Z       "MetadataPath": "<IN MEMORY>",
+2026-12-06T05:43:05.7696623Z       "TLSPath": "<IN MEMORY>"
+2026-12-06T05:43:05.7696959Z     }
+2026-12-06T05:43:05.7697265Z   }
+2026-12-06T05:43:05.7697537Z ]
+2026-12-06T05:43:05.7698138Z ##[endgroup]
+2026-12-06T05:43:05.7698633Z ##[group]Creating a new builder instance
+2026-12-06T05:43:05.8733654Z [command]/usr/bin/docker buildx create --name builder-a6c5b8d0-e315-4257-90c9-653cb5134835 --driver docker-container --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use
+2026-12-06T05:43:05.9411628Z builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:43:05.9430961Z ##[endgroup]
+2026-12-06T05:43:05.9431775Z ##[group]Booting builder
+2026-12-06T05:43:05.9458360Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:43:05.9889133Z #1 [internal] booting buildkit
+2026-12-06T05:43:06.1394856Z #1 pulling image moby/buildkit:buildx-stable-1
+2026-12-06T05:43:09.3860587Z #1 pulling image moby/buildkit:buildx-stable-1 3.4s done
+2026-12-06T05:43:10.4301777Z #1 creating container buildx_buildkit_builder-a6c5b8d0-e315-4257-90c9-653cb51348350
+2026-12-06T05:43:12.5581013Z #1 creating container buildx_buildkit_builder-a6c5b8d0-e315-4257-90c9-653cb51348350 2.1s done
+2026-12-06T05:43:12.5803137Z #1 DONE 6.6s
+2026-12-06T05:43:12.6060939Z Name:          builder-a6c5b8d0-e315-4257-90c9-653cb5134835
+2026-12-06T05:43:12.6061446Z Driver:        docker-container
+2026-12-06T05:43:12.6061882Z Last Activity: 2026-12-06 05:43:05 +0000 UTC
+2026-12-06T05:43:12.6062473Z 
+2026-12-06T05:43:12.6062580Z Nodes:
+2026-12-06T05:43:12.6063033Z Name:                  builder-a6c5b8d0-e315-4257-90c9-653cb51348350
+2026-12-06T05:43:12.6063416Z Endpoint:              unix:///var/run/docker.sock
+2026-12-06T05:43:12.6063932Z Status:                running
+2026-12-06T05:43:12.6064563Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+2026-12-06T05:43:12.6065131Z BuildKit version:      v0.35.1
+2026-12-06T05:43:12.6065594Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+2026-12-06T05:43:12.6066034Z Labels:
+2026-12-06T05:43:12.6066391Z  org.mobyproject.buildkit.worker.executor:         oci
+2026-12-06T05:43:12.6066839Z  org.mobyproject.buildkit.worker.hostname:         5b1047ba776d
+2026-12-06T05:43:12.6067243Z  org.mobyproject.buildkit.worker.network:          host
+2026-12-06T05:43:12.6067633Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+2026-12-06T05:43:12.6068056Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+2026-12-06T05:43:12.6068574Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+2026-12-06T05:43:12.6069025Z GC Policy rule#0:
+2026-12-06T05:43:12.6069304Z  All:            false
+2026-12-06T05:43:12.6069720Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+2026-12-06T05:43:12.6070143Z  Keep Duration:  48h0m0s
+2026-12-06T05:43:12.6070455Z  Max Used Space: 488.3MiB
+2026-12-06T05:43:12.6070844Z GC Policy rule#1:
+2026-12-06T05:43:12.6071179Z  All:            false
+2026-12-06T05:43:12.6071517Z  Keep Duration:  1440h0m0s
+2026-12-06T05:43:12.6071803Z  Reserved Space: 9.313GiB
+2026-12-06T05:43:12.6072106Z  Max Used Space: 93.13GiB
+2026-12-06T05:43:12.6072368Z  Min Free Space: 27.01GiB
+2026-12-06T05:43:12.6072700Z GC Policy rule#2:
+2026-12-06T05:43:12.6072950Z  All:            false
+2026-12-06T05:43:12.6073208Z  Reserved Space: 9.313GiB
+2026-12-06T05:43:12.6073508Z  Max Used Space: 93.13GiB
+2026-12-06T05:43:12.6073835Z  Min Free Space: 27.01GiB
+2026-12-06T05:43:12.6074122Z GC Policy rule#3:
+2026-12-06T05:43:12.6074370Z  All:            true
+2026-12-06T05:43:12.6074619Z  Reserved Space: 9.313GiB
+2026-12-06T05:43:12.6074913Z  Max Used Space: 93.13GiB
+2026-12-06T05:43:12.6075230Z  Min Free Space: 27.01GiB
+2026-12-06T05:43:12.6140125Z ##[endgroup]
+2026-12-06T05:43:12.6929054Z ##[group]Inspect builder
+2026-12-06T05:43:12.6975552Z {
+2026-12-06T05:43:12.6975912Z   "nodes": [
+2026-12-06T05:43:12.6976143Z     {
+2026-12-06T05:43:12.6976485Z       "name": "builder-a6c5b8d0-e315-4257-90c9-653cb51348350",
+2026-12-06T05:43:12.6976921Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-06T05:43:12.6977284Z       "status": "running",
+2026-12-06T05:43:12.6977902Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-06T05:43:12.6978421Z       "buildkit": "v0.35.1",
+2026-12-06T05:43:12.6978842Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-06T05:43:12.6979314Z       "features": {
+2026-12-06T05:43:12.6979627Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-06T05:43:12.6980007Z         "Cache export": true,
+2026-12-06T05:43:12.6980325Z         "Direct push": true,
+2026-12-06T05:43:12.6980564Z         "Docker exporter": true,
+2026-12-06T05:43:12.6981050Z         "Multi-platform build": true,
+2026-12-06T05:43:12.6981308Z         "OCI exporter": true
+2026-12-06T05:43:12.6981546Z       },
+2026-12-06T05:43:12.6981745Z       "labels": {
+2026-12-06T05:43:12.6982055Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-06T05:43:12.6982412Z         "org.mobyproject.buildkit.worker.hostname": "5b1047ba776d",
+2026-12-06T05:43:12.6982785Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-06T05:43:12.6983198Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-06T05:43:12.6983682Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-06T05:43:12.6984414Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-06T05:43:12.6984727Z       },
+2026-12-06T05:43:12.6984931Z       "gcPolicy": [
+2026-12-06T05:43:12.6985267Z         {
+2026-12-06T05:43:12.6985518Z           "all": false,
+2026-12-06T05:43:12.6985752Z           "filter": [
+2026-12-06T05:43:12.6986064Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-06T05:43:12.6986398Z           ],
+2026-12-06T05:43:12.6986678Z           "keepDuration": "48h0m0s",
+2026-12-06T05:43:12.6986978Z           "maxUsedSpace": "488.3MiB"
+2026-12-06T05:43:12.6987286Z         },
+2026-12-06T05:43:12.6987585Z         {
+2026-12-06T05:43:12.6987872Z           "all": false,
+2026-12-06T05:43:12.6988194Z           "keepDuration": "1440h0m0s",
+2026-12-06T05:43:12.6988518Z           "reservedSpace": "9.313GiB",
+2026-12-06T05:43:12.6988842Z           "maxUsedSpace": "93.13GiB",
+2026-12-06T05:43:12.6989247Z           "minFreeSpace": "27.01GiB"
+2026-12-06T05:43:12.6989548Z         },
+2026-12-06T05:43:12.6989795Z         {
+2026-12-06T05:43:12.6989983Z           "all": false,
+2026-12-06T05:43:12.6990245Z           "reservedSpace": "9.313GiB",
+2026-12-06T05:43:12.6990510Z           "maxUsedSpace": "93.13GiB",
+2026-12-06T05:43:12.6990935Z           "minFreeSpace": "27.01GiB"
+2026-12-06T05:43:12.6991223Z         },
+2026-12-06T05:43:12.6991419Z         {
+2026-12-06T05:43:12.6991669Z           "all": true,
+2026-12-06T05:43:12.6992018Z           "reservedSpace": "9.313GiB",
+2026-12-06T05:43:12.6992312Z           "maxUsedSpace": "93.13GiB",
+2026-12-06T05:43:12.6992668Z           "minFreeSpace": "27.01GiB"
+2026-12-06T05:43:12.6992996Z         }
+2026-12-06T05:43:12.6993248Z       ]
+2026-12-06T05:43:12.6993483Z     }
+2026-12-06T05:43:12.6993862Z   ],
+2026-12-06T05:43:12.6994223Z   "name": "builder-a6c5b8d0-e315-4257-90c9-653cb5134835",
+2026-12-06T05:43:12.6994650Z   "driver": "docker-container",
+2026-12-06T05:43:12.6995035Z   "lastActivity": "2026-12-06T05:43:05.000Z"
+2026-12-06T05:43:12.6995355Z }
+2026-12-06T05:43:12.6996002Z ##[endgroup]
+2026-12-06T05:43:12.6996631Z ##[group]BuildKit version
+2026-12-06T05:43:12.6997035Z builder-a6c5b8d0-e315-4257-90c9-653cb51348350: v0.35.1
+2026-12-06T05:43:12.6997633Z ##[endgroup]

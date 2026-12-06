@@ -1,0 +1,404 @@
+﻿2026-12-06T05:42:08.8019968Z Current runner version: '2.338.2'
+2026-12-06T05:42:08.8045716Z ##[group]Runner Image Provisioner
+2026-12-06T05:42:08.8046596Z Hosted Compute Agent
+2026-12-06T05:42:08.8047210Z Version: 20261111.635
+2026-12-06T05:42:08.8047922Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T05:42:08.8048684Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T05:42:08.8049435Z Worker ID: {521f69a1-9761-46b1-ad25-d3a83ff691a4}
+2026-12-06T05:42:08.8050152Z Region: westus
+2026-12-06T05:42:08.8050688Z Cloud: Azure
+2026-12-06T05:42:08.8051267Z ##[endgroup]
+2026-12-06T05:42:08.8053255Z ##[group]Operating System
+2026-12-06T05:42:08.8053882Z Ubuntu
+2026-12-06T05:42:08.8054506Z 26.04.1
+2026-12-06T05:42:08.8055011Z LTS
+2026-12-06T05:42:08.8055553Z ##[endgroup]
+2026-12-06T05:42:08.8056160Z ##[group]Runner Image
+2026-12-06T05:42:08.8056784Z Image: ubuntu-26.04
+2026-12-06T05:42:08.8057399Z Version: 20261129.15.1
+2026-12-06T05:42:08.8058617Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-06T05:42:08.8060221Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-06T05:42:08.8061170Z ##[endgroup]
+2026-12-06T05:42:08.8062678Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T05:42:08.8064839Z Actions: read
+2026-12-06T05:42:08.8065577Z Contents: read
+2026-12-06T05:42:08.8066124Z Metadata: read
+2026-12-06T05:42:08.8067027Z ##[endgroup]
+2026-12-06T05:42:08.8069140Z Secret source: Actions
+2026-12-06T05:42:08.8070192Z Cache mode: write
+2026-12-06T05:42:08.8070935Z Prepare workflow directory
+2026-12-06T05:42:08.8438721Z Prepare all required actions
+2026-12-06T05:42:08.8537707Z Getting action download info
+2026-12-06T05:42:09.2286086Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T05:42:09.3209443Z Download action repository 'nrwl/nx-set-shas@v4' (SHA:3e9ad7370203c1e93d109be57f3b72eb0eb511b1)
+2026-12-06T05:42:09.5996455Z Download action repository 'pnpm/action-setup@v4' (SHA:b906affcce14559ad1aafd4ab0e942779e9f58b1)
+2026-12-06T05:42:09.9605038Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-06T05:42:10.1430822Z Complete job name: build-and-test
+2026-12-06T05:42:10.2456669Z ##[group]Run actions/checkout@v4
+2026-12-06T05:42:10.2457624Z with:
+2026-12-06T05:42:10.2458106Z   fetch-depth: 0
+2026-12-06T05:42:10.2458621Z   repository: aubreyskillgap/skillgap
+2026-12-06T05:42:10.2462643Z   token: ***
+2026-12-06T05:42:10.2463122Z   ssh-strict: true
+2026-12-06T05:42:10.2463599Z   ssh-user: git
+2026-12-06T05:42:10.2464095Z   persist-credentials: true
+2026-12-06T05:42:10.2464631Z   clean: true
+2026-12-06T05:42:10.2465121Z   sparse-checkout-cone-mode: true
+2026-12-06T05:42:10.2465700Z   fetch-tags: false
+2026-12-06T05:42:10.2466189Z   show-progress: true
+2026-12-06T05:42:10.2466693Z   lfs: false
+2026-12-06T05:42:10.2467162Z   submodules: false
+2026-12-06T05:42:10.2467673Z   set-safe-directory: true
+2026-12-06T05:42:10.2468243Z   allow-unsafe-pr-checkout: false
+2026-12-06T05:42:10.2469115Z ##[endgroup]
+2026-12-06T05:42:10.5118619Z Syncing repository: aubreyskillgap/skillgap
+2026-12-06T05:42:10.5121271Z ##[group]Getting Git version info
+2026-12-06T05:42:10.5123076Z Working directory is '/home/runner/work/skillgap/skillgap'
+2026-12-06T05:42:10.5124286Z [command]/usr/bin/git version
+2026-12-06T05:42:10.5124900Z git version 2.56.1
+2026-12-06T05:42:10.5139749Z ##[endgroup]
+2026-12-06T05:42:10.5156474Z Temporarily overriding HOME='/home/runner/work/_temp/eef5639c-219b-493d-83bb-c054732c38a2' before making global git config changes
+2026-12-06T05:42:10.5159349Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T05:42:10.5162045Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/skillgap/skillgap
+2026-12-06T05:42:10.5227610Z Deleting the contents of '/home/runner/work/skillgap/skillgap'
+2026-12-06T05:42:10.5232781Z ##[group]Initializing the repository
+2026-12-06T05:42:10.5237237Z [command]/usr/bin/git init /home/runner/work/skillgap/skillgap
+2026-12-06T05:42:10.5344669Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-06T05:42:10.5346747Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-06T05:42:10.5348593Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-06T05:42:10.5350071Z hint: call:
+2026-12-06T05:42:10.5350885Z hint:
+2026-12-06T05:42:10.5352145Z hint: 	git config --global init.defaultBranch <name>
+2026-12-06T05:42:10.5353395Z hint:
+2026-12-06T05:42:10.5354570Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-06T05:42:10.5356434Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-06T05:42:10.5357913Z hint:
+2026-12-06T05:42:10.5358729Z hint: 	git branch -m <name>
+2026-12-06T05:42:10.5359686Z hint:
+2026-12-06T05:42:10.5360918Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-06T05:42:10.5363074Z Initialized empty Git repository in /home/runner/work/skillgap/skillgap/.git/
+2026-12-06T05:42:10.5367992Z [command]/usr/bin/git remote add origin https://github.com/aubreyskillgap/skillgap
+2026-12-06T05:42:10.5424905Z ##[endgroup]
+2026-12-06T05:42:10.5426433Z ##[group]Disabling automatic garbage collection
+2026-12-06T05:42:10.5429356Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-06T05:42:10.5474298Z ##[endgroup]
+2026-12-06T05:42:10.5475670Z ##[group]Setting up auth
+2026-12-06T05:42:10.5481539Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T05:42:10.5528341Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T05:42:10.6034381Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T05:42:10.6081290Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T05:42:10.6415434Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T05:42:10.6452481Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T05:42:10.6726337Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-06T05:42:10.6768066Z ##[endgroup]
+2026-12-06T05:42:10.6769779Z ##[group]Fetching the repository
+2026-12-06T05:42:10.6779958Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-06T05:42:11.4197936Z From https://github.com/aubreyskillgap/skillgap
+2026-12-06T05:42:11.4199013Z  * [new branch]      develop    -> origin/develop
+2026-12-06T05:42:11.4200364Z  * [new branch]      feature/bachs-payment-integration -> origin/feature/bachs-payment-integration
+2026-12-06T05:42:11.4201375Z  * [new branch]      main       -> origin/main
+2026-12-06T05:42:11.4211126Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-06T05:42:11.4237736Z   origin/main
+2026-12-06T05:42:11.4247088Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-06T05:42:11.4270266Z da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:11.4275639Z ##[endgroup]
+2026-12-06T05:42:11.4276902Z ##[group]Determining the checkout info
+2026-12-06T05:42:11.4278414Z ##[endgroup]
+2026-12-06T05:42:11.4282284Z [command]/usr/bin/git sparse-checkout disable
+2026-12-06T05:42:11.4338466Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-06T05:42:11.4367725Z ##[group]Checking out the ref
+2026-12-06T05:42:11.4370672Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-06T05:42:11.5250261Z Switched to a new branch 'main'
+2026-12-06T05:42:11.5261715Z branch 'main' set up to track 'origin/main'.
+2026-12-06T05:42:11.5267393Z ##[endgroup]
+2026-12-06T05:42:11.5322669Z [command]/usr/bin/git log -1 --format=%H
+2026-12-06T05:42:11.5351604Z da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:11.5724616Z ##[group]Run nrwl/nx-set-shas@v4
+2026-12-06T05:42:11.5725371Z with:
+2026-12-06T05:42:11.5730369Z   gh-token: ***
+2026-12-06T05:42:11.5730926Z   main-branch-name: main
+2026-12-06T05:42:11.5731522Z   remote: origin
+2026-12-06T05:42:11.5732259Z   set-environment-variables-for-job: true
+2026-12-06T05:42:11.5733047Z   error-on-no-successful-workflow: false
+2026-12-06T05:42:11.5733800Z   last-successful-event: push
+2026-12-06T05:42:11.5734461Z   working-directory: .
+2026-12-06T05:42:11.5735079Z   use-previous-merge-group-commit: true
+2026-12-06T05:42:11.5735787Z ##[endgroup]
+2026-12-06T05:42:12.0140741Z 
+2026-12-06T05:42:12.0143820Z Workflow Id not provided. Using workflow '345181179'
+2026-12-06T05:42:28.9678418Z 
+2026-12-06T05:42:28.9679680Z WARNING: Unable to find a successful workflow run on 'origin/main', or the latest successful workflow was connected to a commit which no longer exists on that branch (e.g. if that branch was rebased)
+2026-12-06T05:42:28.9724318Z We are therefore defaulting to use HEAD~1 on 'origin/main'
+2026-12-06T05:42:28.9724894Z 
+2026-12-06T05:42:28.9725721Z NOTE: You can instead make this a hard error by setting 'error-on-no-successful-workflow' on the action in your workflow.
+2026-12-06T05:42:28.9726663Z 
+2026-12-06T05:42:28.9730993Z 
+2026-12-06T05:42:28.9731472Z Base SHA04afaa2cd1de8012f132e8e89bffa0aec1c957b0
+2026-12-06T05:42:28.9732675Z Head SHAda5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:28.9858875Z NX_BASE and NX_HEAD environment variables have been set for the current Job
+2026-12-06T05:42:28.9952304Z ##[group]Run pnpm/action-setup@v4
+2026-12-06T05:42:28.9952669Z with:
+2026-12-06T05:42:28.9952915Z   dest: ~/setup-pnpm
+2026-12-06T05:42:28.9953175Z   run_install: null
+2026-12-06T05:42:28.9953451Z   cache: false
+2026-12-06T05:42:28.9953747Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-06T05:42:28.9954083Z   package_json_file: package.json
+2026-12-06T05:42:28.9954381Z   standalone: false
+2026-12-06T05:42:28.9954624Z env:
+2026-12-06T05:42:28.9954908Z   NX_BASE: 04afaa2cd1de8012f132e8e89bffa0aec1c957b0
+2026-12-06T05:42:28.9955294Z   NX_HEAD: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:28.9955624Z ##[endgroup]
+2026-12-06T05:42:29.1475570Z ##[group]Running self-installer...
+2026-12-06T05:42:29.5919935Z (node:2478) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T05:42:29.5922365Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:42:29.7386012Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T05:42:29.7487097Z Packages: +1
+2026-12-06T05:42:29.7487701Z +
+2026-12-06T05:42:30.1477235Z Progress: resolved 1, reused 0, downloaded 1, added 1, done
+2026-12-06T05:42:30.1758478Z 
+2026-12-06T05:42:30.1759035Z dependencies:
+2026-12-06T05:42:30.1760481Z + pnpm 10.28.2 (12.26.0 is available)
+2026-12-06T05:42:30.1765116Z 
+2026-12-06T05:42:30.1799790Z Done in 841ms
+2026-12-06T05:42:30.2013055Z ##[endgroup]
+2026-12-06T05:42:30.2022812Z Installation Completed!
+2026-12-06T05:42:30.2184835Z ##[group]Run actions/setup-node@v4
+2026-12-06T05:42:30.2185129Z with:
+2026-12-06T05:42:30.2185351Z   node-version: 20
+2026-12-06T05:42:30.2185559Z   cache: pnpm
+2026-12-06T05:42:30.2185754Z   always-auth: false
+2026-12-06T05:42:30.2185963Z   check-latest: false
+2026-12-06T05:42:30.2188304Z   token: ***
+2026-12-06T05:42:30.2188494Z env:
+2026-12-06T05:42:30.2188718Z   NX_BASE: 04afaa2cd1de8012f132e8e89bffa0aec1c957b0
+2026-12-06T05:42:30.2189061Z   NX_HEAD: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:30.2189413Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-06T05:42:30.2189945Z ##[endgroup]
+2026-12-06T05:42:30.3662173Z Attempting to download 20...
+2026-12-06T05:42:30.3769935Z (node:2492) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:42:30.3771165Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:42:30.9644602Z Acquiring 20.20.2 - x64 from https://github.com/actions/node-versions/releases/download/20.20.2-23521894959/node-20.20.2-linux-x64.tar.gz
+2026-12-06T05:42:31.3743612Z Extracting ...
+2026-12-06T05:42:31.3869037Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/beb2b0a4-ed49-44e7-94b0-c4e2a2a3ff71 -f /home/runner/work/_temp/f780131d-3433-4768-9e3b-f242ea3b6a88
+2026-12-06T05:42:32.0280505Z Adding to the cache ...
+2026-12-06T05:42:33.5679479Z ##[group]Environment details
+2026-12-06T05:42:33.8556134Z node: v20.20.2
+2026-12-06T05:42:33.8557187Z npm: 10.8.2
+2026-12-06T05:42:33.8558154Z yarn: 1.22.22
+2026-12-06T05:42:33.8559170Z ##[endgroup]
+2026-12-06T05:42:33.8594751Z [command]/home/runner/setup-pnpm/node_modules/.bin/pnpm store path --silent
+2026-12-06T05:42:34.2438144Z /home/runner/setup-pnpm/node_modules/.bin/store/v10
+2026-12-06T05:42:34.5238608Z Cache hit for: node-cache-Linux-x64-pnpm-88e9b3547b80f02380dc43d491711ff4a355b72e1dbd66beec97a3ba25c3af97
+2026-12-06T05:42:34.5380414Z (node:2492) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T05:42:35.8289198Z Received 16777216 of 502234430 (3.3%), 16.0 MBs/sec
+2026-12-06T05:42:36.8315613Z Received 167772160 of 502234430 (33.4%), 79.9 MBs/sec
+2026-12-06T05:42:37.8340500Z Received 322961408 of 502234430 (64.3%), 102.5 MBs/sec
+2026-12-06T05:42:38.8319568Z Received 502234430 of 502234430 (100.0%), 119.7 MBs/sec
+2026-12-06T05:42:38.8320669Z Cache Size: ~479 MB (502234430 B)
+2026-12-06T05:42:38.8395630Z [command]/usr/bin/tar -xf /home/runner/work/_temp/68e4c871-1c1f-4aec-a427-3e1a7dbf97f8/cache.tzst -P -C /home/runner/work/skillgap/skillgap --use-compress-program unzstd
+2026-12-06T05:42:45.5914882Z Cache restored successfully
+2026-12-06T05:42:45.6135872Z Cache restored from key: node-cache-Linux-x64-pnpm-88e9b3547b80f02380dc43d491711ff4a355b72e1dbd66beec97a3ba25c3af97
+2026-12-06T05:42:45.6423051Z ##[group]Run pnpm install --frozen-lockfile
+2026-12-06T05:42:45.6423501Z [36;1mpnpm install --frozen-lockfile[0m
+2026-12-06T05:42:45.6461187Z shell: /usr/bin/bash -e {0}
+2026-12-06T05:42:45.6461474Z env:
+2026-12-06T05:42:45.6461746Z   NX_BASE: 04afaa2cd1de8012f132e8e89bffa0aec1c957b0
+2026-12-06T05:42:45.6462447Z   NX_HEAD: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:45.6462855Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-06T05:42:45.6463206Z ##[endgroup]
+2026-12-06T05:42:46.0624271Z Scope: all 5 workspace projects
+2026-12-06T05:42:46.1852907Z Lockfile is up to date, resolution step is skipped
+2026-12-06T05:42:46.3730176Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T05:42:46.6184853Z Packages: +2552
+2026-12-06T05:42:46.6186195Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-06T05:42:47.3847539Z Progress: resolved 2552, reused 1028, downloaded 0, added 0
+2026-12-06T05:42:48.3862953Z Progress: resolved 2552, reused 2481, downloaded 0, added 20
+2026-12-06T05:42:49.3863535Z Progress: resolved 2552, reused 2481, downloaded 0, added 316
+2026-12-06T05:42:50.3867080Z Progress: resolved 2552, reused 2481, downloaded 0, added 1068
+2026-12-06T05:42:51.3880584Z Progress: resolved 2552, reused 2481, downloaded 0, added 1405
+2026-12-06T05:42:52.3883514Z Progress: resolved 2552, reused 2481, downloaded 0, added 1830
+2026-12-06T05:42:53.3878544Z Progress: resolved 2552, reused 2481, downloaded 0, added 2064
+2026-12-06T05:42:54.1143966Z Progress: resolved 2552, reused 2481, downloaded 0, added 2552, done
+2026-12-06T05:42:55.6944387Z 
+2026-12-06T05:42:55.6945132Z dependencies:
+2026-12-06T05:42:55.6945634Z + @bachs/sdk 1.0.0
+2026-12-06T05:42:55.6946162Z + @dnd-kit/core 6.3.1
+2026-12-06T05:42:55.6946700Z + @dnd-kit/modifiers 9.0.0
+2026-12-06T05:42:55.6947193Z + @dnd-kit/sortable 10.0.0
+2026-12-06T05:42:55.6947729Z + @dnd-kit/utilities 3.2.2
+2026-12-06T05:42:55.6948315Z + @hookform/resolvers 5.2.2
+2026-12-06T05:42:55.6948955Z + @nestjs/bullmq 11.0.4
+2026-12-06T05:42:55.6949577Z + @nestjs/cache-manager 3.1.0
+2026-12-06T05:42:55.6950073Z + @nestjs/common 11.1.13
+2026-12-06T05:42:55.6950615Z + @nestjs/config 4.0.3
+2026-12-06T05:42:55.6951088Z + @nestjs/core 11.1.13
+2026-12-06T05:42:55.6951715Z + @nestjs/event-emitter 3.0.1
+2026-12-06T05:42:55.6952540Z + @nestjs/jwt 11.0.2
+2026-12-06T05:42:55.6953153Z + @nestjs/mapped-types 2.1.0
+2026-12-06T05:42:55.6953934Z + @nestjs/passport 11.0.5
+2026-12-06T05:42:55.6954713Z + @nestjs/platform-express 11.1.13
+2026-12-06T05:42:55.6955511Z + @nestjs/platform-socket.io 11.1.13
+2026-12-06T05:42:55.6956408Z + @nestjs/schedule 6.1.1
+2026-12-06T05:42:55.6957078Z + @nestjs/swagger 11.2.6
+2026-12-06T05:42:55.6957786Z + @nestjs/throttler 6.5.0
+2026-12-06T05:42:55.6984992Z + @nestjs/websockets 11.1.13
+2026-12-06T05:42:55.6985535Z + @prisma/adapter-pg 7.3.0
+2026-12-06T05:42:55.6986032Z + @prisma/client 7.3.0
+2026-12-06T05:42:55.6986611Z + @react-native-masked-view/masked-view 0.3.2
+2026-12-06T05:42:55.6987259Z + @socket.io/redis-adapter 8.3.0
+2026-12-06T05:42:55.6987790Z + @tanstack/react-query 5.90.20
+2026-12-06T05:42:55.6988364Z + @tanstack/react-query-devtools 5.91.3
+2026-12-06T05:42:55.6988997Z + @tanstack/react-table 8.21.3
+2026-12-06T05:42:55.6989494Z + @types/pg 8.18.0
+2026-12-06T05:42:55.6989890Z + argon2 0.44.0
+2026-12-06T05:42:55.6990268Z + axios 1.13.5
+2026-12-06T05:42:55.6990672Z + axios-retry 4.5.0
+2026-12-06T05:42:55.6991064Z + bullmq 5.67.3
+2026-12-06T05:42:55.6991473Z + cache-manager 7.2.8
+2026-12-06T05:42:55.6993711Z + cache-manager-redis-yet 5.1.5
+2026-12-06T05:42:55.6994318Z + class-transformer 0.5.1
+2026-12-06T05:42:55.6994803Z + class-validator 0.14.3
+2026-12-06T05:42:55.6995341Z + class-variance-authority 0.7.1
+2026-12-06T05:42:55.6995838Z + cloudinary 2.9.0
+2026-12-06T05:42:55.6996227Z + clsx 2.1.1
+2026-12-06T05:42:55.6996576Z + cmdk 1.1.1
+2026-12-06T05:42:55.6996927Z + date-fns 3.6.0
+2026-12-06T05:42:55.6997350Z + embla-carousel-react 8.6.0
+2026-12-06T05:42:55.6998150Z + expo 54.0.33
+2026-12-06T05:42:55.6998604Z + expo-server-sdk 6.0.0
+2026-12-06T05:42:55.6999043Z + handlebars 4.7.8
+2026-12-06T05:42:55.6999447Z + input-otp 1.4.2
+2026-12-06T05:42:55.6999823Z + ioredis 5.9.2
+2026-12-06T05:42:55.7000223Z + lucide-react 0.562.0
+2026-12-06T05:42:55.7000653Z + multer 1.4.5-lts.2
+2026-12-06T05:42:55.7001041Z + next 16.0.11
+2026-12-06T05:42:55.7001438Z + next-themes 0.4.6
+2026-12-06T05:42:55.7002217Z + nodemailer 6.10.1
+2026-12-06T05:42:55.7002642Z + passport 0.7.0
+2026-12-06T05:42:55.7003075Z + passport-jwt 4.0.1
+2026-12-06T05:42:55.7003478Z + pg 8.18.0
+2026-12-06T05:42:55.7003849Z + radix-ui 1.4.3
+2026-12-06T05:42:55.7004219Z + react 19.1.0
+2026-12-06T05:42:55.7004669Z + react-day-picker 9.13.1
+2026-12-06T05:42:55.7005136Z + react-dom 19.1.0
+2026-12-06T05:42:55.7005600Z + react-fast-marquee 1.6.5
+2026-12-06T05:42:55.7006112Z + react-hook-form 7.71.1
+2026-12-06T05:42:55.7006589Z + react-icons 5.5.0
+2026-12-06T05:42:55.7007007Z + react-native 0.81.5
+2026-12-06T05:42:55.7007625Z + react-resizable-panels 3.0.6
+2026-12-06T05:42:55.7008185Z + react-scroll 1.9.3
+2026-12-06T05:42:55.7008642Z + react-simple-maps 3.0.0
+2026-12-06T05:42:55.7009112Z + recharts 2.15.4
+2026-12-06T05:42:55.7009497Z + redis 5.10.0
+2026-12-06T05:42:55.7009924Z + reflect-metadata 0.2.2
+2026-12-06T05:42:55.7010362Z + rxjs 7.8.2
+2026-12-06T05:42:55.7010766Z + simple-icons 15.22.0
+2026-12-06T05:42:55.7011192Z + socket.io 4.8.3
+2026-12-06T05:42:55.7011608Z + socket.io-client 4.8.3
+2026-12-06T05:42:55.7012276Z + sonner 2.0.7
+2026-12-06T05:42:55.7012690Z + tailwind-merge 3.4.0
+2026-12-06T05:42:55.7013106Z + ts-node 10.9.2
+2026-12-06T05:42:55.7013824Z + tslib 2.8.1
+2026-12-06T05:42:55.7014185Z + tsx 4.21.0
+2026-12-06T05:42:55.7014534Z + vaul 1.1.2
+2026-12-06T05:42:55.7014879Z + zod 4.3.6
+2026-12-06T05:42:55.7015226Z + zustand 5.0.11
+2026-12-06T05:42:55.7015441Z 
+2026-12-06T05:42:55.7015613Z devDependencies:
+2026-12-06T05:42:55.7016029Z + @biomejs/biome 2.3.8
+2026-12-06T05:42:55.7016466Z + @commitlint/cli 20.4.1
+2026-12-06T05:42:55.7017063Z + @commitlint/config-conventional 20.4.1
+2026-12-06T05:42:55.7017693Z + @eslint/js 9.39.2
+2026-12-06T05:42:55.7018118Z + @expo/cli 54.0.23
+2026-12-06T05:42:55.7018556Z + @nestjs/cli 11.0.16
+2026-12-06T05:42:55.7019017Z + @nestjs/schematics 11.0.9
+2026-12-06T05:42:55.7019493Z + @nestjs/testing 11.1.13
+2026-12-06T05:42:55.7019935Z + @nx/docker 22.3.3
+2026-12-06T05:42:55.7020302Z + @nx/eslint 22.3.3
+2026-12-06T05:42:55.7020671Z + @nx/expo 22.3.3
+2026-12-06T05:42:55.7021056Z + @nx/jest 22.3.3
+2026-12-06T05:42:55.7021458Z + @nx/next 22.3.3
+2026-12-06T05:42:55.7022104Z + @nx/react-native 22.3.3
+2026-12-06T05:42:55.7022597Z + @prisma/config 7.3.0
+2026-12-06T05:42:55.7023087Z + @tailwindcss/postcss 4.1.18
+2026-12-06T05:42:55.7023567Z + @types/express 5.0.6
+2026-12-06T05:42:55.7023993Z + @types/jest 30.0.0
+2026-12-06T05:42:55.7024424Z + @types/multer 2.0.0
+2026-12-06T05:42:55.7024849Z + @types/node 22.19.10
+2026-12-06T05:42:55.7025274Z + @types/nodemailer 7.0.9
+2026-12-06T05:42:55.7025743Z + @types/passport-jwt 4.0.1
+2026-12-06T05:42:55.7026212Z + @types/react 19.2.13
+2026-12-06T05:42:55.7026639Z + @types/react-dom 19.2.3
+2026-12-06T05:42:55.7027092Z + @types/react-scroll 1.8.10
+2026-12-06T05:42:55.7027636Z + @types/react-simple-maps 3.0.6
+2026-12-06T05:42:55.7028136Z + @types/supertest 6.0.3
+2026-12-06T05:42:55.7028691Z + babel-plugin-react-compiler 1.0.0
+2026-12-06T05:42:55.7029214Z + cross-env 10.1.0
+2026-12-06T05:42:55.7029591Z + eslint 8.57.1
+2026-12-06T05:42:55.7030052Z + eslint-config-prettier 10.1.8
+2026-12-06T05:42:55.7030607Z + eslint-plugin-prettier 5.5.5
+2026-12-06T05:42:55.7031075Z + globals 16.5.0
+2026-12-06T05:42:55.7031458Z + husky 9.1.7
+2026-12-06T05:42:55.7032217Z + jest 30.2.0
+2026-12-06T05:42:55.7032645Z + lint-staged 15.5.2
+2026-12-06T05:42:55.7033077Z + metro-config 0.83.3
+2026-12-06T05:42:55.7033523Z + metro-resolver 0.83.3
+2026-12-06T05:42:55.7033911Z + nx 22.3.3
+2026-12-06T05:42:55.7034245Z + postcss 8.5.6
+2026-12-06T05:42:55.7034621Z + prisma 7.3.0
+2026-12-06T05:42:55.7035286Z + supertest 7.2.2
+2026-12-06T05:42:55.7035714Z + tailwindcss 4.1.18
+2026-12-06T05:42:55.7036115Z + ts-loader 9.5.4
+2026-12-06T05:42:55.7036519Z + tsconfig-paths 4.2.0
+2026-12-06T05:42:55.7037017Z + tw-animate-css 1.4.0
+2026-12-06T05:42:55.7037462Z + typescript 5.9.3
+2026-12-06T05:42:55.7037934Z + typescript-eslint 8.55.0
+2026-12-06T05:42:55.7038219Z 
+2026-12-06T05:42:55.8118055Z apps/website prepare$ husky
+2026-12-06T05:42:55.8215468Z . prepare$ husky
+2026-12-06T05:42:55.8675430Z apps/website prepare: .git can't be found
+2026-12-06T05:42:55.8681543Z apps/website prepare: Done
+2026-12-06T05:42:55.8786920Z . prepare: Done
+2026-12-06T05:42:55.8819672Z ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+2026-12-06T05:42:55.8820931Z │                                                                              │
+2026-12-06T05:42:55.8822880Z │   Ignored build scripts: @nestjs/core@11.1.13, @parcel/watcher@2.5.6,        │
+2026-12-06T05:42:55.8824385Z │   @prisma/engines@7.3.0, @scarf/scarf@1.4.0, argon2@0.44.0, detox@20.47.0,   │
+2026-12-06T05:42:55.8825758Z │   dtrace-provider@0.8.8, esbuild@0.27.3, less@4.5.1,                         │
+2026-12-06T05:42:55.8827076Z │   msgpackr-extract@3.0.3, nx@22.3.3, prisma@7.3.0, sharp@0.34.5,             │
+2026-12-06T05:42:55.8828362Z │   unrs-resolver@1.11.1.                                                      │
+2026-12-06T05:42:55.8829653Z │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+2026-12-06T05:42:55.8830936Z │   to run scripts.                                                            │
+2026-12-06T05:42:55.8832692Z │                                                                              │
+2026-12-06T05:42:55.8833996Z ╰──────────────────────────────────────────────────────────────────────────────╯
+2026-12-06T05:42:55.9026234Z Done in 10.2s using pnpm v10.28.2
+2026-12-06T05:42:55.9382753Z ##[group]Run echo "Build and dependency installation completed successfully"
+2026-12-06T05:42:55.9383391Z [36;1mecho "Build and dependency installation completed successfully"[0m
+2026-12-06T05:42:55.9417546Z shell: /usr/bin/bash -e {0}
+2026-12-06T05:42:55.9417820Z env:
+2026-12-06T05:42:55.9418088Z   NX_BASE: 04afaa2cd1de8012f132e8e89bffa0aec1c957b0
+2026-12-06T05:42:55.9418490Z   NX_HEAD: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:55.9418883Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-06T05:42:55.9419228Z ##[endgroup]
+2026-12-06T05:42:55.9474348Z Build and dependency installation completed successfully
+2026-12-06T05:42:55.9551798Z Post job cleanup.
+2026-12-06T05:42:56.0843185Z (node:2608) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:42:56.0844416Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:42:56.0847408Z Cache hit occurred on the primary key node-cache-Linux-x64-pnpm-88e9b3547b80f02380dc43d491711ff4a355b72e1dbd66beec97a3ba25c3af97, not saving cache.
+2026-12-06T05:42:56.0962198Z Post job cleanup.
+2026-12-06T05:42:56.2523712Z Pruning is unnecessary.
+2026-12-06T05:42:56.2771712Z Post job cleanup.
+2026-12-06T05:42:56.3691349Z [command]/usr/bin/git version
+2026-12-06T05:42:56.3743426Z git version 2.56.1
+2026-12-06T05:42:56.3783554Z Temporarily overriding HOME='/home/runner/work/_temp/f78b36ab-e1b3-450a-a182-3031fe9159c3' before making global git config changes
+2026-12-06T05:42:56.3813279Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T05:42:56.3814914Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/skillgap/skillgap
+2026-12-06T05:42:56.3873098Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T05:42:56.3876959Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T05:42:56.4270039Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T05:42:56.4303092Z http.https://github.com/.extraheader
+2026-12-06T05:42:56.4326861Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-06T05:42:56.4376284Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T05:42:56.4773212Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T05:42:56.4828144Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T05:42:56.5338237Z Cleaning up orphan processes
+2026-12-06T05:42:56.5744851Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, nrwl/nx-set-shas@v4, pnpm/action-setup@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

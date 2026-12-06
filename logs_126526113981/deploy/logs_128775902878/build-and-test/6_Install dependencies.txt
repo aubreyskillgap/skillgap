@@ -1,0 +1,184 @@
+﻿2026-12-06T08:08:48.6410411Z ##[group]Run pnpm install --frozen-lockfile
+2026-12-06T08:08:48.6411036Z [36;1mpnpm install --frozen-lockfile[0m
+2026-12-06T08:08:48.6449107Z shell: /usr/bin/bash -e {0}
+2026-12-06T08:08:48.6449353Z env:
+2026-12-06T08:08:48.6449566Z   NX_BASE: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T08:08:48.6449850Z   NX_HEAD: 71a77e7437061f1cc8fb15616cd7b716abfb88ab
+2026-12-06T08:08:48.6450133Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-06T08:08:48.6450396Z ##[endgroup]
+2026-12-06T08:08:48.9759624Z Scope: all 5 workspace projects
+2026-12-06T08:08:49.0806625Z Lockfile is up to date, resolution step is skipped
+2026-12-06T08:08:49.2452957Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T08:08:49.4323166Z Packages: +2552
+2026-12-06T08:08:49.4324484Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-06T08:08:50.2452781Z Progress: resolved 2552, reused 1333, downloaded 0, added 0
+2026-12-06T08:08:51.2457365Z Progress: resolved 2552, reused 1783, downloaded 0, added 0
+2026-12-06T08:08:52.2465741Z Progress: resolved 2552, reused 2481, downloaded 0, added 24
+2026-12-06T08:08:53.2476823Z Progress: resolved 2552, reused 2481, downloaded 0, added 129
+2026-12-06T08:08:54.2485829Z Progress: resolved 2552, reused 2481, downloaded 0, added 235
+2026-12-06T08:08:55.2492895Z Progress: resolved 2552, reused 2481, downloaded 0, added 383
+2026-12-06T08:08:56.2505963Z Progress: resolved 2552, reused 2481, downloaded 0, added 691
+2026-12-06T08:08:57.2510982Z Progress: resolved 2552, reused 2481, downloaded 0, added 1001
+2026-12-06T08:08:58.2510470Z Progress: resolved 2552, reused 2481, downloaded 0, added 1220
+2026-12-06T08:08:59.2514610Z Progress: resolved 2552, reused 2481, downloaded 0, added 1344
+2026-12-06T08:09:00.2522482Z Progress: resolved 2552, reused 2481, downloaded 0, added 1719
+2026-12-06T08:09:01.2529762Z Progress: resolved 2552, reused 2481, downloaded 0, added 1725
+2026-12-06T08:09:02.2539688Z Progress: resolved 2552, reused 2481, downloaded 0, added 1777
+2026-12-06T08:09:03.2545108Z Progress: resolved 2552, reused 2481, downloaded 0, added 1933
+2026-12-06T08:09:04.2551753Z Progress: resolved 2552, reused 2481, downloaded 0, added 2172
+2026-12-06T08:09:05.2555440Z Progress: resolved 2552, reused 2481, downloaded 0, added 2337
+2026-12-06T08:09:06.2565085Z Progress: resolved 2552, reused 2481, downloaded 0, added 2341
+2026-12-06T08:09:07.2571183Z Progress: resolved 2552, reused 2481, downloaded 0, added 2537
+2026-12-06T08:09:08.0604268Z Progress: resolved 2552, reused 2481, downloaded 0, added 2552, done
+2026-12-06T08:09:10.0413978Z 
+2026-12-06T08:09:10.0414866Z dependencies:
+2026-12-06T08:09:10.0415343Z + @bachs/sdk 1.0.0
+2026-12-06T08:09:10.0415840Z + @dnd-kit/core 6.3.1
+2026-12-06T08:09:10.0416227Z + @dnd-kit/modifiers 9.0.0
+2026-12-06T08:09:10.0416636Z + @dnd-kit/sortable 10.0.0
+2026-12-06T08:09:10.0417060Z + @dnd-kit/utilities 3.2.2
+2026-12-06T08:09:10.0417462Z + @hookform/resolvers 5.2.2
+2026-12-06T08:09:10.0417921Z + @nestjs/bullmq 11.0.4
+2026-12-06T08:09:10.0418338Z + @nestjs/cache-manager 3.1.0
+2026-12-06T08:09:10.0418695Z + @nestjs/common 11.1.13
+2026-12-06T08:09:10.0419056Z + @nestjs/config 4.0.3
+2026-12-06T08:09:10.0419414Z + @nestjs/core 11.1.13
+2026-12-06T08:09:10.0444631Z + @nestjs/event-emitter 3.0.1
+2026-12-06T08:09:10.0454935Z + @nestjs/jwt 11.0.2
+2026-12-06T08:09:10.0461614Z + @nestjs/mapped-types 2.1.0
+2026-12-06T08:09:10.0462134Z + @nestjs/passport 11.0.5
+2026-12-06T08:09:10.0462510Z + @nestjs/platform-express 11.1.13
+2026-12-06T08:09:10.0462876Z + @nestjs/platform-socket.io 11.1.13
+2026-12-06T08:09:10.0463241Z + @nestjs/schedule 6.1.1
+2026-12-06T08:09:10.0463547Z + @nestjs/swagger 11.2.6
+2026-12-06T08:09:10.0463854Z + @nestjs/throttler 6.5.0
+2026-12-06T08:09:10.0464173Z + @nestjs/websockets 11.1.13
+2026-12-06T08:09:10.0464500Z + @prisma/adapter-pg 7.3.0
+2026-12-06T08:09:10.0464833Z + @prisma/client 7.3.0
+2026-12-06T08:09:10.0465230Z + @react-native-masked-view/masked-view 0.3.2
+2026-12-06T08:09:10.0465666Z + @socket.io/redis-adapter 8.3.0
+2026-12-06T08:09:10.0466419Z + @tanstack/react-query 5.90.20
+2026-12-06T08:09:10.0466821Z + @tanstack/react-query-devtools 5.91.3
+2026-12-06T08:09:10.0467260Z + @tanstack/react-table 8.21.3
+2026-12-06T08:09:10.0467617Z + @types/pg 8.18.0
+2026-12-06T08:09:10.0467877Z + argon2 0.44.0
+2026-12-06T08:09:10.0468141Z + axios 1.13.5
+2026-12-06T08:09:10.0468415Z + axios-retry 4.5.0
+2026-12-06T08:09:10.0468702Z + bullmq 5.67.3
+2026-12-06T08:09:10.0468927Z + cache-manager 7.2.8
+2026-12-06T08:09:10.0469160Z + cache-manager-redis-yet 5.1.5
+2026-12-06T08:09:10.0469387Z + class-transformer 0.5.1
+2026-12-06T08:09:10.0469630Z + class-validator 0.14.3
+2026-12-06T08:09:10.0469869Z + class-variance-authority 0.7.1
+2026-12-06T08:09:10.0470095Z + cloudinary 2.9.0
+2026-12-06T08:09:10.0470282Z + clsx 2.1.1
+2026-12-06T08:09:10.0470441Z + cmdk 1.1.1
+2026-12-06T08:09:10.0470637Z + date-fns 3.6.0
+2026-12-06T08:09:10.0471558Z + embla-carousel-react 8.6.0
+2026-12-06T08:09:10.0471812Z + expo 54.0.33
+2026-12-06T08:09:10.0472083Z + expo-server-sdk 6.0.0
+2026-12-06T08:09:10.0472456Z + handlebars 4.7.8
+2026-12-06T08:09:10.0472723Z + input-otp 1.4.2
+2026-12-06T08:09:10.0472998Z + ioredis 5.9.2
+2026-12-06T08:09:10.0473284Z + lucide-react 0.562.0
+2026-12-06T08:09:10.0473628Z + multer 1.4.5-lts.2
+2026-12-06T08:09:10.0473913Z + next 16.0.11
+2026-12-06T08:09:10.0474200Z + next-themes 0.4.6
+2026-12-06T08:09:10.0474503Z + nodemailer 6.10.1
+2026-12-06T08:09:10.0474791Z + passport 0.7.0
+2026-12-06T08:09:10.0475093Z + passport-jwt 4.0.1
+2026-12-06T08:09:10.0475383Z + pg 8.18.0
+2026-12-06T08:09:10.0475637Z + radix-ui 1.4.3
+2026-12-06T08:09:10.0475886Z + react 19.1.0
+2026-12-06T08:09:10.0476161Z + react-day-picker 9.13.1
+2026-12-06T08:09:10.0476472Z + react-dom 19.1.0
+2026-12-06T08:09:10.0476753Z + react-fast-marquee 1.6.5
+2026-12-06T08:09:10.0477070Z + react-hook-form 7.71.1
+2026-12-06T08:09:10.0477639Z + react-icons 5.5.0
+2026-12-06T08:09:10.0478003Z + react-native 0.81.5
+2026-12-06T08:09:10.0478403Z + react-resizable-panels 3.0.6
+2026-12-06T08:09:10.0478778Z + react-scroll 1.9.3
+2026-12-06T08:09:10.0479087Z + react-simple-maps 3.0.0
+2026-12-06T08:09:10.0479431Z + recharts 2.15.4
+2026-12-06T08:09:10.0479724Z + redis 5.10.0
+2026-12-06T08:09:10.0480046Z + reflect-metadata 0.2.2
+2026-12-06T08:09:10.0480385Z + rxjs 7.8.2
+2026-12-06T08:09:10.0480706Z + simple-icons 15.22.0
+2026-12-06T08:09:10.0481203Z + socket.io 4.8.3
+2026-12-06T08:09:10.0481523Z + socket.io-client 4.8.3
+2026-12-06T08:09:10.0481802Z + sonner 2.0.7
+2026-12-06T08:09:10.0482086Z + tailwind-merge 3.4.0
+2026-12-06T08:09:10.0482382Z + ts-node 10.9.2
+2026-12-06T08:09:10.0482679Z + tslib 2.8.1
+2026-12-06T08:09:10.0482946Z + tsx 4.21.0
+2026-12-06T08:09:10.0483179Z + vaul 1.1.2
+2026-12-06T08:09:10.0483441Z + zod 4.3.6
+2026-12-06T08:09:10.0483678Z + zustand 5.0.11
+2026-12-06T08:09:10.0483848Z 
+2026-12-06T08:09:10.0483964Z devDependencies:
+2026-12-06T08:09:10.0484261Z + @biomejs/biome 2.3.8
+2026-12-06T08:09:10.0484555Z + @commitlint/cli 20.4.1
+2026-12-06T08:09:10.0484939Z + @commitlint/config-conventional 20.4.1
+2026-12-06T08:09:10.0485352Z + @eslint/js 9.39.2
+2026-12-06T08:09:10.0485647Z + @expo/cli 54.0.23
+2026-12-06T08:09:10.0485942Z + @nestjs/cli 11.0.16
+2026-12-06T08:09:10.0486267Z + @nestjs/schematics 11.0.9
+2026-12-06T08:09:10.0486560Z + @nestjs/testing 11.1.13
+2026-12-06T08:09:10.0486754Z + @nx/docker 22.3.3
+2026-12-06T08:09:10.0486941Z + @nx/eslint 22.3.3
+2026-12-06T08:09:10.0487120Z + @nx/expo 22.3.3
+2026-12-06T08:09:10.0487300Z + @nx/jest 22.3.3
+2026-12-06T08:09:10.0487474Z + @nx/next 22.3.3
+2026-12-06T08:09:10.0487671Z + @nx/react-native 22.3.3
+2026-12-06T08:09:10.0487867Z + @prisma/config 7.3.0
+2026-12-06T08:09:10.0488079Z + @tailwindcss/postcss 4.1.18
+2026-12-06T08:09:10.0488294Z + @types/express 5.0.6
+2026-12-06T08:09:10.0488478Z + @types/jest 30.0.0
+2026-12-06T08:09:10.0488666Z + @types/multer 2.0.0
+2026-12-06T08:09:10.0488856Z + @types/node 22.19.10
+2026-12-06T08:09:10.0489052Z + @types/nodemailer 7.0.9
+2026-12-06T08:09:10.0489263Z + @types/passport-jwt 4.0.1
+2026-12-06T08:09:10.0489471Z + @types/react 19.2.13
+2026-12-06T08:09:10.0489818Z + @types/react-dom 19.2.3
+2026-12-06T08:09:10.0490042Z + @types/react-scroll 1.8.10
+2026-12-06T08:09:10.0490291Z + @types/react-simple-maps 3.0.6
+2026-12-06T08:09:10.0490627Z + @types/supertest 6.0.3
+2026-12-06T08:09:10.0491106Z + babel-plugin-react-compiler 1.0.0
+2026-12-06T08:09:10.0491418Z + cross-env 10.1.0
+2026-12-06T08:09:10.0491670Z + eslint 8.57.1
+2026-12-06T08:09:10.0491976Z + eslint-config-prettier 10.1.8
+2026-12-06T08:09:10.0492339Z + eslint-plugin-prettier 5.5.5
+2026-12-06T08:09:10.0492627Z + globals 16.5.0
+2026-12-06T08:09:10.0492845Z + husky 9.1.7
+2026-12-06T08:09:10.0493067Z + jest 30.2.0
+2026-12-06T08:09:10.0493300Z + lint-staged 15.5.2
+2026-12-06T08:09:10.0493578Z + metro-config 0.83.3
+2026-12-06T08:09:10.0493849Z + metro-resolver 0.83.3
+2026-12-06T08:09:10.0494090Z + nx 22.3.3
+2026-12-06T08:09:10.0494321Z + postcss 8.5.6
+2026-12-06T08:09:10.0494549Z + prisma 7.3.0
+2026-12-06T08:09:10.0494786Z + supertest 7.2.2
+2026-12-06T08:09:10.0495039Z + tailwindcss 4.1.18
+2026-12-06T08:09:10.0495313Z + ts-loader 9.5.4
+2026-12-06T08:09:10.0495570Z + tsconfig-paths 4.2.0
+2026-12-06T08:09:10.0495851Z + tw-animate-css 1.4.0
+2026-12-06T08:09:10.0496123Z + typescript 5.9.3
+2026-12-06T08:09:10.0496398Z + typescript-eslint 8.55.0
+2026-12-06T08:09:10.0496578Z 
+2026-12-06T08:09:10.1387762Z apps/website prepare$ husky
+2026-12-06T08:09:10.1477010Z . prepare$ husky
+2026-12-06T08:09:10.1828913Z apps/website prepare: .git can't be found
+2026-12-06T08:09:10.1832906Z apps/website prepare: Done
+2026-12-06T08:09:10.2103402Z . prepare: Done
+2026-12-06T08:09:10.2132758Z ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+2026-12-06T08:09:10.2133507Z │                                                                              │
+2026-12-06T08:09:10.2134255Z │   Ignored build scripts: @nestjs/core@11.1.13, @parcel/watcher@2.5.6,        │
+2026-12-06T08:09:10.2135442Z │   @prisma/engines@7.3.0, @scarf/scarf@1.4.0, argon2@0.44.0, detox@20.47.0,   │
+2026-12-06T08:09:10.2136318Z │   dtrace-provider@0.8.8, esbuild@0.27.3, less@4.5.1,                         │
+2026-12-06T08:09:10.2137104Z │   msgpackr-extract@3.0.3, nx@22.3.3, prisma@7.3.0, sharp@0.34.5,             │
+2026-12-06T08:09:10.2137853Z │   unrs-resolver@1.11.1.                                                      │
+2026-12-06T08:09:10.2138626Z │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+2026-12-06T08:09:10.2139360Z │   to run scripts.                                                            │
+2026-12-06T08:09:10.2140015Z │                                                                              │
+2026-12-06T08:09:10.2140708Z ╰──────────────────────────────────────────────────────────────────────────────╯
+2026-12-06T08:09:10.2325869Z Done in 21.5s using pnpm v10.28.2

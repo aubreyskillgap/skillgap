@@ -25,8 +25,9 @@ WORKDIR /app/apps/api
 RUN npx prisma generate --schema ./prisma/schema.prisma
 WORKDIR /app
 
-# Build only the API app using npx nest (uses node_modules/.bin/nest)
-RUN cd apps/api && npx nest build
+# Build only the API app using pnpm (uses node_modules/.bin/nest)
+WORKDIR /app
+RUN cd apps/api && pnpm run build
 
 # ---------- Production ----------
 FROM node:24-alpine AS runner

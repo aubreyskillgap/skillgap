@@ -1,0 +1,140 @@
+npm warn Unknown project config "overrides.react-async-hook". This will stop working in the next major version of npm.
+npm warn Unknown project config "overrides."nativewind>tailwindcss"". This will stop working in the next major version of npm.
+
+> nx run @skillgap/web:build
+
+> @skillgap/web@2.2.0 build D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website
+> next build
+[33m[1m⚠[22m[39m Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\pnpm-lock.yaml
+[1m[38;2;173;127;168m▲ Next.js 16.1.6[39m[22m (Turbopack)
+[33m[1m⚠[22m[39m The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+[37m[1m [22m[39m Creating an optimized production build ...
+Found 12 warnings while optimizing generated CSS:
+Issue #1:
+[2m│   initial-value: 0;[22m
+[2m│ }[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap";[22m
+Issue #2:
+[2m│ }[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap";[22m
+Issue #3:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap";[22m
+Issue #4:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";[22m
+Issue #5:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";[22m
+Issue #6:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Gabriela&display=swap";[22m
+Issue #7:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Gabriela&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap";[22m
+Issue #8:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Gabriela&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";[22m
+Issue #9:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Gabriela&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap";[22m
+Issue #10:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Gabriela&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap";[22m
+Issue #11:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap";[22m
+[2m│ :root[data-theme-preset="brutalist"] {[22m
+Issue #12:
+[2m│ @import "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";[22m
+[2m│ @import "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap";[22m
+[2m│[22m @import "https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap";
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ :root[data-theme-preset="brutalist"] {[22m
+[2m│   --radius: 0px;[22m
+[32m[1m✓[22m[39m Compiled successfully in 73s
+[37m[1m [22m[39m Running TypeScript ...
+[37m[1m [22m[39m Collecting page data using 3 workers ...
+Error: NEXT_PUBLIC_API_BASE_URL is required. Set it at build time (staging: http://76.13.252.153:3501/api/v1, production: https://api.skillgap.co/api/v1).
+    at module evaluation [90m(D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website\[39m.next\server\chunks\09887_next_8bf41ccb._.js:8:47314[90m)[39m
+    at instantiateModule [90m(D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website\[39m.next\server\chunks\[turbopack]_runtime.js:740:9[90m)[39m
+    at instantiateRuntimeModule [90m(D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website\[39m.next\server\chunks\[turbopack]_runtime.js:768:12[90m)[39m
+    at getOrInstantiateRuntimeModule [90m(D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website\[39m.next\server\chunks\[turbopack]_runtime.js:781:12[90m)[39m
+    at Object.m [90m(D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website\[39m.next\server\chunks\[turbopack]_runtime.js:790:18[90m)[39m
+    at Object.<anonymous> [90m(D:\Work\work files\Clients\skillgap\skillgapMobile-main\skillgapMobile-main\updated-repo\apps\website\[39m.next\server\app\api\revalidate\public-settings\route.js:6:3[90m)[39m
+> Build error occurred
+Error: Failed to collect page data for /api/revalidate/public-settings
+    at [3mignore-listed frames[23m {
+  type: [32m'Error'[39m
+}
+[41m[30m ELIFECYCLE [39m[49m [31mCommand failed with exit code 1.[39m
+
+
+
+ NX   Running target build for project @skillgap/web failed
+
+Failed tasks:
+
+- @skillgap/web:build
+
+Hint: run the command with --verbose for more details.
+

@@ -1,0 +1,37 @@
+﻿2026-12-06T08:08:30.9245339Z ##[group]Run actions/setup-node@v4
+2026-12-06T08:08:30.9245598Z with:
+2026-12-06T08:08:30.9245765Z   node-version: 20
+2026-12-06T08:08:30.9245935Z   cache: pnpm
+2026-12-06T08:08:30.9246102Z   always-auth: false
+2026-12-06T08:08:30.9246285Z   check-latest: false
+2026-12-06T08:08:30.9248062Z   token: ***
+2026-12-06T08:08:30.9248226Z env:
+2026-12-06T08:08:30.9248411Z   NX_BASE: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T08:08:30.9248683Z   NX_HEAD: 71a77e7437061f1cc8fb15616cd7b716abfb88ab
+2026-12-06T08:08:30.9248965Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-06T08:08:30.9249209Z ##[endgroup]
+2026-12-06T08:08:31.0477594Z Attempting to download 20...
+2026-12-06T08:08:31.0563876Z (node:2233) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T08:08:31.0564815Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T08:08:31.5601987Z Acquiring 20.20.2 - x64 from https://github.com/actions/node-versions/releases/download/20.20.2-23521894959/node-20.20.2-linux-x64.tar.gz
+2026-12-06T08:08:31.9127067Z Extracting ...
+2026-12-06T08:08:31.9230474Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/fab91bdd-ce1c-4e81-97b2-122444ee81db -f /home/runner/work/_temp/fbef7ebf-cd24-4b66-8dcc-27a09d9c1976
+2026-12-06T08:08:32.4652383Z Adding to the cache ...
+2026-12-06T08:08:35.1993202Z ##[group]Environment details
+2026-12-06T08:08:35.3892488Z node: v20.20.2
+2026-12-06T08:08:35.3892866Z npm: 10.8.2
+2026-12-06T08:08:35.3893102Z yarn: 1.22.22
+2026-12-06T08:08:35.3893670Z ##[endgroup]
+2026-12-06T08:08:35.3908374Z [command]/home/runner/setup-pnpm/node_modules/.bin/pnpm store path --silent
+2026-12-06T08:08:35.6702854Z /home/runner/setup-pnpm/node_modules/.bin/store/v10
+2026-12-06T08:08:35.9266025Z Cache hit for: node-cache-Linux-x64-pnpm-88e9b3547b80f02380dc43d491711ff4a355b72e1dbd66beec97a3ba25c3af97
+2026-12-06T08:08:35.9367117Z (node:2233) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T08:08:37.1988429Z Received 20971520 of 502234430 (4.2%), 20.0 MBs/sec
+2026-12-06T08:08:38.2042007Z Received 167772160 of 502234430 (33.4%), 79.9 MBs/sec
+2026-12-06T08:08:39.2057401Z Received 339738624 of 502234430 (67.6%), 107.9 MBs/sec
+2026-12-06T08:08:40.2021258Z Received 398458880 of 502234430 (79.3%), 94.9 MBs/sec
+2026-12-06T08:08:41.1428671Z Received 502234430 of 502234430 (100.0%), 96.9 MBs/sec
+2026-12-06T08:08:41.1429190Z Cache Size: ~479 MB (502234430 B)
+2026-12-06T08:08:41.1529183Z [command]/usr/bin/tar -xf /home/runner/work/_temp/438bcec3-e7f2-434f-b5f2-d08f804c910e/cache.tzst -P -C /home/runner/work/skillgap/skillgap --use-compress-program unzstd
+2026-12-06T08:08:48.5579956Z Cache restored successfully
+2026-12-06T08:08:48.5790276Z Cache restored from key: node-cache-Linux-x64-pnpm-88e9b3547b80f02380dc43d491711ff4a355b72e1dbd66beec97a3ba25c3af97

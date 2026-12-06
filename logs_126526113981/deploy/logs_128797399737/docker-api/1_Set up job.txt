@@ -1,0 +1,37 @@
+﻿2026-12-06T09:42:57.5783607Z Current runner version: '2.338.2'
+2026-12-06T09:42:57.5819368Z ##[group]Runner Image Provisioner
+2026-12-06T09:42:57.5820929Z Hosted Compute Agent
+2026-12-06T09:42:57.5821780Z Version: 20261111.635
+2026-12-06T09:42:57.5823324Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T09:42:57.5824446Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T09:42:57.5825499Z Worker ID: {42700751-b6e9-4795-89ed-4fe58ab37d2b}
+2026-12-06T09:42:57.5826620Z Region: eastus
+2026-12-06T09:42:57.5827415Z Cloud: Azure
+2026-12-06T09:42:57.5828355Z ##[endgroup]
+2026-12-06T09:42:57.5830705Z ##[group]Operating System
+2026-12-06T09:42:57.5831787Z Ubuntu
+2026-12-06T09:42:57.5832672Z 26.04.1
+2026-12-06T09:42:57.5833554Z LTS
+2026-12-06T09:42:57.5834312Z ##[endgroup]
+2026-12-06T09:42:57.5835184Z ##[group]Runner Image
+2026-12-06T09:42:57.5836079Z Image: ubuntu-26.04
+2026-12-06T09:42:57.5837081Z Version: 20261129.15.1
+2026-12-06T09:42:57.5838748Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-06T09:42:57.5841624Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-06T09:42:57.5843201Z ##[endgroup]
+2026-12-06T09:42:57.5844958Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T09:42:57.5847963Z Actions: read
+2026-12-06T09:42:57.5848913Z Contents: read
+2026-12-06T09:42:57.5849782Z Metadata: read
+2026-12-06T09:42:57.5850825Z ##[endgroup]
+2026-12-06T09:42:57.5853799Z Secret source: Actions
+2026-12-06T09:42:57.5855163Z Cache mode: write
+2026-12-06T09:42:57.5856532Z Prepare workflow directory
+2026-12-06T09:42:57.6316865Z Prepare all required actions
+2026-12-06T09:42:57.6413535Z Getting action download info
+2026-12-06T09:42:57.8155446Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T09:42:57.9092293Z Download action repository 'docker/setup-buildx-action@v3' (SHA:8d2750c68a42422c14e847fe6c8ac0403b4cbd6f)
+2026-12-06T09:42:58.1122240Z Download action repository 'docker/login-action@v3' (SHA:c94ce9fb468520275223c153574b00df6fe4bcc9)
+2026-12-06T09:42:58.3544218Z Download action repository 'docker/metadata-action@v5' (SHA:c299e40c65443455700f0fdfc63efafe5b349051)
+2026-12-06T09:42:58.6813005Z Download action repository 'docker/build-push-action@v5' (SHA:ca052bb54ab0790a636c9b5f226502c73d547a25)
+2026-12-06T09:42:58.9727439Z Complete job name: docker-api

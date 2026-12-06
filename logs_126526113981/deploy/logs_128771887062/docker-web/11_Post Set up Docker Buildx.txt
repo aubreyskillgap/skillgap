@@ -1,0 +1,12 @@
+﻿2026-12-06T07:53:07.3824734Z Post job cleanup.
+2026-12-06T07:53:07.6372321Z ##[group]Removing builder
+2026-12-06T07:53:07.6380642Z (node:3859) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T07:53:07.6382033Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T07:53:07.7944770Z [command]/usr/bin/docker buildx rm builder-e5aff134-542f-4648-bb77-6e2fc270bb3d
+2026-12-06T07:53:25.4676425Z builder-e5aff134-542f-4648-bb77-6e2fc270bb3d removed
+2026-12-06T07:53:25.4713270Z ##[endgroup]
+2026-12-06T07:53:25.4714429Z ##[group]Cleaning up certificates
+2026-12-06T07:53:25.4715427Z ##[endgroup]
+2026-12-06T07:53:25.4716271Z ##[group]Post cache
+2026-12-06T07:53:25.4717957Z State not set
+2026-12-06T07:53:25.4718840Z ##[endgroup]

@@ -1,0 +1,26 @@
+﻿2026-12-06T07:50:13.2630310Z ##[group]Run pnpm/action-setup@v4
+2026-12-06T07:50:13.2630584Z with:
+2026-12-06T07:50:13.2630793Z   dest: ~/setup-pnpm
+2026-12-06T07:50:13.2631008Z   run_install: null
+2026-12-06T07:50:13.2631215Z   cache: false
+2026-12-06T07:50:13.2631449Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-06T07:50:13.2631719Z   package_json_file: package.json
+2026-12-06T07:50:13.2631958Z   standalone: false
+2026-12-06T07:50:13.2632179Z env:
+2026-12-06T07:50:13.2632398Z   NX_BASE: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T07:50:13.2632717Z   NX_HEAD: e4ed7d6939ceacadda420980429ef4807820da7a
+2026-12-06T07:50:13.2632989Z ##[endgroup]
+2026-12-06T07:50:13.3796308Z ##[group]Running self-installer...
+2026-12-06T07:50:13.8114682Z (node:2223) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T07:50:13.8115817Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T07:50:13.9305227Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T07:50:13.9379997Z Packages: +1
+2026-12-06T07:50:13.9380528Z +
+2026-12-06T07:50:14.4429573Z Progress: resolved 1, reused 0, downloaded 1, added 1, done
+2026-12-06T07:50:14.6362996Z 
+2026-12-06T07:50:14.6363321Z dependencies:
+2026-12-06T07:50:14.6363718Z + pnpm 10.28.2 (12.26.0 is available)
+2026-12-06T07:50:14.6363997Z 
+2026-12-06T07:50:14.6429793Z Done in 1.1s
+2026-12-06T07:50:14.6618097Z ##[endgroup]
+2026-12-06T07:50:14.6618466Z Installation Completed!

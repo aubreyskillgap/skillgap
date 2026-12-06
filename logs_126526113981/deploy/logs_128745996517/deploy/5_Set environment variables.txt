@@ -1,0 +1,10 @@
+﻿2026-12-06T05:49:42.2458827Z ##[group]Run if [[ "main" == "main" ]]; then
+2026-12-06T05:49:42.2459525Z [36;1mif [[ "main" == "main" ]]; then[0m
+2026-12-06T05:49:42.2460062Z [36;1m  echo "env=prod" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2460934Z [36;1m  echo "target=/var/www/***/prod" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2461443Z [36;1melse[0m
+2026-12-06T05:49:42.2462090Z [36;1m  echo "env=staging" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2462762Z [36;1m  echo "target=/var/www/***/staging" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2463254Z [36;1mfi[0m
+2026-12-06T05:49:42.2492360Z shell: /usr/bin/bash -e {0}
+2026-12-06T05:49:42.2492940Z ##[endgroup]

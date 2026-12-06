@@ -758,7 +758,7 @@ export class PaymentsService {
             console.log('✅ WITHDRAWAL - Account validated successfully:', accountName);
           } else if (resolution.resolution_status === 'unsupported') {
             // Bank doesn't support resolution - use provided name
-            accountName = dto.accountName || `${user.firstName} ${user.lastName}`.trim();
+            accountName = dto.accountName || `${user.firstname} ${user.lastname}`.trim();
             console.log('⚠️ WITHDRAWAL - Resolution unsupported, using provided name:', accountName);
             
             if (!accountName || accountName.trim() === '') {

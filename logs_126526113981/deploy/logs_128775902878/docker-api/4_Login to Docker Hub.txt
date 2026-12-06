@@ -1,0 +1,10 @@
+﻿2026-12-06T08:09:24.0186370Z ##[group]Run docker/login-action@v3
+2026-12-06T08:09:24.0186561Z with:
+2026-12-06T08:09:24.0186931Z   username: ***
+2026-12-06T08:09:24.0187101Z   password: ***
+2026-12-06T08:09:24.0187222Z   logout: true
+2026-12-06T08:09:24.0187340Z ##[endgroup]
+2026-12-06T08:09:24.2147893Z Logging into docker.io...
+2026-12-06T08:09:24.2206774Z (node:2758) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T08:09:24.2207933Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T08:09:24.3683015Z Login Succeeded!

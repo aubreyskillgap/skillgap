@@ -1,0 +1,332 @@
+﻿2026-12-06T05:49:34.3147348Z Current runner version: '2.338.2'
+2026-12-06T05:49:34.3176472Z ##[group]Runner Image Provisioner
+2026-12-06T05:49:34.3177686Z Hosted Compute Agent
+2026-12-06T05:49:34.3178424Z Version: 20261111.635
+2026-12-06T05:49:34.3179248Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T05:49:34.3180154Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T05:49:34.3181013Z Worker ID: {b33e261a-04b6-4c23-90c5-5500db6c334a}
+2026-12-06T05:49:34.3182208Z Region: westus3
+2026-12-06T05:49:34.3183036Z Cloud: Azure
+2026-12-06T05:49:34.3183735Z ##[endgroup]
+2026-12-06T05:49:34.3185818Z ##[group]Operating System
+2026-12-06T05:49:34.3186651Z Ubuntu
+2026-12-06T05:49:34.3187369Z 26.04.1
+2026-12-06T05:49:34.3188068Z LTS
+2026-12-06T05:49:34.3188733Z ##[endgroup]
+2026-12-06T05:49:34.3189430Z ##[group]Runner Image
+2026-12-06T05:49:34.3190258Z Image: ubuntu-26.04
+2026-12-06T05:49:34.3190957Z Version: 20261129.15.1
+2026-12-06T05:49:34.3192707Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-06T05:49:34.3194396Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-06T05:49:34.3195503Z ##[endgroup]
+2026-12-06T05:49:34.3196920Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T05:49:34.3199573Z Contents: read
+2026-12-06T05:49:34.3200255Z Metadata: read
+2026-12-06T05:49:34.3200913Z Packages: read
+2026-12-06T05:49:34.3201564Z ##[endgroup]
+2026-12-06T05:49:34.3204344Z Secret source: Actions
+2026-12-06T05:49:34.3205438Z Cache mode: write
+2026-12-06T05:49:34.3206308Z Prepare workflow directory
+2026-12-06T05:49:34.3565727Z Prepare all required actions
+2026-12-06T05:49:34.3645239Z Getting action download info
+2026-12-06T05:49:34.7017786Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T05:49:34.8040021Z Download action repository 'appleboy/scp-action@v0.1.7' (SHA:917f8b81dfc1ccd331fef9e2d61bdc6c8be94634)
+2026-12-06T05:49:35.2204020Z Download action repository 'appleboy/ssh-action@v1.0.3' (SHA:029f5b4aeeeb58fdfe1410a5d17f967dacf36262)
+2026-12-06T05:49:35.8952792Z Complete job name: deploy
+2026-12-06T05:49:35.9538487Z ##[group]Build container for action use: '/home/runner/work/_actions/appleboy/scp-action/v0.1.7/Dockerfile'.
+2026-12-06T05:49:35.9735357Z ##[command]/usr/bin/docker build -t ed56f0:3384d985ee90431186c024218ef6af94 -f "/home/runner/work/_actions/appleboy/scp-action/v0.1.7/Dockerfile" "/home/runner/work/_actions/appleboy/scp-action/v0.1.7"
+2026-12-06T05:49:36.7603999Z #0 building with "default" instance using docker driver
+2026-12-06T05:49:36.7604910Z 
+2026-12-06T05:49:36.7605273Z #1 [internal] load build definition from Dockerfile
+2026-12-06T05:49:36.7606302Z #1 transferring dockerfile: 150B 0.0s done
+2026-12-06T05:49:36.7607083Z #1 DONE 0.0s
+2026-12-06T05:49:36.7607502Z 
+2026-12-06T05:49:36.7607967Z #2 [internal] load metadata for ghcr.io/appleboy/drone-scp:1.6.14
+2026-12-06T05:49:37.7545549Z #2 DONE 1.1s
+2026-12-06T05:49:37.9851240Z 
+2026-12-06T05:49:37.9852985Z #3 [internal] load .dockerignore
+2026-12-06T05:49:37.9854915Z #3 transferring context: 2B done
+2026-12-06T05:49:37.9856391Z #3 DONE 0.0s
+2026-12-06T05:49:37.9857030Z 
+2026-12-06T05:49:37.9857615Z #4 [internal] load build context
+2026-12-06T05:49:37.9859767Z #4 transferring context: 187B done
+2026-12-06T05:49:37.9861166Z #4 DONE 0.0s
+2026-12-06T05:49:37.9861967Z 
+2026-12-06T05:49:37.9863704Z #5 [1/2] FROM ghcr.io/appleboy/drone-scp:1.6.14@sha256:0e0597678b948b0aa09888c66ac75af904cce81baf6af955208527d259c61818
+2026-12-06T05:49:37.9867415Z #5 resolve ghcr.io/appleboy/drone-scp:1.6.14@sha256:0e0597678b948b0aa09888c66ac75af904cce81baf6af955208527d259c61818 0.0s done
+2026-12-06T05:49:37.9907954Z #5 sha256:103b78775db928290fb85c370d3e47361a507a82b3b7c69c628783e018a9ffb8 0B / 2.49MB 0.2s
+2026-12-06T05:49:38.0931289Z #5 sha256:103b78775db928290fb85c370d3e47361a507a82b3b7c69c628783e018a9ffb8 2.49MB / 2.49MB 0.2s done
+2026-12-06T05:49:38.0933225Z #5 sha256:a7e706a435c2a53ff172ba5b50e2a06c2eaf63d2f764bdaabcca52d378beeb35 1.20kB / 1.20kB 0.2s done
+2026-12-06T05:49:38.0935428Z #5 sha256:c5ff66ca7e6bad6eb2c1b483c6c580ef147d04552f3bba4b13ac1b05cf474013 125B / 125B 0.2s done
+2026-12-06T05:49:38.0937210Z #5 sha256:57fce42a8fe3138af514e9b1be611ec437fe87def8a6946cad1d6b7608188ce2 0B / 284.84kB 0.2s
+2026-12-06T05:49:38.2016628Z #5 sha256:57fce42a8fe3138af514e9b1be611ec437fe87def8a6946cad1d6b7608188ce2 284.84kB / 284.84kB 0.3s done
+2026-12-06T05:49:38.2018087Z #5 sha256:1207c741d8c9b028d98c4006013f9de959da3c55f85b91ed5e4583438a0112ca 3.38MB / 3.38MB 0.2s done
+2026-12-06T05:49:38.3203602Z #5 extracting sha256:1207c741d8c9b028d98c4006013f9de959da3c55f85b91ed5e4583438a0112ca 0.1s done
+2026-12-06T05:49:38.3205286Z #5 extracting sha256:57fce42a8fe3138af514e9b1be611ec437fe87def8a6946cad1d6b7608188ce2 0.0s done
+2026-12-06T05:49:38.3207591Z #5 DONE 0.5s
+2026-12-06T05:49:38.5075306Z 
+2026-12-06T05:49:38.5076817Z #5 [1/2] FROM ghcr.io/appleboy/drone-scp:1.6.14@sha256:0e0597678b948b0aa09888c66ac75af904cce81baf6af955208527d259c61818
+2026-12-06T05:49:38.5078142Z #5 extracting sha256:a7e706a435c2a53ff172ba5b50e2a06c2eaf63d2f764bdaabcca52d378beeb35 done
+2026-12-06T05:49:38.5079309Z #5 extracting sha256:c5ff66ca7e6bad6eb2c1b483c6c580ef147d04552f3bba4b13ac1b05cf474013 done
+2026-12-06T05:49:38.5080224Z #5 extracting sha256:103b78775db928290fb85c370d3e47361a507a82b3b7c69c628783e018a9ffb8 0.0s done
+2026-12-06T05:49:38.5080981Z #5 DONE 0.6s
+2026-12-06T05:49:38.5081269Z 
+2026-12-06T05:49:38.5081500Z #6 [2/2] COPY entrypoint.sh /bin/entrypoint.sh
+2026-12-06T05:49:38.6281426Z #6 DONE 0.1s
+2026-12-06T05:49:38.6282450Z 
+2026-12-06T05:49:38.6282746Z #7 exporting to image
+2026-12-06T05:49:38.6283316Z #7 exporting layers 0.0s done
+2026-12-06T05:49:38.6284256Z #7 exporting manifest sha256:ff21c8703a35e29ac0081d191af45b954f78d5e6185986f3f887356aebfa3d01 done
+2026-12-06T05:49:38.6285315Z #7 exporting config sha256:0cb5dc97720799d7b64fc16ac7c346fec8ab19c0f86ca210e6ba6c6774e1b6a5 done
+2026-12-06T05:49:38.6286220Z #7 exporting attestation manifest sha256:8830329bb5bcae91612f0ddc960a8dab1c39b2b18ecb734c3caee2e825c5fc91 0.0s done
+2026-12-06T05:49:38.6287907Z #7 exporting manifest list sha256:26687369049b65b6bdf1ca366df77e38dda0b4f38316d0d7437c302635fc378d done
+2026-12-06T05:49:38.6289180Z #7 naming to docker.io/library/ed56f0:3384d985ee90431186c024218ef6af94 done
+2026-12-06T05:49:38.6290076Z #7 unpacking to docker.io/library/ed56f0:3384d985ee90431186c024218ef6af94 0.0s done
+2026-12-06T05:49:38.6291120Z #7 DONE 0.1s
+2026-12-06T05:49:38.6942737Z ##[endgroup]
+2026-12-06T05:49:38.6983419Z ##[group]Build container for action use: '/home/runner/work/_actions/appleboy/ssh-action/v1.0.3/Dockerfile'.
+2026-12-06T05:49:38.6985143Z ##[command]/usr/bin/docker build -t ed56f0:496bfed23e5f4b1e9175d787bc757e42 -f "/home/runner/work/_actions/appleboy/ssh-action/v1.0.3/Dockerfile" "/home/runner/work/_actions/appleboy/ssh-action/v1.0.3"
+2026-12-06T05:49:38.9827709Z #0 building with "default" instance using docker driver
+2026-12-06T05:49:38.9828251Z 
+2026-12-06T05:49:38.9828581Z #1 [internal] load build definition from Dockerfile
+2026-12-06T05:49:38.9829321Z #1 transferring dockerfile: 149B done
+2026-12-06T05:49:38.9829868Z #1 DONE 0.0s
+2026-12-06T05:49:38.9830122Z 
+2026-12-06T05:49:38.9830446Z #2 [internal] load metadata for ghcr.io/appleboy/drone-ssh:1.7.3
+2026-12-06T05:49:39.9210670Z #2 DONE 1.1s
+2026-12-06T05:49:40.1391049Z 
+2026-12-06T05:49:40.1393046Z #3 [internal] load .dockerignore
+2026-12-06T05:49:40.1393718Z #3 transferring context: 2B done
+2026-12-06T05:49:40.1394610Z #3 DONE 0.0s
+2026-12-06T05:49:40.1394856Z 
+2026-12-06T05:49:40.1396316Z #4 [internal] load build context
+2026-12-06T05:49:40.1396784Z #4 transferring context: 108B done
+2026-12-06T05:49:40.1397270Z #4 DONE 0.0s
+2026-12-06T05:49:40.1397483Z 
+2026-12-06T05:49:40.1397977Z #5 [1/2] FROM ghcr.io/appleboy/drone-ssh:1.7.3@sha256:179cbd253771007f2ebcaf7a3860afe059207351de1f3378efafac93bd310158
+2026-12-06T05:49:40.1398963Z #5 resolve ghcr.io/appleboy/drone-ssh:1.7.3@sha256:179cbd253771007f2ebcaf7a3860afe059207351de1f3378efafac93bd310158 0.0s done
+2026-12-06T05:49:40.1400301Z #5 sha256:47353a6f9201a145b687290e5ae0278ac269faf4bb61bee3e9246c37a8d74277 2.44MB / 2.44MB 0.1s done
+2026-12-06T05:49:40.2418661Z #5 sha256:7e20f48a19643465f486f59127b8f4e0f4114bedc8bd5260fb4f92d5fda95f1c 1.20kB / 1.20kB 0.2s done
+2026-12-06T05:49:40.2419939Z #5 sha256:066e5b821e26d8313055e0314c056e6c297847bcf963e5df10e7aa03107f2246 125B / 125B 0.2s done
+2026-12-06T05:49:40.2421537Z #5 sha256:654aaee5654be60f81172539ecd74485cf8bbe2e9137bab0d429862c31c676f6 284.83kB / 284.83kB 0.2s done
+2026-12-06T05:49:40.2422812Z #5 extracting sha256:654aaee5654be60f81172539ecd74485cf8bbe2e9137bab0d429862c31c676f6
+2026-12-06T05:49:40.3848321Z #5 extracting sha256:654aaee5654be60f81172539ecd74485cf8bbe2e9137bab0d429862c31c676f6 0.0s done
+2026-12-06T05:49:40.3849961Z #5 extracting sha256:7e20f48a19643465f486f59127b8f4e0f4114bedc8bd5260fb4f92d5fda95f1c done
+2026-12-06T05:49:40.3851167Z #5 extracting sha256:066e5b821e26d8313055e0314c056e6c297847bcf963e5df10e7aa03107f2246 done
+2026-12-06T05:49:40.3852686Z #5 extracting sha256:47353a6f9201a145b687290e5ae0278ac269faf4bb61bee3e9246c37a8d74277 0.0s done
+2026-12-06T05:49:40.3853597Z #5 DONE 0.4s
+2026-12-06T05:49:40.3853910Z 
+2026-12-06T05:49:40.3854201Z #6 [2/2] COPY entrypoint.sh /bin/entrypoint.sh
+2026-12-06T05:49:40.3854851Z #6 DONE 0.0s
+2026-12-06T05:49:40.4898716Z 
+2026-12-06T05:49:40.4904894Z #7 exporting to image
+2026-12-06T05:49:40.4906880Z #7 exporting layers 0.0s done
+2026-12-06T05:49:40.4917764Z #7 exporting manifest sha256:090df2a310e5a9cd618b09f6a76ecdeff8f38a1e71c70892bb3d107a93c9a977 done
+2026-12-06T05:49:40.4919603Z #7 exporting config sha256:f9e3cded4ed7a5bedad2305b9ef0a16cb07e4996bdfba1f86df2e5e7d9ca0b7f done
+2026-12-06T05:49:40.4921511Z #7 exporting attestation manifest sha256:bde9d41d7af471147e472d300fe1455126aa980d035b8388af735007faecdd57 0.0s done
+2026-12-06T05:49:40.4923366Z #7 exporting manifest list sha256:c1359da4385f9e8015456decf05a298dfee16e4762b3997c406cdef19c6f0bbc done
+2026-12-06T05:49:40.4924673Z #7 naming to docker.io/library/ed56f0:496bfed23e5f4b1e9175d787bc757e42 done
+2026-12-06T05:49:40.4925716Z #7 unpacking to docker.io/library/ed56f0:496bfed23e5f4b1e9175d787bc757e42 0.0s done
+2026-12-06T05:49:40.4927161Z #7 DONE 0.1s
+2026-12-06T05:49:40.5446244Z ##[endgroup]
+2026-12-06T05:49:40.5790146Z ##[group]Run actions/checkout@v4
+2026-12-06T05:49:40.5790915Z with:
+2026-12-06T05:49:40.5791384Z   ref: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:49:40.5792456Z   repository: aubrey***/***
+2026-12-06T05:49:40.5795446Z   token: ***
+2026-12-06T05:49:40.5795844Z   ssh-strict: true
+2026-12-06T05:49:40.5796268Z   ssh-user: git
+2026-12-06T05:49:40.5796657Z   persist-credentials: true
+2026-12-06T05:49:40.5797074Z   clean: true
+2026-12-06T05:49:40.5797486Z   sparse-checkout-cone-mode: true
+2026-12-06T05:49:40.5797979Z   fetch-depth: 1
+2026-12-06T05:49:40.5798343Z   fetch-tags: false
+2026-12-06T05:49:40.5798760Z   show-progress: true
+2026-12-06T05:49:40.5799108Z   lfs: false
+2026-12-06T05:49:40.5799945Z   submodules: false
+2026-12-06T05:49:40.5800363Z   set-safe-directory: true
+2026-12-06T05:49:40.5800950Z   allow-unsafe-pr-checkout: false
+2026-12-06T05:49:40.5801697Z ##[endgroup]
+2026-12-06T05:49:40.8990486Z Syncing repository: aubrey***/***
+2026-12-06T05:49:40.8994160Z ##[group]Getting Git version info
+2026-12-06T05:49:40.8995300Z Working directory is '/home/runner/work/***/***'
+2026-12-06T05:49:40.8996576Z [command]/usr/bin/git version
+2026-12-06T05:49:40.8997245Z git version 2.56.1
+2026-12-06T05:49:40.8999277Z ##[endgroup]
+2026-12-06T05:49:40.9006494Z Temporarily overriding HOME='/home/runner/work/_temp/daed1fce-4a9e-4042-a7dc-d6fd490c51a1' before making global git config changes
+2026-12-06T05:49:40.9007844Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T05:49:40.9009155Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/***/***
+2026-12-06T05:49:40.9077398Z Deleting the contents of '/home/runner/work/***/***'
+2026-12-06T05:49:40.9080796Z ##[group]Initializing the repository
+2026-12-06T05:49:40.9087199Z [command]/usr/bin/git init /home/runner/work/***/***
+2026-12-06T05:49:40.9205872Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-06T05:49:40.9207026Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-06T05:49:40.9207904Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-06T05:49:40.9208656Z hint: call:
+2026-12-06T05:49:40.9209272Z hint:
+2026-12-06T05:49:40.9209805Z hint: 	git config --global init.defaultBranch <name>
+2026-12-06T05:49:40.9210296Z hint:
+2026-12-06T05:49:40.9210761Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-06T05:49:40.9211472Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-06T05:49:40.9212176Z hint:
+2026-12-06T05:49:40.9212589Z hint: 	git branch -m <name>
+2026-12-06T05:49:40.9212987Z hint:
+2026-12-06T05:49:40.9213577Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-06T05:49:40.9227893Z Initialized empty Git repository in /home/runner/work/***/***/.git/
+2026-12-06T05:49:40.9241197Z [command]/usr/bin/git remote add origin https://github.com/aubrey***/***
+2026-12-06T05:49:40.9310864Z ##[endgroup]
+2026-12-06T05:49:40.9311944Z ##[group]Disabling automatic garbage collection
+2026-12-06T05:49:40.9317031Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-06T05:49:40.9369155Z ##[endgroup]
+2026-12-06T05:49:40.9370249Z ##[group]Setting up auth
+2026-12-06T05:49:40.9381997Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T05:49:40.9427964Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T05:49:40.9985052Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T05:49:41.0032099Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T05:49:41.0295956Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T05:49:41.0332242Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T05:49:41.0587545Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-06T05:49:41.0655133Z ##[endgroup]
+2026-12-06T05:49:41.0656335Z ##[group]Fetching the repository
+2026-12-06T05:49:41.0666049Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:49:42.1256636Z From https://github.com/aubrey***/***
+2026-12-06T05:49:42.1257610Z  * branch            da5a30a4046d55e0ed98443d7b60e2453bba9bf2 -> FETCH_HEAD
+2026-12-06T05:49:42.1261142Z ##[endgroup]
+2026-12-06T05:49:42.1262402Z ##[group]Determining the checkout info
+2026-12-06T05:49:42.1263763Z ##[endgroup]
+2026-12-06T05:49:42.1270216Z [command]/usr/bin/git sparse-checkout disable
+2026-12-06T05:49:42.1326339Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-06T05:49:42.1362296Z ##[group]Checking out the ref
+2026-12-06T05:49:42.1367425Z [command]/usr/bin/git checkout --progress --force da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:49:42.2118656Z Note: switching to 'da5a30a4046d55e0ed98443d7b60e2453bba9bf2'.
+2026-12-06T05:49:42.2119105Z 
+2026-12-06T05:49:42.2119777Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-06T05:49:42.2120681Z changes and commit them, and you can discard any commits you make in this
+2026-12-06T05:49:42.2121753Z state without impacting any branches by switching back to a branch.
+2026-12-06T05:49:42.2122453Z 
+2026-12-06T05:49:42.2123248Z If you want to create a new branch to retain commits you create, you may
+2026-12-06T05:49:42.2124112Z do so (now or later) by using -c with the switch command. Example:
+2026-12-06T05:49:42.2124572Z 
+2026-12-06T05:49:42.2124854Z   git switch -c <new-branch-name>
+2026-12-06T05:49:42.2125229Z 
+2026-12-06T05:49:42.2125544Z Or undo this operation with:
+2026-12-06T05:49:42.2125878Z 
+2026-12-06T05:49:42.2126090Z   git switch -
+2026-12-06T05:49:42.2126561Z 
+2026-12-06T05:49:42.2127132Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-06T05:49:42.2127608Z 
+2026-12-06T05:49:42.2128000Z HEAD is now at da5a30a fix: add axios and axios-retry to package.json files
+2026-12-06T05:49:42.2133815Z ##[endgroup]
+2026-12-06T05:49:42.2190108Z [command]/usr/bin/git log -1 --format=%H
+2026-12-06T05:49:42.2218068Z da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:49:42.2458851Z ##[group]Run if [[ "main" == "main" ]]; then
+2026-12-06T05:49:42.2459529Z [36;1mif [[ "main" == "main" ]]; then[0m
+2026-12-06T05:49:42.2460064Z [36;1m  echo "env=prod" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2460938Z [36;1m  echo "target=/var/www/***/prod" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2461446Z [36;1melse[0m
+2026-12-06T05:49:42.2462096Z [36;1m  echo "env=staging" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2462765Z [36;1m  echo "target=/var/www/***/staging" >> $GITHUB_OUTPUT[0m
+2026-12-06T05:49:42.2463256Z [36;1mfi[0m
+2026-12-06T05:49:42.2492380Z shell: /usr/bin/bash -e {0}
+2026-12-06T05:49:42.2492944Z ##[endgroup]
+2026-12-06T05:49:42.2715035Z ##[group]Run appleboy/scp-action@v0.1.7
+2026-12-06T05:49:42.2715527Z with:
+2026-12-06T05:49:42.2716130Z   host: ***
+2026-12-06T05:49:42.2716566Z   username: ***
+2026-12-06T05:49:42.2718753Z   key: ***
+
+2026-12-06T05:49:42.2719154Z   passphrase: ***
+2026-12-06T05:49:42.2719679Z   source: docker-compose.prod.yml,scripts/deploy.sh,docker/
+2026-12-06T05:49:42.2720267Z   target: /var/www/***/prod
+2026-12-06T05:49:42.2720752Z   port: 22
+2026-12-06T05:49:42.2721120Z   timeout: 30s
+2026-12-06T05:49:42.2721577Z   command_timeout: 10m
+2026-12-06T05:49:42.2722121Z   use_insecure_cipher: false
+2026-12-06T05:49:42.2722578Z   rm: false
+2026-12-06T05:49:42.2722936Z   debug: false
+2026-12-06T05:49:42.2723386Z   strip_components: 0
+2026-12-06T05:49:42.2723774Z   overwrite: false
+2026-12-06T05:49:42.2724193Z   tar_dereference: false
+2026-12-06T05:49:42.2724578Z   tar_exec: tar
+2026-12-06T05:49:42.2725020Z   proxy_port: 22
+2026-12-06T05:49:42.2725392Z   proxy_timeout: 30s
+2026-12-06T05:49:42.2725959Z   proxy_use_insecure_cipher: false
+2026-12-06T05:49:42.2726440Z ##[endgroup]
+2026-12-06T05:49:42.2846586Z ##[command]/usr/bin/docker run --name ed56f03384d985ee90431186c024218ef6af94_12c45c --label ed56f0 --workdir /github/workspace --rm -e "INPUT_HOST" -e "INPUT_USERNAME" -e "INPUT_KEY" -e "INPUT_PASSPHRASE" -e "INPUT_SOURCE" -e "INPUT_TARGET" -e "INPUT_PORT" -e "INPUT_PASSWORD" -e "INPUT_TIMEOUT" -e "INPUT_COMMAND_TIMEOUT" -e "INPUT_KEY_PATH" -e "INPUT_FINGERPRINT" -e "INPUT_USE_INSECURE_CIPHER" -e "INPUT_RM" -e "INPUT_DEBUG" -e "INPUT_STRIP_COMPONENTS" -e "INPUT_OVERWRITE" -e "INPUT_TAR_DEREFERENCE" -e "INPUT_TAR_TMP_PATH" -e "INPUT_TAR_EXEC" -e "INPUT_PROXY_HOST" -e "INPUT_PROXY_PORT" -e "INPUT_PROXY_USERNAME" -e "INPUT_PROXY_PASSWORD" -e "INPUT_PROXY_PASSPHRASE" -e "INPUT_PROXY_TIMEOUT" -e "INPUT_PROXY_KEY" -e "INPUT_PROXY_KEY_PATH" -e "INPUT_PROXY_FINGERPRINT" -e "INPUT_PROXY_USE_INSECURE_CIPHER" -e "HOME" -e "GITHUB_JOB" -e "GITHUB_REF" -e "GITHUB_SHA" -e "GITHUB_REPOSITORY" -e "GITHUB_REPOSITORY_OWNER" -e "GITHUB_REPOSITORY_OWNER_ID" -e "GITHUB_RUN_ID" -e "GITHUB_RUN_NUMBER" -e "GITHUB_RETENTION_DAYS" -e "GITHUB_RUN_ATTEMPT" -e "GITHUB_ACTOR_ID" -e "GITHUB_ACTOR" -e "GITHUB_WORKFLOW" -e "GITHUB_HEAD_REF" -e "GITHUB_BASE_REF" -e "GITHUB_EVENT_NAME" -e "GITHUB_SERVER_URL" -e "GITHUB_API_URL" -e "GITHUB_GRAPHQL_URL" -e "GITHUB_REF_NAME" -e "GITHUB_REF_PROTECTED" -e "GITHUB_REF_TYPE" -e "GITHUB_WORKFLOW_REF" -e "GITHUB_WORKFLOW_SHA" -e "GITHUB_REPOSITORY_ID" -e "GITHUB_TRIGGERING_ACTOR" -e "GITHUB_WORKSPACE" -e "GITHUB_ACTION" -e "GITHUB_EVENT_PATH" -e "GITHUB_ACTION_REPOSITORY" -e "GITHUB_ACTION_REF" -e "GITHUB_PATH" -e "GITHUB_ENV" -e "GITHUB_STEP_SUMMARY" -e "GITHUB_STATE" -e "GITHUB_OUTPUT" -e "GITHUB_ARTIFACTS" -e "GITHUB_ARTIFACTS_LIST" -e "RUNNER_OS" -e "RUNNER_ARCH" -e "RUNNER_NAME" -e "RUNNER_ENVIRONMENT" -e "RUNNER_TOOL_CACHE" -e "RUNNER_TEMP" -e "RUNNER_WORKSPACE" -e "ACTIONS_RUNTIME_URL" -e "ACTIONS_RUNTIME_TOKEN" -e "ACTIONS_CACHE_URL" -e "ACTIONS_RESULTS_URL" -e "ACTIONS_CACHE_MODE" -e "ACTIONS_ORCHESTRATION_ID" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work/_temp":"/github/runner_temp" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" -v "/home/runner/work/_temp/_runner_file_commands":"/github/file_commands" -v "/home/runner/work/***/***":"/github/workspace" ed56f0:3384d985ee90431186c024218ef6af94
+2026-12-06T05:49:42.6415715Z drone-scp version: v1.6.14
+2026-12-06T05:49:42.6416823Z tar all files into /tmp/AcWvftZteC.tar.gz
+2026-12-06T05:49:45.5276220Z remote server os type is unix
+2026-12-06T05:49:45.5277331Z scp file to server.
+2026-12-06T05:49:49.1108092Z create folder /var/www/***/prod
+2026-12-06T05:49:50.9240511Z untar file AcWvftZteC.tar.gz
+2026-12-06T05:49:52.7668181Z remove file AcWvftZteC.tar.gz
+2026-12-06T05:49:54.5832844Z ===================================================
+2026-12-06T05:49:54.5834083Z ✅ Successfully executed transfer data to all host
+2026-12-06T05:49:54.5835347Z ===================================================
+2026-12-06T05:49:54.6812095Z ##[group]Run appleboy/ssh-action@v1.0.3
+2026-12-06T05:49:54.6812638Z with:
+2026-12-06T05:49:54.6813176Z   host: ***
+2026-12-06T05:49:54.6813612Z   username: ***
+2026-12-06T05:49:54.6815858Z   key: ***
+
+2026-12-06T05:49:54.6816273Z   passphrase: ***
+2026-12-06T05:49:54.6816754Z   envs: DOCKER_USERNAME,DOCKER_PASSWORD
+2026-12-06T05:49:54.6817600Z   script: echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+cd /var/www/***/prod
+chmod +x scripts/deploy.sh
+./scripts/deploy.sh prod
+
+2026-12-06T05:49:54.6818456Z   port: 22
+2026-12-06T05:49:54.6818828Z   timeout: 30s
+2026-12-06T05:49:54.6819270Z   command_timeout: 10m
+2026-12-06T05:49:54.6819710Z   proxy_port: 22
+2026-12-06T05:49:54.6820125Z   proxy_timeout: 30s
+2026-12-06T05:49:54.6820547Z env:
+2026-12-06T05:49:54.6820949Z   DOCKER_USERNAME: ***
+2026-12-06T05:49:54.6821413Z   DOCKER_PASSWORD: ***
+2026-12-06T05:49:54.6822041Z ##[endgroup]
+2026-12-06T05:49:54.6846651Z ##[command]/usr/bin/docker run --name ed56f0496bfed23e5f4b1e9175d787bc757e42_544bf5 --label ed56f0 --workdir /github/workspace --rm -e "DOCKER_USERNAME" -e "DOCKER_PASSWORD" -e "INPUT_HOST" -e "INPUT_USERNAME" -e "INPUT_KEY" -e "INPUT_PASSPHRASE" -e "INPUT_ENVS" -e "INPUT_SCRIPT" -e "INPUT_PORT" -e "INPUT_PASSWORD" -e "INPUT_SYNC" -e "INPUT_USE_INSECURE_CIPHER" -e "INPUT_CIPHER" -e "INPUT_TIMEOUT" -e "INPUT_COMMAND_TIMEOUT" -e "INPUT_KEY_PATH" -e "INPUT_FINGERPRINT" -e "INPUT_PROXY_HOST" -e "INPUT_PROXY_PORT" -e "INPUT_PROXY_USERNAME" -e "INPUT_PROXY_PASSWORD" -e "INPUT_PROXY_PASSPHRASE" -e "INPUT_PROXY_TIMEOUT" -e "INPUT_PROXY_KEY" -e "INPUT_PROXY_KEY_PATH" -e "INPUT_PROXY_FINGERPRINT" -e "INPUT_PROXY_CIPHER" -e "INPUT_PROXY_USE_INSECURE_CIPHER" -e "INPUT_SCRIPT_STOP" -e "INPUT_ENVS_FORMAT" -e "INPUT_DEBUG" -e "INPUT_ALLENVS" -e "INPUT_REQUEST_PTY" -e "HOME" -e "GITHUB_JOB" -e "GITHUB_REF" -e "GITHUB_SHA" -e "GITHUB_REPOSITORY" -e "GITHUB_REPOSITORY_OWNER" -e "GITHUB_REPOSITORY_OWNER_ID" -e "GITHUB_RUN_ID" -e "GITHUB_RUN_NUMBER" -e "GITHUB_RETENTION_DAYS" -e "GITHUB_RUN_ATTEMPT" -e "GITHUB_ACTOR_ID" -e "GITHUB_ACTOR" -e "GITHUB_WORKFLOW" -e "GITHUB_HEAD_REF" -e "GITHUB_BASE_REF" -e "GITHUB_EVENT_NAME" -e "GITHUB_SERVER_URL" -e "GITHUB_API_URL" -e "GITHUB_GRAPHQL_URL" -e "GITHUB_REF_NAME" -e "GITHUB_REF_PROTECTED" -e "GITHUB_REF_TYPE" -e "GITHUB_WORKFLOW_REF" -e "GITHUB_WORKFLOW_SHA" -e "GITHUB_REPOSITORY_ID" -e "GITHUB_TRIGGERING_ACTOR" -e "GITHUB_WORKSPACE" -e "GITHUB_ACTION" -e "GITHUB_EVENT_PATH" -e "GITHUB_ACTION_REPOSITORY" -e "GITHUB_ACTION_REF" -e "GITHUB_PATH" -e "GITHUB_ENV" -e "GITHUB_STEP_SUMMARY" -e "GITHUB_STATE" -e "GITHUB_OUTPUT" -e "GITHUB_ARTIFACTS" -e "GITHUB_ARTIFACTS_LIST" -e "RUNNER_OS" -e "RUNNER_ARCH" -e "RUNNER_NAME" -e "RUNNER_ENVIRONMENT" -e "RUNNER_TOOL_CACHE" -e "RUNNER_TEMP" -e "RUNNER_WORKSPACE" -e "ACTIONS_RUNTIME_URL" -e "ACTIONS_RUNTIME_TOKEN" -e "ACTIONS_CACHE_URL" -e "ACTIONS_RESULTS_URL" -e "ACTIONS_CACHE_MODE" -e "ACTIONS_ORCHESTRATION_ID" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work/_temp":"/github/runner_temp" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" -v "/home/runner/work/_temp/_runner_file_commands":"/github/file_commands" -v "/home/runner/work/***/***":"/github/workspace" ed56f0:496bfed23e5f4b1e9175d787bc757e42
+2026-12-06T05:49:54.8490274Z ======CMD======
+2026-12-06T05:49:54.8491483Z echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+2026-12-06T05:49:54.8492840Z cd /var/www/***/prod
+2026-12-06T05:49:54.8493424Z chmod +x scripts/deploy.sh
+2026-12-06T05:49:54.8494040Z ./scripts/deploy.sh prod
+2026-12-06T05:49:54.8494365Z 
+2026-12-06T05:49:54.8494586Z ======END======
+2026-12-06T05:49:57.4445923Z err: WARNING! Your credentials are stored unencrypted in '/home/***/.docker/config.json'.
+2026-12-06T05:49:57.4446931Z err: Configure a credential helper to remove this warning. See
+2026-12-06T05:49:57.4447674Z out: Login Succeeded
+2026-12-06T05:49:57.4448834Z err: https://docs.docker.com/go/credential-store/
+2026-12-06T05:49:57.4507655Z out: [1;33m🚀 Starting deployment for *** (Environment: prod)...[0m
+2026-12-06T05:49:57.4521059Z out: [0;32m✅ Config files synchronized via CD.[0m
+2026-12-06T05:49:57.4625138Z out: [0;32m✅ Pre-deploy backup directory is writable: /var/www/***/prod/backups[0m
+2026-12-06T05:49:57.4625995Z out: [1;33m📥 Pulling latest Docker images from Docker Hub...[0m
+2026-12-06T05:49:58.2693562Z err: time="2026-12-06T05:49:58Z" level=warning msg="/var/www/***/prod/docker-compose.prod.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+2026-12-06T05:49:58.3753527Z err:  Image exorcist02/***-web:latest Pulling 
+2026-12-06T05:49:58.3754665Z err:  Image exorcist02/***-api:latest Pulling 
+2026-12-06T05:49:58.9306020Z err:  Image exorcist02/***-api:latest pull access denied for exorcist02/***-api, repository does not exist or may require 'docker login' 
+2026-12-06T05:49:59.3388772Z err:  Image exorcist02/***-web:latest Pulled 
+2026-12-06T05:49:59.3756181Z err: time="2026-12-06T05:49:59Z" level=warning msg="WARNING: Some service image(s) must be built from source by running:\n    docker compose build api"
+2026-12-06T05:49:59.3763038Z err: Error response from daemon: pull access denied for exorcist02/***-api, repository does not exist or may require 'docker login'
+2026-12-06T05:49:59.3818393Z out: [0;31m❌ Failed to pull images from Docker Hub.[0m
+2026-12-06T05:49:59.3819264Z out: [1;33m  Check that:[0m
+2026-12-06T05:49:59.3820277Z out: [1;33m  1. CI workflow built and pushed images successfully[0m
+2026-12-06T05:49:59.3821042Z out: [1;33m  2. Docker is authenticated to Docker Hub[0m
+2026-12-06T05:49:59.3821771Z out: [1;33m  3. Images exist on Docker Hub[0m
+2026-12-06T05:49:59.3826651Z 2026/12/06 05:49:59 Process exited with status 1
+2026-12-06T05:49:59.4865731Z Post job cleanup.
+2026-12-06T05:49:59.5803934Z [command]/usr/bin/git version
+2026-12-06T05:49:59.5849053Z git version 2.56.1
+2026-12-06T05:49:59.5887165Z Temporarily overriding HOME='/home/runner/work/_temp/00c340e4-4493-46fc-bf44-d7a9601c7222' before making global git config changes
+2026-12-06T05:49:59.5888732Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T05:49:59.5893138Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/***/***
+2026-12-06T05:49:59.5941278Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T05:49:59.5983507Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T05:49:59.6279622Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T05:49:59.6321302Z http.https://github.com/.extraheader
+2026-12-06T05:49:59.6336936Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-06T05:49:59.6391322Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T05:49:59.6731715Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T05:49:59.6785711Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T05:49:59.7277236Z Cleaning up orphan processes
+2026-12-06T05:49:59.7664585Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,155 @@
+﻿2026-12-06T08:09:24.3851580Z ##[group]Run docker/metadata-action@v5
+2026-12-06T08:09:24.3851866Z with:
+2026-12-06T08:09:24.3852132Z   images: ***/***-api
+2026-12-06T08:09:24.3852542Z   tags: type=ref,event=branch
+type=sha,prefix={{branch}}-
+type=raw,value=latest,enable={{is_default_branch}}
+type=raw,value=staging,enable=false
+
+2026-12-06T08:09:24.3852987Z   context: workflow
+2026-12-06T08:09:24.3854680Z   github-token: ***
+2026-12-06T08:09:24.3854881Z ##[endgroup]
+2026-12-06T08:09:24.6239961Z (node:2780) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T08:09:24.6240697Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T08:09:24.9215222Z ##[group]Context info
+2026-12-06T08:09:24.9216031Z eventName: push
+2026-12-06T08:09:24.9218584Z sha: 71a77e7437061f1cc8fb15616cd7b716abfb88ab
+2026-12-06T08:09:24.9219152Z ref: refs/heads/main
+2026-12-06T08:09:24.9219756Z workflow: CI
+2026-12-06T08:09:24.9220207Z action: meta
+2026-12-06T08:09:24.9220836Z actor: devvpluggtech-star
+2026-12-06T08:09:24.9221278Z runNumber: 129
+2026-12-06T08:09:24.9221722Z runId: 47626315919
+2026-12-06T08:09:24.9222704Z commitDate: Sun Dec 06 2026 08:07:33 GMT+0000 (Coordinated Universal Time)
+2026-12-06T08:09:24.9223590Z ##[endgroup]
+2026-12-06T08:09:24.9224212Z ##[group]Processing images input
+2026-12-06T08:09:24.9225070Z name=***/***-api,enable=true
+2026-12-06T08:09:24.9225675Z ##[endgroup]
+2026-12-06T08:09:24.9236965Z ##[group]Processing tags input
+2026-12-06T08:09:24.9256865Z type=ref,event=branch,enable=true,priority=600
+2026-12-06T08:09:24.9286719Z type=raw,value=latest,enable={{is_default_branch}},priority=200
+2026-12-06T08:09:24.9296681Z type=raw,value=staging,enable=false,priority=200
+2026-12-06T08:09:24.9297077Z type=sha,prefix={{branch}}-,format=short,enable=true,priority=100
+2026-12-06T08:09:24.9297673Z ##[endgroup]
+2026-12-06T08:09:24.9298016Z ##[group]Processing flavor input
+2026-12-06T08:09:24.9298258Z latest=auto
+2026-12-06T08:09:24.9298443Z prefix=
+2026-12-06T08:09:24.9298663Z prefixLatest=false
+2026-12-06T08:09:24.9298869Z suffix=
+2026-12-06T08:09:24.9299039Z suffixLatest=false
+2026-12-06T08:09:24.9299368Z ##[endgroup]
+2026-12-06T08:09:24.9299700Z ##[group]Docker image version
+2026-12-06T08:09:24.9299918Z main
+2026-12-06T08:09:24.9300225Z ##[endgroup]
+2026-12-06T08:09:24.9300547Z ##[group]Docker tags
+2026-12-06T08:09:24.9300918Z ***/***-api:main
+2026-12-06T08:09:24.9301179Z ***/***-api:latest
+2026-12-06T08:09:24.9301401Z ***/***-api:main-71a77e7
+2026-12-06T08:09:24.9301751Z ##[endgroup]
+2026-12-06T08:09:24.9437424Z ##[group]Docker labels
+2026-12-06T08:09:24.9439695Z org.opencontainers.image.created=2026-12-06T08:09:24.923Z
+2026-12-06T08:09:24.9440236Z org.opencontainers.image.description=
+2026-12-06T08:09:24.9440661Z org.opencontainers.image.licenses=
+2026-12-06T08:09:24.9441162Z org.opencontainers.image.revision=71a77e7437061f1cc8fb15616cd7b716abfb88ab
+2026-12-06T08:09:24.9442635Z org.opencontainers.image.source=https://github.com/aubrey***/***
+2026-12-06T08:09:24.9443268Z org.opencontainers.image.title=***
+2026-12-06T08:09:24.9443808Z org.opencontainers.image.url=https://github.com/aubrey***/***
+2026-12-06T08:09:24.9444357Z org.opencontainers.image.version=main
+2026-12-06T08:09:24.9444961Z ##[endgroup]
+2026-12-06T08:09:24.9445559Z ##[group]Annotations
+2026-12-06T08:09:24.9446280Z manifest:org.opencontainers.image.created=2026-12-06T08:09:24.923Z
+2026-12-06T08:09:24.9446922Z manifest:org.opencontainers.image.description=
+2026-12-06T08:09:24.9447354Z manifest:org.opencontainers.image.licenses=
+2026-12-06T08:09:24.9447913Z manifest:org.opencontainers.image.revision=71a77e7437061f1cc8fb15616cd7b716abfb88ab
+2026-12-06T08:09:24.9448678Z manifest:org.opencontainers.image.source=https://github.com/aubrey***/***
+2026-12-06T08:09:24.9449255Z manifest:org.opencontainers.image.title=***
+2026-12-06T08:09:24.9449826Z manifest:org.opencontainers.image.url=https://github.com/aubrey***/***
+2026-12-06T08:09:24.9450394Z manifest:org.opencontainers.image.version=main
+2026-12-06T08:09:24.9451322Z ##[endgroup]
+2026-12-06T08:09:24.9451874Z ##[group]JSON output
+2026-12-06T08:09:24.9452215Z {
+2026-12-06T08:09:24.9452529Z   "tags": [
+2026-12-06T08:09:24.9452896Z     "***/***-api:main",
+2026-12-06T08:09:24.9453292Z     "***/***-api:latest",
+2026-12-06T08:09:24.9453676Z     "***/***-api:main-71a77e7"
+2026-12-06T08:09:24.9454084Z   ],
+2026-12-06T08:09:24.9454389Z   "tag-names": [
+2026-12-06T08:09:24.9454711Z     "main",
+2026-12-06T08:09:24.9455788Z     "latest",
+2026-12-06T08:09:24.9456257Z     "main-71a77e7"
+2026-12-06T08:09:24.9456578Z   ],
+2026-12-06T08:09:24.9457521Z   "labels": {
+2026-12-06T08:09:24.9457948Z     "org.opencontainers.image.created": "2026-12-06T08:09:24.923Z",
+2026-12-06T08:09:24.9458475Z     "org.opencontainers.image.description": "",
+2026-12-06T08:09:24.9458933Z     "org.opencontainers.image.licenses": "",
+2026-12-06T08:09:24.9459485Z     "org.opencontainers.image.revision": "71a77e7437061f1cc8fb15616cd7b716abfb88ab",
+2026-12-06T08:09:24.9460157Z     "org.opencontainers.image.source": "https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9460699Z     "org.opencontainers.image.title": "***",
+2026-12-06T08:09:24.9461375Z     "org.opencontainers.image.url": "https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9461859Z     "org.opencontainers.image.version": "main"
+2026-12-06T08:09:24.9462233Z   },
+2026-12-06T08:09:24.9462517Z   "annotations": [
+2026-12-06T08:09:24.9462910Z     "manifest:org.opencontainers.image.created=2026-12-06T08:09:24.923Z",
+2026-12-06T08:09:24.9463438Z     "manifest:org.opencontainers.image.description=",
+2026-12-06T08:09:24.9463935Z     "manifest:org.opencontainers.image.licenses=",
+2026-12-06T08:09:24.9464502Z     "manifest:org.opencontainers.image.revision=71a77e7437061f1cc8fb15616cd7b716abfb88ab",
+2026-12-06T08:09:24.9465311Z     "manifest:org.opencontainers.image.source=https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9465882Z     "manifest:org.opencontainers.image.title=***",
+2026-12-06T08:09:24.9466584Z     "manifest:org.opencontainers.image.url=https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9467100Z     "manifest:org.opencontainers.image.version=main"
+2026-12-06T08:09:24.9467424Z   ]
+2026-12-06T08:09:24.9467585Z }
+2026-12-06T08:09:24.9467966Z ##[endgroup]
+2026-12-06T08:09:24.9468311Z ##[group]Bake file definition (tags)
+2026-12-06T08:09:24.9468660Z {
+2026-12-06T08:09:24.9468834Z   "target": {
+2026-12-06T08:09:24.9469040Z     "docker-metadata-action": {
+2026-12-06T08:09:24.9469311Z       "tags": [
+2026-12-06T08:09:24.9469577Z         "***/***-api:main",
+2026-12-06T08:09:24.9469822Z         "***/***-api:latest",
+2026-12-06T08:09:24.9470116Z         "***/***-api:main-71a77e7"
+2026-12-06T08:09:24.9470377Z       ],
+2026-12-06T08:09:24.9470593Z       "args": {
+2026-12-06T08:09:24.9470890Z         "DOCKER_META_IMAGES": "***/***-api",
+2026-12-06T08:09:24.9471196Z         "DOCKER_META_VERSION": "main"
+2026-12-06T08:09:24.9471414Z       }
+2026-12-06T08:09:24.9471519Z     }
+2026-12-06T08:09:24.9471625Z   }
+2026-12-06T08:09:24.9471725Z }
+2026-12-06T08:09:24.9471948Z ##[endgroup]
+2026-12-06T08:09:24.9472217Z ##[group]Bake file definition (labels)
+2026-12-06T08:09:24.9472392Z {
+2026-12-06T08:09:24.9472559Z   "target": {
+2026-12-06T08:09:24.9472778Z     "docker-metadata-action": {
+2026-12-06T08:09:24.9473047Z       "labels": {
+2026-12-06T08:09:24.9473360Z         "org.opencontainers.image.created": "2026-12-06T08:09:24.923Z",
+2026-12-06T08:09:24.9473841Z         "org.opencontainers.image.description": "",
+2026-12-06T08:09:24.9474278Z         "org.opencontainers.image.licenses": "",
+2026-12-06T08:09:24.9474740Z         "org.opencontainers.image.revision": "71a77e7437061f1cc8fb15616cd7b716abfb88ab",
+2026-12-06T08:09:24.9475375Z         "org.opencontainers.image.source": "https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9475749Z         "org.opencontainers.image.title": "***",
+2026-12-06T08:09:24.9476015Z         "org.opencontainers.image.url": "https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9476483Z         "org.opencontainers.image.version": "main"
+2026-12-06T08:09:24.9476877Z       }
+2026-12-06T08:09:24.9477048Z     }
+2026-12-06T08:09:24.9477231Z   }
+2026-12-06T08:09:24.9477466Z }
+2026-12-06T08:09:24.9477893Z ##[endgroup]
+2026-12-06T08:09:24.9478308Z ##[group]Bake file definition (annotations)
+2026-12-06T08:09:24.9478591Z {
+2026-12-06T08:09:24.9478764Z   "target": {
+2026-12-06T08:09:24.9478997Z     "docker-metadata-action": {
+2026-12-06T08:09:24.9479267Z       "annotations": [
+2026-12-06T08:09:24.9479688Z         "manifest:org.opencontainers.image.created=2026-12-06T08:09:24.923Z",
+2026-12-06T08:09:24.9480156Z         "manifest:org.opencontainers.image.description=",
+2026-12-06T08:09:24.9480513Z         "manifest:org.opencontainers.image.licenses=",
+2026-12-06T08:09:24.9481063Z         "manifest:org.opencontainers.image.revision=71a77e7437061f1cc8fb15616cd7b716abfb88ab",
+2026-12-06T08:09:24.9481760Z         "manifest:org.opencontainers.image.source=https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9482293Z         "manifest:org.opencontainers.image.title=***",
+2026-12-06T08:09:24.9482674Z         "manifest:org.opencontainers.image.url=https://github.com/aubrey***/***",
+2026-12-06T08:09:24.9483070Z         "manifest:org.opencontainers.image.version=main"
+2026-12-06T08:09:24.9483252Z       ]
+2026-12-06T08:09:24.9483366Z     }
+2026-12-06T08:09:24.9483473Z   }
+2026-12-06T08:09:24.9483578Z }
+2026-12-06T08:09:24.9483784Z ##[endgroup]

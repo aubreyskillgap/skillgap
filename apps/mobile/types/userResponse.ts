@@ -9,8 +9,8 @@ export interface UserData {
   id: string;
   email: string;
   phoneNumber: string;
-  firstName: string;
-  lastName: string;
+  firstname: string;
+  lastname: string;
   country: CountryCode;
   imageUri: string | null;
   backgroundUri: string | null;
@@ -43,8 +43,8 @@ interface Preferences {
 }
 
 export interface IProfile {
-  firstName: string;
-  lastName: string;
+  firstname: string;
+  lastname: string;
   bio: string;
   tag: string;
   twitter: string;

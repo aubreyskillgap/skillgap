@@ -1,0 +1,10 @@
+﻿2026-12-06T05:48:03.0887901Z Post job cleanup.
+2026-12-06T05:48:03.3186445Z ##[group]Logout from docker.io
+2026-12-06T05:48:03.3201380Z (node:3450) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T05:48:03.3202016Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T05:48:03.3232798Z [command]/usr/bin/docker logout docker.io
+2026-12-06T05:48:03.3356877Z Removing login credentials for docker.io
+2026-12-06T05:48:03.3381190Z ##[endgroup]
+2026-12-06T05:48:03.3381710Z ##[group]Post cache
+2026-12-06T05:48:03.3381921Z State not set
+2026-12-06T05:48:03.3382258Z ##[endgroup]

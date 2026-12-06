@@ -1,0 +1,36 @@
+﻿2026-12-06T07:50:09.3268908Z Current runner version: '2.338.2'
+2026-12-06T07:50:09.3291297Z ##[group]Runner Image Provisioner
+2026-12-06T07:50:09.3292018Z Hosted Compute Agent
+2026-12-06T07:50:09.3292598Z Version: 20261111.635
+2026-12-06T07:50:09.3293132Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T07:50:09.3293713Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T07:50:09.3294325Z Worker ID: {a8e5e702-7573-4aff-a084-c9042d6c0d73}
+2026-12-06T07:50:09.3294946Z Region: westus2
+2026-12-06T07:50:09.3295471Z Cloud: Azure
+2026-12-06T07:50:09.3295921Z ##[endgroup]
+2026-12-06T07:50:09.3297263Z ##[group]Operating System
+2026-12-06T07:50:09.3297871Z Ubuntu
+2026-12-06T07:50:09.3298314Z 26.04.1
+2026-12-06T07:50:09.3298765Z LTS
+2026-12-06T07:50:09.3299238Z ##[endgroup]
+2026-12-06T07:50:09.3299699Z ##[group]Runner Image
+2026-12-06T07:50:09.3300273Z Image: ubuntu-26.04
+2026-12-06T07:50:09.3300763Z Version: 20261129.15.1
+2026-12-06T07:50:09.3301687Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-06T07:50:09.3303091Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-06T07:50:09.3303961Z ##[endgroup]
+2026-12-06T07:50:09.3305286Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T07:50:09.3307219Z Actions: read
+2026-12-06T07:50:09.3307738Z Contents: read
+2026-12-06T07:50:09.3308294Z Metadata: read
+2026-12-06T07:50:09.3308763Z ##[endgroup]
+2026-12-06T07:50:09.3310619Z Secret source: Actions
+2026-12-06T07:50:09.3311396Z Cache mode: write
+2026-12-06T07:50:09.3311944Z Prepare workflow directory
+2026-12-06T07:50:09.3573573Z Prepare all required actions
+2026-12-06T07:50:09.3629139Z Getting action download info
+2026-12-06T07:50:09.6996557Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T07:50:09.8991804Z Download action repository 'nrwl/nx-set-shas@v4' (SHA:3e9ad7370203c1e93d109be57f3b72eb0eb511b1)
+2026-12-06T07:50:10.0630342Z Download action repository 'pnpm/action-setup@v4' (SHA:b906affcce14559ad1aafd4ab0e942779e9f58b1)
+2026-12-06T07:50:10.3299554Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-06T07:50:10.5213783Z Complete job name: build-and-test

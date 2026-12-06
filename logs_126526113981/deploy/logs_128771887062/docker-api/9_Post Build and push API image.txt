@@ -1,0 +1,8 @@
+﻿2026-12-06T07:52:29.2489853Z Post job cleanup.
+2026-12-06T07:52:29.4322523Z ##[group]Removing temp folder /home/runner/work/_temp/docker-actions-toolkit-b6hEuQ
+2026-12-06T07:52:29.4326706Z (node:3327) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T07:52:29.4327568Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T07:52:29.4328260Z ##[endgroup]
+2026-12-06T07:52:29.4328707Z ##[group]Post cache
+2026-12-06T07:52:29.4329665Z State not set
+2026-12-06T07:52:29.4330189Z ##[endgroup]

@@ -183,9 +183,9 @@ const Withdraw = () => {
             console.log('Account resolution unsupported for this bank - user must provide name');
             
             // Pre-fill account name with user's first and last name
-            const userFullName = user?.firstName && user?.lastName 
-              ? `${user.firstName} ${user.lastName}`.trim()
-              : user?.firstName || user?.lastName || '';
+            const userFullName = user?.firstname && user?.lastname 
+              ? `${user.firstname} ${user.lastname}`.trim()
+              : user?.firstname || user?.lastname || '';
             
             setValue('accountName', userFullName);
             

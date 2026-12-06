@@ -1,0 +1,373 @@
+﻿2026-12-06T07:51:05.9509976Z ##[group]Run docker/build-push-action@v5
+2026-12-06T07:51:05.9510401Z with:
+2026-12-06T07:51:05.9510704Z   context: .
+2026-12-06T07:51:05.9511405Z   file: ./Dockerfile.web
+2026-12-06T07:51:05.9511761Z   push: true
+2026-12-06T07:51:05.9512193Z   build-args: NEXT_PUBLIC_API_BASE_URL=https://api.***.co/api/v1
+
+2026-12-06T07:51:05.9512930Z   tags: ***/***-web:main
+***/***-web:latest
+***/***-web:main-e4ed7d6
+2026-12-06T07:51:05.9514628Z   labels: org.opencontainers.image.created=2026-12-06T07:51:05.882Z
+org.opencontainers.image.description=
+org.opencontainers.image.licenses=
+org.opencontainers.image.revision=e4ed7d6939ceacadda420980429ef4807820da7a
+org.opencontainers.image.source=https://github.com/aubrey***/***
+org.opencontainers.image.title=***
+org.opencontainers.image.url=https://github.com/aubrey***/***
+org.opencontainers.image.version=main
+2026-12-06T07:51:05.9516119Z   cache-from: type=gha
+2026-12-06T07:51:05.9516451Z   cache-to: type=gha,mode=max
+2026-12-06T07:51:05.9516825Z   load: false
+2026-12-06T07:51:05.9517250Z   no-cache: false
+2026-12-06T07:51:05.9517529Z   pull: false
+2026-12-06T07:51:05.9519767Z   github-token: ***
+2026-12-06T07:51:05.9520083Z env:
+2026-12-06T07:51:05.9520412Z   DOCKER_METADATA_OUTPUT_VERSION: main
+2026-12-06T07:51:05.9521348Z   DOCKER_METADATA_OUTPUT_TAGS: ***/***-web:main
+***/***-web:latest
+***/***-web:main-e4ed7d6
+2026-12-06T07:51:05.9521937Z   DOCKER_METADATA_OUTPUT_TAG_NAMES: main
+latest
+main-e4ed7d6
+2026-12-06T07:51:05.9523682Z   DOCKER_METADATA_OUTPUT_LABELS: org.opencontainers.image.created=2026-12-06T07:51:05.882Z
+org.opencontainers.image.description=
+org.opencontainers.image.licenses=
+org.opencontainers.image.revision=e4ed7d6939ceacadda420980429ef4807820da7a
+org.opencontainers.image.source=https://github.com/aubrey***/***
+org.opencontainers.image.title=***
+org.opencontainers.image.url=https://github.com/aubrey***/***
+org.opencontainers.image.version=main
+2026-12-06T07:51:05.9526782Z   DOCKER_METADATA_OUTPUT_ANNOTATIONS: manifest:org.opencontainers.image.created=2026-12-06T07:51:05.882Z
+manifest:org.opencontainers.image.description=
+manifest:org.opencontainers.image.licenses=
+manifest:org.opencontainers.image.revision=e4ed7d6939ceacadda420980429ef4807820da7a
+manifest:org.opencontainers.image.source=https://github.com/aubrey***/***
+manifest:org.opencontainers.image.title=***
+manifest:org.opencontainers.image.url=https://github.com/aubrey***/***
+manifest:org.opencontainers.image.version=main
+2026-12-06T07:51:05.9532278Z   DOCKER_METADATA_OUTPUT_JSON: {"tags":["***/***-web:main","***/***-web:latest","***/***-web:main-e4ed7d6"],"tag-names":["main","latest","main-e4ed7d6"],"labels":{"org.opencontainers.image.created":"2026-12-06T07:51:05.882Z","org.opencontainers.image.description":"","org.opencontainers.image.licenses":"","org.opencontainers.image.revision":"e4ed7d6939ceacadda420980429ef4807820da7a","org.opencontainers.image.source":"https://github.com/aubrey***/***","org.opencontainers.image.title":"***","org.opencontainers.image.url":"https://github.com/aubrey***/***","org.opencontainers.image.version":"main"},"annotations":["manifest:org.opencontainers.image.created=2026-12-06T07:51:05.882Z","manifest:org.opencontainers.image.description=","manifest:org.opencontainers.image.licenses=","manifest:org.opencontainers.image.revision=e4ed7d6939ceacadda420980429ef4807820da7a","manifest:org.opencontainers.image.source=https://github.com/aubrey***/***","manifest:org.opencontainers.image.title=***","manifest:org.opencontainers.image.url=https://github.com/aubrey***/***","manifest:org.opencontainers.image.version=main"]}
+2026-12-06T07:51:05.9536258Z   DOCKER_METADATA_OUTPUT_BAKE_FILE_TAGS: /home/runner/work/_temp/docker-actions-toolkit-9YgwM5/docker-metadata-action-bake-tags.json
+2026-12-06T07:51:05.9537398Z   DOCKER_METADATA_OUTPUT_BAKE_FILE_LABELS: /home/runner/work/_temp/docker-actions-toolkit-9YgwM5/docker-metadata-action-bake-labels.json
+2026-12-06T07:51:05.9538488Z   DOCKER_METADATA_OUTPUT_BAKE_FILE_ANNOTATIONS: /home/runner/work/_temp/docker-actions-toolkit-9YgwM5/docker-metadata-action-bake-annotations.json
+2026-12-06T07:51:05.9539577Z   DOCKER_METADATA_OUTPUT_BAKE_FILE: /home/runner/work/_temp/docker-actions-toolkit-9YgwM5/docker-metadata-action-bake.json
+2026-12-06T07:51:05.9540180Z ##[endgroup]
+2026-12-06T07:51:06.1795073Z (node:2924) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T07:51:06.1796486Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T07:51:06.1813455Z ##[group]GitHub Actions runtime token ACs
+2026-12-06T07:51:06.1821071Z refs/heads/main: read/write
+2026-12-06T07:51:06.1822358Z ##[endgroup]
+2026-12-06T07:51:06.1823291Z ##[group]Docker info
+2026-12-06T07:51:06.1892515Z [command]/usr/bin/docker version
+2026-12-06T07:51:06.2137408Z Client: Docker Engine - Community
+2026-12-06T07:51:06.2143800Z  Version:           29.4.2
+2026-12-06T07:51:06.2145603Z  API version:       1.54
+2026-12-06T07:51:06.2146305Z  Go version:        go1.26.2
+2026-12-06T07:51:06.2146912Z  Git commit:        055a478
+2026-12-06T07:51:06.2147499Z  Built:             Fri May  1 10:24:04 2026
+2026-12-06T07:51:06.2148365Z  OS/Arch:           linux/amd64
+2026-12-06T07:51:06.2149013Z  Context:           default
+2026-12-06T07:51:06.2149432Z 
+2026-12-06T07:51:06.2149855Z Server: Docker Engine - Community
+2026-12-06T07:51:06.2150382Z  Engine:
+2026-12-06T07:51:06.2150990Z   Version:          29.4.2
+2026-12-06T07:51:06.2151632Z   API version:      1.54 (minimum version 1.40)
+2026-12-06T07:51:06.2152296Z   Go version:       go1.26.2
+2026-12-06T07:51:06.2152866Z   Git commit:       d329809
+2026-12-06T07:51:06.2153825Z   Built:            Fri May  1 10:24:04 2026
+2026-12-06T07:51:06.2154393Z   OS/Arch:          linux/amd64
+2026-12-06T07:51:06.2154978Z   Experimental:     false
+2026-12-06T07:51:06.2155417Z  containerd:
+2026-12-06T07:51:06.2155841Z   Version:          v2.4.2
+2026-12-06T07:51:06.2156305Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T07:51:06.2156801Z  runc:
+2026-12-06T07:51:06.2157264Z   Version:          1.5.3
+2026-12-06T07:51:06.2157661Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-06T07:51:06.2158125Z  docker-init:
+2026-12-06T07:51:06.2158503Z   Version:          0.19.0
+2026-12-06T07:51:06.2158950Z   GitCommit:        de40ad0
+2026-12-06T07:51:06.2188327Z [command]/usr/bin/docker info
+2026-12-06T07:51:06.2754988Z Client: Docker Engine - Community
+2026-12-06T07:51:06.2755820Z  Version:    29.4.2
+2026-12-06T07:51:06.2756757Z  Context:    default
+2026-12-06T07:51:06.2757440Z  Debug Mode: false
+2026-12-06T07:51:06.2758063Z  Plugins:
+2026-12-06T07:51:06.2758823Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-06T07:51:06.2759618Z     Version:  v0.39.1
+2026-12-06T07:51:06.2760569Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-06T07:51:06.2761656Z   compose: Docker Compose (Docker Inc.)
+2026-12-06T07:51:06.2762490Z     Version:  v5.1.3
+2026-12-06T07:51:06.2763306Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-06T07:51:06.2763993Z 
+2026-12-06T07:51:06.2764346Z Server:
+2026-12-06T07:51:06.2765109Z  Containers: 1
+2026-12-06T07:51:06.2765765Z   Running: 1
+2026-12-06T07:51:06.2766384Z   Paused: 0
+2026-12-06T07:51:06.2767036Z   Stopped: 0
+2026-12-06T07:51:06.2767611Z  Images: 7
+2026-12-06T07:51:06.2768336Z  Server Version: 29.4.2
+2026-12-06T07:51:06.2769055Z  Storage Driver: overlayfs
+2026-12-06T07:51:06.2769849Z   driver-type: io.containerd.snapshotter.v1
+2026-12-06T07:51:06.2770655Z  Logging Driver: json-file
+2026-12-06T07:51:06.2771500Z  Cgroup Driver: systemd
+2026-12-06T07:51:06.2772324Z  Cgroup Version: 2
+2026-12-06T07:51:06.2772993Z  Plugins:
+2026-12-06T07:51:06.2773606Z   Volume: local
+2026-12-06T07:51:06.2774328Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-06T07:51:06.2775653Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-06T07:51:06.2776697Z  CDI spec directories:
+2026-12-06T07:51:06.2777398Z   /etc/cdi
+2026-12-06T07:51:06.2778089Z   /var/run/cdi
+2026-12-06T07:51:06.2778739Z  Swarm: inactive
+2026-12-06T07:51:06.2779652Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-06T07:51:06.2780445Z  Default Runtime: runc
+2026-12-06T07:51:06.2781145Z  Init Binary: docker-init
+2026-12-06T07:51:06.2782207Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T07:51:06.2797316Z  runc version: v1.5.3-0-g46365c62
+2026-12-06T07:51:06.2798284Z  init version: de40ad0
+2026-12-06T07:51:06.2798911Z  Security Options:
+2026-12-06T07:51:06.2799432Z   apparmor
+2026-12-06T07:51:06.2799999Z   seccomp
+2026-12-06T07:51:06.2800594Z    Profile: builtin
+2026-12-06T07:51:06.2801599Z   cgroupns
+2026-12-06T07:51:06.2802133Z  Kernel Version: 7.0.0-1020-azure
+2026-12-06T07:51:06.2802831Z  Operating System: Ubuntu 26.04.1 LTS
+2026-12-06T07:51:06.2803652Z  OSType: linux
+2026-12-06T07:51:06.2804183Z  Architecture: x86_64
+2026-12-06T07:51:06.2804842Z  CPUs: 4
+2026-12-06T07:51:06.2805375Z  Total Memory: 15.61GiB
+2026-12-06T07:51:06.2805984Z  Name: runnervm5g69j
+2026-12-06T07:51:06.2806512Z  ID: 5e6d5f43-d65b-4607-ab1a-5e3524e9d4fe
+2026-12-06T07:51:06.2807234Z  Docker Root Dir: /var/lib/docker
+2026-12-06T07:51:06.2807942Z  Debug Mode: false
+2026-12-06T07:51:06.2808582Z  Username: ***
+2026-12-06T07:51:06.2809234Z  Experimental: false
+2026-12-06T07:51:06.2809809Z  Insecure Registries:
+2026-12-06T07:51:06.2810423Z   ::1/128
+2026-12-06T07:51:06.2811056Z   127.0.0.0/8
+2026-12-06T07:51:06.2811608Z  Live Restore Enabled: false
+2026-12-06T07:51:06.2814385Z  Firewall Backend: iptables
+2026-12-06T07:51:06.2815884Z 
+2026-12-06T07:51:06.2817595Z ##[endgroup]
+2026-12-06T07:51:06.2818666Z ##[group]Proxy configuration
+2026-12-06T07:51:06.2819400Z No proxy configuration found
+2026-12-06T07:51:06.2820423Z ##[endgroup]
+2026-12-06T07:51:06.3532796Z ##[group]Buildx version
+2026-12-06T07:51:06.3553846Z [command]/usr/bin/docker buildx version
+2026-12-06T07:51:06.4117245Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-06T07:51:06.4146687Z ##[endgroup]
+2026-12-06T07:51:06.4147823Z ##[group]Builder info
+2026-12-06T07:51:06.5247216Z {
+2026-12-06T07:51:06.5250448Z   "nodes": [
+2026-12-06T07:51:06.5251432Z     {
+2026-12-06T07:51:06.5252433Z       "name": "builder-e5aff134-542f-4648-bb77-6e2fc270bb3d0",
+2026-12-06T07:51:06.5253612Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-06T07:51:06.5254571Z       "status": "running",
+2026-12-06T07:51:06.5256077Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-06T07:51:06.5257293Z       "buildkit": "v0.35.1",
+2026-12-06T07:51:06.5258556Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-06T07:51:06.5259624Z       "features": {
+2026-12-06T07:51:06.5260605Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-06T07:51:06.5262097Z         "Cache export": true,
+2026-12-06T07:51:06.5262854Z         "Direct push": true,
+2026-12-06T07:51:06.5263783Z         "Docker exporter": true,
+2026-12-06T07:51:06.5264703Z         "Multi-platform build": true,
+2026-12-06T07:51:06.5265551Z         "OCI exporter": true
+2026-12-06T07:51:06.5266334Z       },
+2026-12-06T07:51:06.5267065Z       "labels": {
+2026-12-06T07:51:06.5268022Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-06T07:51:06.5269176Z         "org.mobyproject.buildkit.worker.hostname": "d3ded6bc8f80",
+2026-12-06T07:51:06.5270192Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-06T07:51:06.5271409Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-06T07:51:06.5272647Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-06T07:51:06.5273620Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-06T07:51:06.5274960Z       },
+2026-12-06T07:51:06.5275541Z       "gcPolicy": [
+2026-12-06T07:51:06.5275946Z         {
+2026-12-06T07:51:06.5276319Z           "all": false,
+2026-12-06T07:51:06.5276749Z           "filter": [
+2026-12-06T07:51:06.5277316Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-06T07:51:06.5278019Z           ],
+2026-12-06T07:51:06.5278407Z           "keepDuration": "48h0m0s"
+2026-12-06T07:51:06.5278895Z         },
+2026-12-06T07:51:06.5279244Z         {
+2026-12-06T07:51:06.5279584Z           "all": false,
+2026-12-06T07:51:06.5280089Z           "keepDuration": "1440h0m0s"
+2026-12-06T07:51:06.5280578Z         },
+2026-12-06T07:51:06.5281326Z         {
+2026-12-06T07:51:06.5281713Z           "all": false
+2026-12-06T07:51:06.5282107Z         },
+2026-12-06T07:51:06.5282452Z         {
+2026-12-06T07:51:06.5282751Z           "all": true
+2026-12-06T07:51:06.5283062Z         }
+2026-12-06T07:51:06.5283357Z       ]
+2026-12-06T07:51:06.5283752Z     }
+2026-12-06T07:51:06.5284113Z   ],
+2026-12-06T07:51:06.5284489Z   "name": "builder-e5aff134-542f-4648-bb77-6e2fc270bb3d",
+2026-12-06T07:51:06.5284963Z   "driver": "docker-container",
+2026-12-06T07:51:06.5285333Z   "lastActivity": "2026-12-06T07:50:57.000Z"
+2026-12-06T07:51:06.5285732Z }
+2026-12-06T07:51:06.5286370Z ##[endgroup]
+2026-12-06T07:51:06.7009330Z [command]/usr/bin/docker buildx build --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.***.co/api/v1 --cache-from type=gha --cache-to type=gha,mode=max --file ./Dockerfile.web --iidfile /home/runner/work/_temp/docker-actions-toolkit-0lsnfY/build-iidfile-cee68c33b8.txt --label org.opencontainers.image.created=2026-12-06T07:51:05.882Z --label org.opencontainers.image.description= --label org.opencontainers.image.licenses= --label org.opencontainers.image.revision=e4ed7d6939ceacadda420980429ef4807820da7a --label org.opencontainers.image.source=https://github.com/aubrey***/*** --label org.opencontainers.image.title=*** --label org.opencontainers.image.url=https://github.com/aubrey***/*** --label org.opencontainers.image.version=main --attest type=provenance,mode=max,builder-id=https://github.com/aubrey***/***/actions/runs/47624792533 --tag ***/***-web:main --tag ***/***-web:latest --tag ***/***-web:main-e4ed7d6 --metadata-file /home/runner/work/_temp/docker-actions-toolkit-0lsnfY/build-metadata-7c36e31c41.json --push .
+2026-12-06T07:51:06.9790552Z #0 building with "builder-e5aff134-542f-4648-bb77-6e2fc270bb3d" instance using docker-container driver
+2026-12-06T07:51:06.9791519Z 
+2026-12-06T07:51:06.9791860Z #1 [internal] load build definition from Dockerfile.web
+2026-12-06T07:51:06.9792540Z #1 transferring dockerfile: 1.71kB 0.0s done
+2026-12-06T07:51:06.9793034Z #1 DONE 0.0s
+2026-12-06T07:51:06.9793396Z 
+2026-12-06T07:51:06.9793635Z #2 [auth] library/node:pull token for registry-1.docker.io
+2026-12-06T07:51:07.1297582Z #2 DONE 0.0s
+2026-12-06T07:51:07.1297997Z 
+2026-12-06T07:51:07.1298272Z #3 [internal] load metadata for docker.io/library/node:20-alpine
+2026-12-06T07:51:07.4347178Z #3 DONE 0.6s
+2026-12-06T07:51:07.6077762Z 
+2026-12-06T07:51:07.6078896Z #4 [internal] load .dockerignore
+2026-12-06T07:51:07.6079607Z #4 transferring context: 1.17kB done
+2026-12-06T07:51:07.6080081Z #4 DONE 0.0s
+2026-12-06T07:51:07.6080383Z 
+2026-12-06T07:51:07.6080563Z #5 [internal] load build context
+2026-12-06T07:51:07.6081190Z #5 DONE 0.0s
+2026-12-06T07:51:07.6082037Z 
+2026-12-06T07:51:07.6082476Z #6 [base 1/3] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+2026-12-06T07:51:07.6083300Z #6 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 done
+2026-12-06T07:51:07.6083930Z #6 DONE 0.0s
+2026-12-06T07:51:07.6084115Z 
+2026-12-06T07:51:07.6084329Z #7 importing cache manifest from gha:9475687345978675508
+2026-12-06T07:51:07.6417261Z #7 DONE 0.2s
+2026-12-06T07:51:07.7539162Z 
+2026-12-06T07:51:07.7540314Z #5 [internal] load build context
+2026-12-06T07:51:07.8576496Z #5 transferring context: 12.00MB 0.2s done
+2026-12-06T07:51:07.8578116Z #5 DONE 0.2s
+2026-12-06T07:51:07.8578459Z 
+2026-12-06T07:51:07.8578981Z #8 [base 2/3] RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+2026-12-06T07:51:07.8579778Z #8 CACHED
+2026-12-06T07:51:07.8580024Z 
+2026-12-06T07:51:07.8580486Z #9 [base 3/3] WORKDIR /app
+2026-12-06T07:51:07.8580982Z #9 CACHED
+2026-12-06T07:51:07.8581315Z 
+2026-12-06T07:51:07.8581605Z #10 [deps 1/2] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+2026-12-06T07:51:07.8582060Z #10 CACHED
+2026-12-06T07:51:07.8582246Z 
+2026-12-06T07:51:07.8582622Z #11 [deps 2/2] RUN pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
+2026-12-06T07:51:07.8583195Z #11 CACHED
+2026-12-06T07:51:07.8583368Z 
+2026-12-06T07:51:07.8583604Z #12 [build 1/4] COPY --from=deps /app/node_modules ./node_modules
+2026-12-06T07:51:08.0332027Z #12 sha256:39ca4d2d3aca0568c6acefcc04c44982984d98f75334b13c367855de64eb77de 93B / 93B 0.1s done
+2026-12-06T07:51:08.1877512Z #12 sha256:fff4e2c1b189bf87d63ad8bd07f7f4eb288d6f2b6a07a8bb44c60e8c075d2096 445B / 445B 0.1s done
+2026-12-06T07:51:08.1878683Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 0B / 401.24MB 0.2s
+2026-12-06T07:51:08.1879597Z #12 sha256:b48a26ca5acd5149fc5c48d0201f15aa32d545a252d164651a48917fcd819d9e 0B / 4.35MB 0.2s
+2026-12-06T07:51:08.1880595Z #12 sha256:b2cbbfe903b0821005780971ddc5892edcc4ce74c5a48d82e1d2b382edac3122 0B / 1.26MB 0.2s
+2026-12-06T07:51:08.3623619Z #12 sha256:b48a26ca5acd5149fc5c48d0201f15aa32d545a252d164651a48917fcd819d9e 4.35MB / 4.35MB 0.3s done
+2026-12-06T07:51:08.3624590Z #12 sha256:b2cbbfe903b0821005780971ddc5892edcc4ce74c5a48d82e1d2b382edac3122 1.26MB / 1.26MB 0.2s done
+2026-12-06T07:51:08.3625331Z #12 sha256:4feea04c154301db6f4a496efa397b3db96603b1c009c797cfdde77bea8b3287 0B / 43.23MB 0.2s
+2026-12-06T07:51:08.3626116Z #12 sha256:6a0ac1617861a677b045b7ff88545213ec31c0ff08763195a70a4a5adda577bb 2.10MB / 3.86MB 0.2s
+2026-12-06T07:51:08.4844815Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 24.12MB / 401.24MB 0.5s
+2026-12-06T07:51:08.4845833Z #12 sha256:4feea04c154301db6f4a496efa397b3db96603b1c009c797cfdde77bea8b3287 7.34MB / 43.23MB 0.3s
+2026-12-06T07:51:08.4846592Z #12 sha256:6a0ac1617861a677b045b7ff88545213ec31c0ff08763195a70a4a5adda577bb 3.86MB / 3.86MB 0.2s done
+2026-12-06T07:51:08.4847322Z #12 extracting sha256:6a0ac1617861a677b045b7ff88545213ec31c0ff08763195a70a4a5adda577bb 0.1s done
+2026-12-06T07:51:08.6693026Z #12 sha256:4feea04c154301db6f4a496efa397b3db96603b1c009c797cfdde77bea8b3287 43.23MB / 43.23MB 0.6s
+2026-12-06T07:51:08.8188460Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 59.77MB / 401.24MB 0.8s
+2026-12-06T07:51:08.9930162Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 99.61MB / 401.24MB 1.1s
+2026-12-06T07:51:08.9932249Z #12 sha256:4feea04c154301db6f4a496efa397b3db96603b1c009c797cfdde77bea8b3287 43.23MB / 43.23MB 0.8s done
+2026-12-06T07:51:08.9933136Z #12 extracting sha256:4feea04c154301db6f4a496efa397b3db96603b1c009c797cfdde77bea8b3287
+2026-12-06T07:51:09.2916824Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 131.07MB / 401.24MB 1.4s
+2026-12-06T07:51:09.5916213Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 166.72MB / 401.24MB 1.7s
+2026-12-06T07:51:09.8915104Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 199.23MB / 401.24MB 2.0s
+2026-12-06T07:51:09.8916953Z #12 extracting sha256:4feea04c154301db6f4a496efa397b3db96603b1c009c797cfdde77bea8b3287 0.8s done
+2026-12-06T07:51:09.8918382Z #12 extracting sha256:b2cbbfe903b0821005780971ddc5892edcc4ce74c5a48d82e1d2b382edac3122 0.0s done
+2026-12-06T07:51:09.8920055Z #12 extracting sha256:fff4e2c1b189bf87d63ad8bd07f7f4eb288d6f2b6a07a8bb44c60e8c075d2096 done
+2026-12-06T07:51:09.8921444Z #12 extracting sha256:b48a26ca5acd5149fc5c48d0201f15aa32d545a252d164651a48917fcd819d9e
+2026-12-06T07:51:10.0425138Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 222.30MB / 401.24MB 2.1s
+2026-12-06T07:51:10.0426730Z #12 extracting sha256:b48a26ca5acd5149fc5c48d0201f15aa32d545a252d164651a48917fcd819d9e 0.2s done
+2026-12-06T07:51:10.0427639Z #12 extracting sha256:39ca4d2d3aca0568c6acefcc04c44982984d98f75334b13c367855de64eb77de done
+2026-12-06T07:51:10.3421649Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 251.66MB / 401.24MB 2.4s
+2026-12-06T07:51:10.7929195Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 292.55MB / 401.24MB 2.9s
+2026-12-06T07:51:10.9423201Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 313.52MB / 401.24MB 3.0s
+2026-12-06T07:51:11.2419167Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 348.13MB / 401.24MB 3.3s
+2026-12-06T07:51:11.5445153Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 383.78MB / 401.24MB 3.6s
+2026-12-06T07:51:13.9175792Z #12 sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 401.24MB / 401.24MB 6.0s done
+2026-12-06T07:51:14.0702168Z #12 DONE 6.1s
+2026-12-06T07:51:14.0702590Z 
+2026-12-06T07:51:14.0703440Z #12 [build 1/4] COPY --from=deps /app/node_modules ./node_modules
+2026-12-06T07:51:14.0704309Z #12 extracting sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572
+2026-12-06T07:51:36.3626268Z #12 extracting sha256:93152b256d54e4d82680ea172a579e47065c8cdfe306cc566ea987fa6b551572 22.4s done
+2026-12-06T07:51:36.3627914Z #12 DONE 28.5s
+2026-12-06T07:51:36.5133312Z 
+2026-12-06T07:51:36.5134090Z #13 [build 2/4] COPY . .
+2026-12-06T07:51:43.7528948Z #13 DONE 7.4s
+2026-12-06T07:51:43.9794137Z 
+2026-12-06T07:51:43.9796086Z #14 [build 3/4] RUN test -n "https://api.***.co/api/v1" || {       echo "ERROR: NEXT_PUBLIC_API_BASE_URL build arg is required" >&2;       exit 1;     }
+2026-12-06T07:51:43.9797212Z #14 DONE 0.1s
+2026-12-06T07:51:43.9797507Z 
+2026-12-06T07:51:43.9797875Z #15 [build 4/4] RUN npx nx build @***/web
+2026-12-06T07:51:49.0702375Z #15 5.241 
+2026-12-06T07:51:49.0703387Z #15 5.241 > nx run @***/web:build
+2026-12-06T07:51:49.0704085Z #15 5.241 
+2026-12-06T07:51:50.1327205Z #15 6.304 > @***/web@2.2.0 build /app/apps/website
+2026-12-06T07:51:50.2849783Z #15 6.305 > next build
+2026-12-06T07:51:50.5040099Z #15 6.675 [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+2026-12-06T07:51:51.1017874Z #15 7.273 [35m[1mAttention[22m[39m: Next.js now collects completely anonymous telemetry regarding usage.
+2026-12-06T07:51:51.2314176Z #15 7.274 This information is used to shape Next.js' roadmap and prioritize features.
+2026-12-06T07:51:51.2315772Z #15 7.275 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+2026-12-06T07:51:51.2317391Z #15 7.276 [36mhttps://nextjs.org/telemetry[39m
+2026-12-06T07:51:51.2318893Z #15 7.291    [1m[38;2;173;127;168m▲ Next.js 16.0.11[39m[22m (Turbopack)
+2026-12-06T07:51:51.2320488Z #15 7.402  [33m[1m⚠[22m[39m The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+2026-12-06T07:51:51.4506171Z #15 7.471  [37m[1m [22m[39m Creating an optimized production build ...
+2026-12-06T07:51:51.5041627Z #15 7.675 [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+2026-12-06T07:51:54.8893788Z #15 11.06 [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+2026-12-06T07:52:52.5344906Z #15 68.70  [32m[1m✓[22m[39m Compiled successfully in 61s
+2026-12-06T07:52:52.7043696Z #15 68.72  [37m[1m [22m[39m Running TypeScript ...
+2026-12-06T07:53:05.6031067Z #15 81.77 [31mFailed to compile.
+2026-12-06T07:53:05.6032899Z #15 81.77 [39m
+2026-12-06T07:53:05.7346134Z #15 81.77 [36m./src/app/(main)/dashboard/system-settings/page.tsx[39m:[33m228[39m:[33m34[39m
+2026-12-06T07:53:05.7348784Z #15 81.77 [31m[1mType error[22m[39m: Property 'bachsSecretKey' does not exist on type 'SystemSettings'.
+2026-12-06T07:53:05.7351242Z #15 81.77 [0m [90m 226 |[39m         paystackPublicKey[33m:[39m settings[33m.[39mpaystackPublicKey [33m||[39m [32m''[39m[33m,[39m
+2026-12-06T07:53:05.7353602Z #15 81.77  [90m 227 |[39m         paystackCallbackUrl[33m:[39m settings[33m.[39mpaystackCallbackUrl [33m||[39m [32m''[39m[33m,[39m
+2026-12-06T07:53:05.7355389Z #15 81.77 [31m[1m>[22m[39m[90m 228 |[39m         bachsSecretKey[33m:[39m settings[33m.[39mbachsSecretKey [33m||[39m [32m''[39m[33m,[39m
+2026-12-06T07:53:05.7356681Z #15 81.77  [90m     |[39m                                  [31m[1m^[22m[39m
+2026-12-06T07:53:05.7357922Z #15 81.77  [90m 229 |[39m         bachsWebhookSecret[33m:[39m settings[33m.[39mbachsWebhookSecret [33m||[39m [32m''[39m[33m,[39m
+2026-12-06T07:53:05.7360534Z #15 81.77  [90m 230 |[39m         bachsEnvironment[33m:[39m settings[33m.[39mbachsEnvironment [33m||[39m [32m'sandbox'[39m[33m,[39m
+2026-12-06T07:53:05.7381534Z #15 81.78  [90m 231 |[39m         cloudinaryCloudName[33m:[39m settings[33m.[39mcloudinaryCloudName [33m||[39m [32m''[39m[33m,[39m[0m
+2026-12-06T07:53:05.7383339Z #15 81.85 Next.js build worker exited with code: 1 and signal: null
+2026-12-06T07:53:05.7397660Z #15 81.90 [41m[30m ELIFECYCLE [39m[49m [31mCommand failed with exit code 1.[39m
+2026-12-06T07:53:05.7398816Z #15 81.90 [43m[30m WARN [39m[49m  Local package.json exists, but node_modules missing, did you mean to install?
+2026-12-06T07:53:05.9440636Z #15 81.94 
+2026-12-06T07:53:05.9441404Z #15 81.94 
+2026-12-06T07:53:05.9441958Z #15 81.94 
+2026-12-06T07:53:05.9442589Z #15 81.94  NX   Running target build for project @***/web failed
+2026-12-06T07:53:05.9443097Z #15 81.94 
+2026-12-06T07:53:05.9443406Z #15 81.94 Failed tasks:
+2026-12-06T07:53:05.9443717Z #15 81.94 
+2026-12-06T07:53:05.9444141Z #15 81.94 - @***/web:build
+2026-12-06T07:53:05.9444522Z #15 81.94 
+2026-12-06T07:53:05.9444932Z #15 81.94 Hint: run the command with --verbose for more details.
+2026-12-06T07:53:05.9445371Z #15 81.94 
+2026-12-06T07:53:05.9445691Z #15 81.96 npm notice
+2026-12-06T07:53:05.9446115Z #15 81.96 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+2026-12-06T07:53:05.9446674Z #15 81.96 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-06T07:53:05.9447212Z #15 81.96 npm notice To update run: npm install -g npm@12.2.3
+2026-12-06T07:53:05.9447640Z #15 81.96 npm notice
+2026-12-06T07:53:06.7229032Z #15 ERROR: process "/bin/sh -c npx nx build @***/web" did not complete successfully: exit code: 1
+2026-12-06T07:53:06.7477595Z ------
+2026-12-06T07:53:06.7478711Z  > [build 4/4] RUN npx nx build @***/web:
+2026-12-06T07:53:06.7479370Z 81.94 
+2026-12-06T07:53:06.7479856Z 81.94 - @***/web:build
+2026-12-06T07:53:06.7480321Z 81.94 
+2026-12-06T07:53:06.7481059Z 81.94 Hint: run the command with --verbose for more details.
+2026-12-06T07:53:06.7481848Z 81.94 
+2026-12-06T07:53:06.7482235Z 81.96 npm notice
+2026-12-06T07:53:06.7482871Z 81.96 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+2026-12-06T07:53:06.7483748Z 81.96 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-06T07:53:06.7484563Z 81.96 npm notice To update run: npm install -g npm@12.2.3
+2026-12-06T07:53:06.7485292Z 81.96 npm notice
+2026-12-06T07:53:06.7485885Z ------
+2026-12-06T07:53:06.7490536Z Dockerfile.web:37
+2026-12-06T07:53:06.7491469Z --------------------
+2026-12-06T07:53:06.7494710Z   35 |     
+2026-12-06T07:53:06.7495252Z   36 |     # Build only the web app
+2026-12-06T07:53:06.7496043Z   37 | >>> RUN npx nx build @***/web
+2026-12-06T07:53:06.7496721Z   38 |     
+2026-12-06T07:53:06.7500584Z   39 |     # ---------- Production ----------
+2026-12-06T07:53:06.7502014Z --------------------
+2026-12-06T07:53:06.7502998Z ERROR: failed to build: failed to solve: process "/bin/sh -c npx nx build @***/web" did not complete successfully: exit code: 1
+2026-12-06T07:53:06.7617431Z ##[error]buildx failed with: ERROR: failed to build: failed to solve: process "/bin/sh -c npx nx build @***/web" did not complete successfully: exit code: 1

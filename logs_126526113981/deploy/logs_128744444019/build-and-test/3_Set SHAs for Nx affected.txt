@@ -1,0 +1,23 @@
+﻿2026-12-06T05:42:11.5724589Z ##[group]Run nrwl/nx-set-shas@v4
+2026-12-06T05:42:11.5725365Z with:
+2026-12-06T05:42:11.5730365Z   gh-token: ***
+2026-12-06T05:42:11.5730922Z   main-branch-name: main
+2026-12-06T05:42:11.5731519Z   remote: origin
+2026-12-06T05:42:11.5732254Z   set-environment-variables-for-job: true
+2026-12-06T05:42:11.5733043Z   error-on-no-successful-workflow: false
+2026-12-06T05:42:11.5733796Z   last-successful-event: push
+2026-12-06T05:42:11.5734457Z   working-directory: .
+2026-12-06T05:42:11.5735075Z   use-previous-merge-group-commit: true
+2026-12-06T05:42:11.5735783Z ##[endgroup]
+2026-12-06T05:42:12.0140622Z 
+2026-12-06T05:42:12.0143789Z Workflow Id not provided. Using workflow '345181179'
+2026-12-06T05:42:28.9678344Z 
+2026-12-06T05:42:28.9679672Z WARNING: Unable to find a successful workflow run on 'origin/main', or the latest successful workflow was connected to a commit which no longer exists on that branch (e.g. if that branch was rebased)
+2026-12-06T05:42:28.9724165Z We are therefore defaulting to use HEAD~1 on 'origin/main'
+2026-12-06T05:42:28.9724883Z 
+2026-12-06T05:42:28.9725699Z NOTE: You can instead make this a hard error by setting 'error-on-no-successful-workflow' on the action in your workflow.
+2026-12-06T05:42:28.9726626Z 
+2026-12-06T05:42:28.9730969Z 
+2026-12-06T05:42:28.9731459Z Base SHA04afaa2cd1de8012f132e8e89bffa0aec1c957b0
+2026-12-06T05:42:28.9732655Z Head SHAda5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T05:42:28.9858825Z NX_BASE and NX_HEAD environment variables have been set for the current Job

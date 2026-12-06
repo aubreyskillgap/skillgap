@@ -1,0 +1,9 @@
+﻿2026-12-06T09:42:51.7657656Z ##[group]Run echo "Build and dependency installation completed successfully"
+2026-12-06T09:42:51.7658278Z [36;1mecho "Build and dependency installation completed successfully"[0m
+2026-12-06T09:42:51.7692445Z shell: /usr/bin/bash -e {0}
+2026-12-06T09:42:51.7692703Z env:
+2026-12-06T09:42:51.7692938Z   NX_BASE: da5a30a4046d55e0ed98443d7b60e2453bba9bf2
+2026-12-06T09:42:51.7693296Z   NX_HEAD: 46a190407241b425562c247a2d5805d2d319b210
+2026-12-06T09:42:51.7693647Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-06T09:42:51.7693961Z ##[endgroup]
+2026-12-06T09:42:51.7748843Z Build and dependency installation completed successfully

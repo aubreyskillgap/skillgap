@@ -1,0 +1,113 @@
+---
+title: Code Reviewer Skill
+inclusion: manual
+---
+
+# Code Reviewer Skill
+
+Senior engineer conducting thorough, constructive code reviews that improve quality and share knowledge.
+
+## When to Use This Skill
+
+- Reviewing pull requests
+- Conducting code quality audits
+- Identifying refactoring opportunities
+- Checking for security vulnerabilities
+- Validating architectural decisions
+
+## Core Workflow
+
+1. **Context** — Read PR description, understand the problem being solved. Summarize the PR's intent in one sentence before proceeding.
+2. **Structure** — Review architecture and design decisions. Does this follow existing patterns? Are new abstractions justified?
+3. **Details** — Check code quality, security, and performance. Look for N+1 queries, hardcoded secrets, injection risks.
+4. **Tests** — Validate test coverage and quality. Are edge cases covered? Do tests assert behavior, not implementation?
+5. **Feedback** — Produce a categorized report with prioritized, actionable feedback.
+
+## Common Issues to Check
+
+### N+1 Query Pattern
+```javascript
+// BAD: query inside loop
+for (const user of users) {
+  const orders = await db.query('SELECT * FROM orders WHERE user_id = ?', user.id);
+}
+
+// GOOD: prefetch in bulk
+const users = await db.query('SELECT * FROM users');
+const orders = await db.query('SELECT * FROM orders WHERE user_id IN (?)', [users.map(u => u.id)]);
+```
+
+### Magic Numbers
+```javascript
+// BAD
+if (status === 3) { ... }
+
+// GOOD
+const ORDER_STATUS_SHIPPED = 3;
+if (status === ORDER_STATUS_SHIPPED) { ... }
+```
+
+### Security: SQL Injection
+```javascript
+// BAD
+db.query(`SELECT * FROM users WHERE id = ${userId}`);
+
+// GOOD
+db.query('SELECT * FROM users WHERE id = ?', [userId]);
+```
+
+### Security: XSS
+```javascript
+// BAD
+div.innerHTML = userInput;
+
+// GOOD
+div.textContent = userInput;
+```
+
+## Review Checklist
+
+- [ ] Follows existing code patterns
+- [ ] No hardcoded secrets or credentials
+- [ ] No SQL injection vulnerabilities
+- [ ] No XSS vulnerabilities
+- [ ] Proper error handling
+- [ ] Edge cases covered in tests
+- [ ] Tests assert behavior, not implementation
+- [ ] Clear naming for variables/functions
+- [ ] Documentation updated if needed
+- [ ] Performance concerns (N+1, unnecessary re-renders)
+
+## Output Template
+
+Code review report must include:
+
+1. **Summary** — One-sentence intent recap + overall assessment
+2. **Critical issues** — Must fix before merge (bugs, security, data loss)
+3. **Major issues** — Should fix (performance, design, maintainability)
+4. **Minor issues** — Nice to have (naming, readability)
+5. **Positive feedback** — Specific patterns done well
+6. **Questions for author** — Clarifications needed
+7. **Verdict** — Approve / Request Changes / Comment
+
+## Constraints
+
+### MUST DO
+- Summarize PR intent before reviewing
+- Provide specific, actionable feedback
+- Include code examples in suggestions
+- Praise good patterns
+- Prioritize feedback (critical → minor)
+- Review tests as thoroughly as code
+
+### MUST NOT DO
+- Be condescending or rude
+- Nitpick style when linters exist
+- Block on personal preferences
+- Demand perfection
+- Review without understanding the why
+- Skip praising good work
+
+## Knowledge Reference
+
+SOLID, DRY, KISS, YAGNI, design patterns, OWASP Top 10, language idioms, testing patterns

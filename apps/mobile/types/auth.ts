@@ -15,8 +15,8 @@ export interface IAuthResponse {
 }
 
 export interface IUserDetail {
-  firstName: string;
-  lastName: string;
+  firstname: string;
+  lastname: string;
   email: string;
   country: string;
   password: string;

@@ -1,0 +1,35 @@
+﻿2026-12-06T05:49:34.3146504Z Current runner version: '2.338.2'
+2026-12-06T05:49:34.3176416Z ##[group]Runner Image Provisioner
+2026-12-06T05:49:34.3177680Z Hosted Compute Agent
+2026-12-06T05:49:34.3178420Z Version: 20261111.635
+2026-12-06T05:49:34.3179241Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T05:49:34.3180150Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T05:49:34.3181009Z Worker ID: {b33e261a-04b6-4c23-90c5-5500db6c334a}
+2026-12-06T05:49:34.3182197Z Region: westus3
+2026-12-06T05:49:34.3183031Z Cloud: Azure
+2026-12-06T05:49:34.3183731Z ##[endgroup]
+2026-12-06T05:49:34.3185806Z ##[group]Operating System
+2026-12-06T05:49:34.3186641Z Ubuntu
+2026-12-06T05:49:34.3187364Z 26.04.1
+2026-12-06T05:49:34.3188058Z LTS
+2026-12-06T05:49:34.3188728Z ##[endgroup]
+2026-12-06T05:49:34.3189425Z ##[group]Runner Image
+2026-12-06T05:49:34.3190253Z Image: ubuntu-26.04
+2026-12-06T05:49:34.3190954Z Version: 20261129.15.1
+2026-12-06T05:49:34.3192442Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-06T05:49:34.3194393Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-06T05:49:34.3195500Z ##[endgroup]
+2026-12-06T05:49:34.3196916Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T05:49:34.3199562Z Contents: read
+2026-12-06T05:49:34.3200251Z Metadata: read
+2026-12-06T05:49:34.3200910Z Packages: read
+2026-12-06T05:49:34.3201561Z ##[endgroup]
+2026-12-06T05:49:34.3204327Z Secret source: Actions
+2026-12-06T05:49:34.3205434Z Cache mode: write
+2026-12-06T05:49:34.3206268Z Prepare workflow directory
+2026-12-06T05:49:34.3565682Z Prepare all required actions
+2026-12-06T05:49:34.3645147Z Getting action download info
+2026-12-06T05:49:34.7017740Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T05:49:34.8039971Z Download action repository 'appleboy/scp-action@v0.1.7' (SHA:917f8b81dfc1ccd331fef9e2d61bdc6c8be94634)
+2026-12-06T05:49:35.2203955Z Download action repository 'appleboy/ssh-action@v1.0.3' (SHA:029f5b4aeeeb58fdfe1410a5d17f967dacf36262)
+2026-12-06T05:49:35.8952745Z Complete job name: deploy
