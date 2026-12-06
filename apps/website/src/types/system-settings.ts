@@ -27,6 +27,12 @@ export interface SystemSettings {
     paystackSecretKey: string | null;
     paystackPublicKey: string | null;
     paystackCallbackUrl: string | null;
+    
+    // Bachs payment gateway (NEW - Phase 1A, matching backend DTO)
+    bachsSecretKey: string | null;
+    bachsWebhookSecret: string | null;
+    bachsEnvironment: 'sandbox' | 'live' | null;
+    
     cloudinaryCloudName: string | null;
     cloudinaryApiKey: string | null;
     cloudinaryApiSecret: string | null;
