@@ -9,6 +9,7 @@ import {
   IsString,
   IsUrl,
   Matches,
+  Max,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -122,6 +123,26 @@ export class UpdateSystemSettingsDto {
   @IsEnum(['sandbox', 'live'])
   @IsOptional()
   bachsEnvironment?: 'sandbox' | 'live';
+
+  // Bachs feature flags (Phase 1A / D-19)
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  supportedCurrencies?: string[];
+
+  @IsBoolean()
+  @IsOptional()
+  useBachsForDeposits?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  useBachsForWithdrawals?: boolean;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  bachsRolloutPercentage?: number;
 
   @IsString()
   @IsOptional()
