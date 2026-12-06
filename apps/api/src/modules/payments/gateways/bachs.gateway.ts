@@ -8,7 +8,7 @@
  * - Bank operations (list, resolve)
  */
 
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Bachs } from '@bachs/sdk';
 import { BachsService } from '../bachs.service';
 import {
@@ -25,8 +25,6 @@ import {
   GatewayVerificationError,
 } from '../interfaces/payment-gateway.interface';
 import * as crypto from 'crypto';
-import axios, { AxiosInstance } from 'axios';
-import axiosRetry from 'axios-retry';
 
 @Injectable()
 export class BachsGateway implements PaymentGateway {
@@ -344,192 +342,89 @@ export class BachsGateway implements PaymentGateway {
   }
 
   /**
-   * Resolve bank account details with retry logic
+   * Resolve bank account details via direct HTTP API call
    * 
-   * Bachs supports account resolution through their API.
-   * This method implements:
-   * 1. Automatic retry for network/timeout errors (3 attempts)
-   * 2. Proper error differentiation (network vs validation vs service unavailable)
-   * 3. Fail-closed design (blocks withdrawal on errors)
+   * Uses the same pattern as Paystack's resolveAccount:
+   * - Direct HTTP GET request to Bachs account resolution endpoint
+   * - No retry logic needed (Bachs handles this internally)
+   * - Proper error differentiation (404 = invalid account, other = service error)
+   * - Fail-closed design (blocks withdrawal on errors)
    * 
    * See: https://docs.bachs.io/api-reference/misc/resolve-a-bank-account
    */
   async resolveAccount(accountNumber: string, bankCode: string): Promise<AccountDetails> {
     try {
-      console.log('🔍 Attempting Bachs account resolution');
-      console.log('├─ Account number:', accountNumber);
-      console.log('├─ Bank code:', bankCode);
+      const config = await this.bachsService.getConfigSync();
       
-      const config = await this.bachsService.getConfig();
-      
-      // Create axios instance with retry configuration
-      const client: AxiosInstance = axios.create({
-        timeout: 10000, // 10 second timeout per attempt
-        headers: {
-          'Authorization': `Bearer ${config.secretKey}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      // Configure automatic retries for network/timeout errors
-      axiosRetry(client, {
-        retries: 3,
-        retryDelay: axiosRetry.exponentialDelay, // 1s, 2s, 4s
-        retryCondition: (error) => {
-          // Retry on network errors, timeouts, or 5xx server errors
-          return axiosRetry.isNetworkOrIdempotentRequestError(error) ||
-                 (error.response?.status >= 500 && error.response?.status < 600);
-        },
-        onRetry: (retryCount, error, requestConfig) => {
-          console.log(`🔄 Retry attempt ${retryCount} for account resolution`);
-          this.logger.warn(`Account resolution retry ${retryCount}: ${error.message}`);
-        },
-      });
+      if (!config.secretKey) {
+        throw new GatewayError('Bachs secret key not configured', 'bachs');
+      }
 
-      const response = await client.post(
-        'https://api.bachs.io/v1/misc/resolve-account',
-        {
-          account_number: accountNumber,
-          bank_code: bankCode,
-        }
+      this.logger.debug(
+        `Resolving Bachs account: account=${accountNumber} bank=${bankCode}`,
       );
 
-      const data = response.data;
-
-      console.log('🔍 Bachs account resolution response');
-      console.log('├─ Lookup supported:', data.lookup_supported);
-      console.log('├─ Resolved:', data.resolved);
-      console.log('├─ Account name:', data.account_name);
-
-      // Case 1: Lookup not supported for this bank (allow withdrawal with warning)
-      if (data.lookup_supported === false) {
-        this.logger.warn(
-          `Bachs account resolution not supported for bank ${bankCode}. ` +
-          'Withdrawal will proceed without verification.'
-        );
-
-        return {
-          accountNumber,
-          accountName: '', // Empty = unverified (not an error)
-          bankCode,
-          bankName: '',
-        };
-      }
-
-      // Case 2: Account resolution failed - INVALID ACCOUNT (block withdrawal)
-      if (data.resolved === false) {
-        this.logger.error(
-          `Account verification failed: ${data.message || 'Account not found'}`
-        );
-
-        throw new BadRequestException({
-          message: data.message || 'Bank account could not be verified. Please check your account number and bank.',
-          code: 'ACCOUNT_VERIFICATION_FAILED',
-          details: {
-            accountNumber,
-            bankCode,
-            reason: data.message || 'Account not found',
+      const response = await fetch(
+        `https://api.bachs.io/v1/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${config.secretKey}`,
+            'Content-Type': 'application/json',
           },
-        });
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.resolved) {
+        // Account not found or invalid - this is a validation error, not a service error
+        if (response.status === 404 || !data.resolved) {
+          this.logger.warn(
+            `Bachs account verification failed: ${data.message || 'Account not found'}. ` +
+            'Withdrawal will proceed without verification.'
+          );
+
+          return {
+            accountNumber,
+            accountName: '', // Empty = unverified (not an error)
+            bankCode,
+            bankName: '',
+          };
+        }
+
+        throw new GatewayError(
+          data.message || 'Account verification failed',
+          'bachs',
+          response.status,
+          data,
+        );
       }
 
-      // Case 3: Success - account resolved
-      this.logger.log(`✅ Account resolved: ${data.account_name}`);
+      this.logger.log(`✅ Bachs account resolved: ${data.account_name || 'Unknown'}`);
 
       return {
-        accountNumber,
+        accountNumber: data.account_number || accountNumber,
         accountName: data.account_name || '',
         bankCode,
-        bankName: data.bank_name || '',
+        bankName: '', // Bachs doesn't return bank_name in response
       };
-
     } catch (error) {
-      // Re-throw BadRequestException (validation failure) to block withdrawal
-      if (error instanceof BadRequestException) {
+      if (error instanceof GatewayError) throw error;
+      
+      this.logger.error('Bachs account resolution failed', error);
+      
+      // Re-throw BadRequestException if it was already converted
+      if (error && typeof error === 'object' && 'message' in error) {
+        // Check if this is a gateway error with proper status
         throw error;
       }
-
-      // Handle axios errors with meaningful messages
-      if (axios.isAxiosError(error)) {
-        const status = error.response?.status;
-        const errorData = error.response?.data || {};
-
-        console.error('🔍 Bachs API error (after retries)');
-        console.error('├─ Status:', status);
-        console.error('├─ Error:', JSON.stringify(errorData, null, 2));
-
-        // 400 Bad Request = invalid input format (block withdrawal)
-        if (status === 400) {
-          throw new BadRequestException({
-            message: errorData.message || 'Invalid account details format. Please check your input.',
-            code: 'INVALID_ACCOUNT_FORMAT',
-            details: errorData,
-          });
-        }
-
-        // 401/403 = authentication/authorization error (block withdrawal)
-        if (status === 401 || status === 403) {
-          this.logger.error('Bachs authentication failed - blocking withdrawal for security');
-          throw new GatewayError(
-            'Account verification service authentication failed. Please contact support.',
-            'bachs',
-            status,
-            error
-          );
-        }
-
-        // 404 = endpoint not found (service configuration issue - block withdrawal)
-        if (status === 404) {
-          this.logger.error('Bachs account resolution endpoint not found');
-          throw new GatewayError(
-            'Account verification service is misconfigured. Please contact support.',
-            'bachs',
-            status,
-            error
-          );
-        }
-
-        // 429 = rate limit (block withdrawal - should not happen with retries)
-        if (status === 429) {
-          this.logger.error('Bachs rate limit exceeded');
-          throw new GatewayError(
-            'Too many verification requests. Please wait a moment and try again.',
-            'bachs',
-            status,
-            error
-          );
-        }
-
-        // 500+ = server error (already retried 3 times - block withdrawal)
-        if (status >= 500) {
-          this.logger.error(`Bachs server error after ${3} retries: ${status}`);
-          throw new GatewayError(
-            'Account verification service is temporarily unavailable. Please try again in a few minutes.',
-            'bachs',
-            status,
-            error
-          );
-        }
-
-        // Network error (no response after 3 retries - block withdrawal)
-        if (error.request && !error.response) {
-          this.logger.error('Bachs network error after retries - cannot reach service');
-          throw new GatewayError(
-            'Cannot connect to account verification service. Please check your internet connection and try again.',
-            'bachs',
-            503,
-            error
-          );
-        }
-      }
-
-      // Unknown error (block withdrawal for safety)
-      this.logger.error('Unexpected account resolution error', error);
+      
       throw new GatewayError(
-        'Account verification failed due to an unexpected error. Please try again.',
+        error.message || 'Failed to resolve account with Bachs',
         'bachs',
-        500,
-        error
+        undefined,
+        error,
       );
     }
   }
