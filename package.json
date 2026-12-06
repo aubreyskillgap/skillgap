@@ -109,6 +109,7 @@
     "@tanstack/react-table": "^8.21.3",
     "argon2": "^0.44.0",
     "axios": "^1.13.4",
+    "axios-retry": "^4.5.0",
     "bullmq": "^5.66.5",
     "cache-manager": "^7.2.8",
     "cache-manager-redis-yet": "^5.1.5",
