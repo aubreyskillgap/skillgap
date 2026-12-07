@@ -258,8 +258,8 @@ export class DashboardService {
     ]);
 
     // Also get platform commission from Earning table (stored during contest settlement)
+    // Note: Earning table uses 'date' field for date filtering, not createdAt
     const platformCommissionEarnings = await this.prisma.earning.findMany({
-      where: earningsWhereCoins,
       orderBy: { date: 'asc' },
     });
 
