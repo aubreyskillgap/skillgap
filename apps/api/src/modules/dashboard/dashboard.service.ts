@@ -190,7 +190,7 @@ export class DashboardService {
     }));
 
     // 4. EARNINGS (Naira and SK Coins) - DYNAMIC FILTERING
-    const earningsWhereNaira: any = {};
+    let earningsWhereNaira: any = {};
     const earningsWhereCoins: any = {};
 
     if (year) {
@@ -299,6 +299,13 @@ export class DashboardService {
     });
     // Sort by date
     earningsNaira.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    // Coin earnings (unchanged from original)
+    const earningsCoins = groupByDate(
+      rawCoinTransactions,
+      'createdAt',
+      'amount',
+    );
 
     const totalNaira =
       rawEarnings.reduce((sum, item) => sum + (item.fee || 0), 0) +
