@@ -331,17 +331,13 @@ export class DashboardService {
       platformCommissionEarnings.reduce((sum, item) => {
         const amount = item.amount;
         if (!amount) return sum;
-        const numericAmount = typeof amount === 'object' && 'toNumber' in amount
-          ? (amount as any).toNumber()
-          : Number(amount);
+        const numericAmount = (amount as any).toNumber?.() ?? Number(amount);
         return sum + numericAmount;
       }, 0);
     const totalCoins = rawCoinTransactions.reduce((sum, item) => {
       const amount = item.amount;
       if (!amount) return sum;
-      const numericAmount = typeof amount === 'object' && 'toNumber' in amount
-        ? (amount as any).toNumber()
-        : Number(amount);
+      const numericAmount = (amount as any).toNumber?.() ?? Number(amount);
       return sum + numericAmount;
     }, 0);
 
