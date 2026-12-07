@@ -278,7 +278,12 @@ export class DashboardService {
       const grouped: Record<string, number> = {};
       items.forEach((item) => {
         const dateStr = (item[dateField] as Date).toISOString().split('T')[0];
-        grouped[dateStr] = (grouped[dateStr] || 0) + item[amountField];
+        // Convert Decimal to number to avoid string concatenation
+        const value = item[amountField];
+        const numericValue = typeof value === 'object' && value !== null && 'toNumber' in value
+          ? value.toNumber()
+          : Number(value || 0);
+        grouped[dateStr] = (grouped[dateStr] || 0) + numericValue;
       });
       return Object.entries(grouped).map(([date, amount]) => ({
         date,
@@ -298,7 +303,8 @@ export class DashboardService {
     platformCommissionNaira.forEach((pc) => {
       const existing = earningsNaira.find((e) => e.date === pc.date);
       if (existing) {
-        existing.amount += pc.amount;
+        // Ensure numeric addition, not string concatenation
+        existing.amount = Number(existing.amount) + Number(pc.amount);
       } else {
         earningsNaira.push(pc);
       }
@@ -314,12 +320,27 @@ export class DashboardService {
     );
 
     const totalNaira =
-      rawEarnings.reduce((sum, item) => sum + (item.fee || 0), 0) +
-      platformCommissionEarnings.reduce((sum, item) => sum + item.amount, 0);
-    const totalCoins = rawCoinTransactions.reduce(
-      (sum, item) => sum + item.amount,
-      0,
-    );
+      rawEarnings.reduce((sum, item) => {
+        const fee = item.fee;
+        const numericFee = typeof fee === 'object' && fee !== null && 'toNumber' in fee
+          ? fee.toNumber()
+          : Number(fee || 0);
+        return sum + numericFee;
+      }, 0) +
+      platformCommissionEarnings.reduce((sum, item) => {
+        const amount = item.amount;
+        const numericAmount = typeof amount === 'object' && amount !== null && 'toNumber' in amount
+          ? amount.toNumber()
+          : Number(amount || 0);
+        return sum + numericAmount;
+      }, 0);
+    const totalCoins = rawCoinTransactions.reduce((sum, item) => {
+      const amount = item.amount;
+      const numericAmount = typeof amount === 'object' && amount !== null && 'toNumber' in amount
+        ? amount.toNumber()
+        : Number(amount || 0);
+      return sum + numericAmount;
+    }, 0);
 
     // Meta for available years - use earliest earnings date across all sources (Naira)
     const [firstEarningTx, firstEarningPlatform, firstCoin] = await Promise.all([
