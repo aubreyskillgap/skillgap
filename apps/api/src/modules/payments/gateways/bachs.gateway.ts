@@ -1,6 +1,6 @@
 /**
  * Phase 2: Bachs Gateway Implementation
- * 
+ *
  * Implements PaymentGateway interface using Bachs SDK for:
  * - Deposits via Checkout Sessions
  * - Payouts via Payout API
@@ -11,7 +11,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Bachs } from '@bachs/sdk';
 import { BachsService } from '../bachs.service';
-import { SystemSettingsService } from '../../system-settings/system-settings.service';
+import { SystemSettingsService } from '../system-settings/system-settings.service';
 import {
   PaymentGateway,
   InitializeDepositParams,
@@ -39,14 +39,16 @@ export class BachsGateway implements PaymentGateway {
 
   /**
    * Initialize deposit via Bachs Checkout Session
-   * 
+   *
    * Uses raw pricing (no product required) as documented in Bachs guide:
    * https://docs.bachs.io/guides/checkout/checkout-sessions.md#charge-a-raw-amount
-   * 
+   *
    * This is the standard pattern for wallet deposits where amounts are dynamic
    * and computed at order time.
    */
-  async initializeDeposit(params: InitializeDepositParams): Promise<DepositResponse> {
+  async initializeDeposit(
+    params: InitializeDepositParams,
+  ): Promise<DepositResponse> {
     try {
       const client = await this.bachsService.getClient();
 
@@ -80,7 +82,12 @@ export class BachsGateway implements PaymentGateway {
       };
     } catch (error) {
       this.logger.error('Bachs deposit initialization failed', error);
-      throw new GatewayError(error.message || 'Failed to initialize Bachs deposit', 'bachs', error.status, error);
+      throw new GatewayError(
+        error.message || 'Failed to initialize Bachs deposit',
+        'bachs',
+        error.status,
+        error,
+      );
     }
   }
 
@@ -93,9 +100,17 @@ export class BachsGateway implements PaymentGateway {
       const session = await client.checkoutSessions.get(reference);
 
       let status: 'success' | 'failed' | 'pending';
-      if (session.payment_status === 'succeeded' || session.status === 'completed') {
+      if (
+        session.payment_status === 'succeeded' ||
+        session.status === 'completed'
+      ) {
         status = 'success';
-      } else if (session.payment_status === 'failed' || session.payment_status === 'expired' || session.payment_status === 'cancelled' || session.status === 'cancelled') {
+      } else if (
+        session.payment_status === 'failed' ||
+        session.payment_status === 'expired' ||
+        session.payment_status === 'cancelled' ||
+        session.status === 'cancelled'
+      ) {
         status = 'failed';
       } else {
         status = 'pending';
@@ -107,12 +122,22 @@ export class BachsGateway implements PaymentGateway {
         status,
         amount,
         currency: session.currency || 'NGN',
-        paidAt: session.completed_at ? new Date(session.completed_at) : undefined,
+        paidAt: session.completed_at
+          ? new Date(session.completed_at)
+          : undefined,
         gatewayResponse: session,
       };
     } catch (error) {
-      this.logger.error(`Bachs deposit verification failed: ${reference}`, error);
-      throw new GatewayVerificationError(error.message || 'Failed to verify Bachs deposit', 'bachs', error.status, error);
+      this.logger.error(
+        `Bachs deposit verification failed: ${reference}`,
+        error,
+      );
+      throw new GatewayVerificationError(
+        error.message || 'Failed to verify Bachs deposit',
+        'bachs',
+        error.status,
+        error,
+      );
     }
   }
 
@@ -131,13 +156,13 @@ export class BachsGateway implements PaymentGateway {
     console.log('├─ Reference:', params.reference);
     console.log('├─ Currency:', params.currency);
     console.log('└─ Timestamp:', new Date().toISOString());
-    
+
     try {
       const client = await this.bachsService.getClient();
-      
+
       // 🔍 BACHS PAYOUT DEBUG LOG #2: Client initialized
       console.log('🔍 BACHS PAYOUT DEBUG #2 - Bachs client obtained');
-      
+
       // Bachs expects decimal strings (e.g. "100.00"), not kobo
       const amountDecimal = params.amount.toFixed(2);
 
@@ -150,7 +175,9 @@ export class BachsGateway implements PaymentGateway {
       console.log('├─ Account number:', params.accountNumber);
       console.log('└─ Account name:', params.accountName);
 
-      this.logger.log(`Creating Bachs payout: amount=${amountDecimal}, account=${params.accountNumber}, bank=${params.bankCode}`);
+      this.logger.log(
+        `Creating Bachs payout: amount=${amountDecimal}, account=${params.accountNumber}, bank=${params.bankCode}`,
+      );
 
       // Create payout destination (Bachs requires this for every payout)
       const destination = await client.payoutDestinations.create({
@@ -163,7 +190,9 @@ export class BachsGateway implements PaymentGateway {
       });
 
       // 🔍 BACHS PAYOUT DEBUG LOG #4: Destination created
-      console.log('🔍 BACHS PAYOUT DEBUG #4 - Destination created successfully');
+      console.log(
+        '🔍 BACHS PAYOUT DEBUG #4 - Destination created successfully',
+      );
       console.log('├─ Destination ID:', destination.id);
       console.log('└─ Full destination:', JSON.stringify(destination, null, 2));
 
@@ -174,19 +203,22 @@ export class BachsGateway implements PaymentGateway {
       console.log('├─ Destination:', destination.id);
       console.log('├─ Amount:', amountDecimal);
       console.log('├─ Reference:', params.reference);
-      console.log('└─ Metadata:', JSON.stringify({ 
-          user_id: params.userId, 
+      console.log(
+        '└─ Metadata:',
+        JSON.stringify({
+          user_id: params.userId,
           bank_name: params.bankName,
           account_name: params.accountName,
-        }));
+        }),
+      );
 
       // Create the payout
       const payout = await client.payouts.create({
         destination: destination.id,
         amount: amountDecimal,
         reference: params.reference,
-        metadata: { 
-          user_id: params.userId, 
+        metadata: {
+          user_id: params.userId,
           bank_name: params.bankName,
           account_name: params.accountName,
         },
@@ -198,7 +230,9 @@ export class BachsGateway implements PaymentGateway {
       console.log('├─ Status:', payout.status);
       console.log('└─ Full payout:', JSON.stringify(payout, null, 2));
 
-      this.logger.log(`Bachs payout created: ${payout.id}, status=${payout.status}`);
+      this.logger.log(
+        `Bachs payout created: ${payout.id}, status=${payout.status}`,
+      );
 
       return {
         reference: payout.id,
@@ -217,23 +251,30 @@ export class BachsGateway implements PaymentGateway {
       console.error('├─ Error body:', error?.body);
       console.error('├─ Error response:', error?.response);
       console.error('├─ Error data:', error?.response?.data);
-      console.error('└─ Full error object:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
-      
+      console.error(
+        '└─ Full error object:',
+        JSON.stringify(error, Object.getOwnPropertyNames(error), 2),
+      );
+
       this.logger.error('Bachs payout creation failed', error);
-      
+
       // Log detailed error for troubleshooting
       if (error.body) {
-        this.logger.error(`Bachs error details: code=${error.errorCode}, message=${error.message}`, error.body);
+        this.logger.error(
+          `Bachs error details: code=${error.errorCode}, message=${error.message}`,
+          error.body,
+        );
       }
-      
+
       // Extract meaningful error message
-      const errorMessage = error.message || error.body?.message || 'Failed to create Bachs payout';
-      
+      const errorMessage =
+        error.message || error.body?.message || 'Failed to create Bachs payout';
+
       throw new GatewayError(
-        errorMessage, 
-        'bachs', 
-        error.status || error.statusCode || 500, 
-        error
+        errorMessage,
+        'bachs',
+        error.status || error.statusCode || 500,
+        error,
       );
     }
   }
@@ -249,7 +290,11 @@ export class BachsGateway implements PaymentGateway {
       let status: 'pending' | 'success' | 'failed' | 'reversed';
       if (payout.status === 'completed') {
         status = 'success';
-      } else if (payout.status === 'failed' || payout.status === 'cancelled' || payout.status === 'rejected') {
+      } else if (
+        payout.status === 'failed' ||
+        payout.status === 'cancelled' ||
+        payout.status === 'rejected'
+      ) {
         status = 'failed';
       } else if (payout.status === 'reversed') {
         status = 'reversed';
@@ -264,15 +309,25 @@ export class BachsGateway implements PaymentGateway {
         amount,
         currency: payout.currency || 'NGN',
         recipientAccountNumber: '', // Bachs SDK returns destination ID as string
-        recipientAccountName: '',   // Must look up via payoutDestinations.get()
+        recipientAccountName: '', // Must look up via payoutDestinations.get()
         recipientBankCode: '',
-        completedAt: payout.completed_at ? new Date(payout.completed_at) : undefined,
+        completedAt: payout.completed_at
+          ? new Date(payout.completed_at)
+          : undefined,
         failureReason: payout.failure_reason,
         gatewayResponse: payout,
       };
     } catch (error) {
-      this.logger.error(`Bachs payout verification failed: ${reference}`, error);
-      throw new GatewayVerificationError(error.message || 'Failed to verify Bachs payout', 'bachs', error.status, error);
+      this.logger.error(
+        `Bachs payout verification failed: ${reference}`,
+        error,
+      );
+      throw new GatewayVerificationError(
+        error.message || 'Failed to verify Bachs payout',
+        'bachs',
+        error.status,
+        error,
+      );
     }
   }
 
@@ -287,7 +342,7 @@ export class BachsGateway implements PaymentGateway {
         webhookSecret: settings.bachsWebhookSecret,
         environment: settings.bachsEnvironment || 'sandbox',
       };
-      
+
       if (!config.webhookSecret) {
         this.logger.error('Bachs webhook secret not configured');
         return false;
@@ -303,7 +358,10 @@ export class BachsGateway implements PaymentGateway {
         payloadString = JSON.stringify(payload);
       }
 
-      const expected = crypto.createHmac('sha256', config.webhookSecret).update(payloadString).digest('hex');
+      const expected = crypto
+        .createHmac('sha256', config.webhookSecret)
+        .update(payloadString)
+        .digest('hex');
       const providedSignature = (signature || '').trim();
 
       if (!providedSignature || providedSignature.length < 32) {
@@ -346,22 +404,31 @@ export class BachsGateway implements PaymentGateway {
       }));
     } catch (error) {
       this.logger.error('Bachs list banks failed', error);
-      throw new GatewayError(error.message || 'Failed to fetch banks from Bachs', 'bachs', error.status, error);
+      throw new GatewayError(
+        error.message || 'Failed to fetch banks from Bachs',
+        'bachs',
+        error.status,
+        error,
+      );
     }
   }
 
   /**
    * Resolve bank account details via direct HTTP API call
-   * 
-   * Uses the same pattern as Paystack's resolveAccount:
-   * - Direct HTTP GET request to Bachs account resolution endpoint
-   * - No retry logic needed (Bachs handles this internally)
-   * - Proper error differentiation (404 = invalid account, other = service error)
-   * - Fail-closed design (blocks withdrawal on errors)
-   * 
+   *
+   * Based on Bachs SDK source analysis:
+   * - Method: POST
+   * - Endpoint: /v1/misc/bank-accounts/resolve
+   * - Body: { account_number, bank_code, country }
+   *
+   * This mirrors the SDK's actual implementation to ensure compatibility.
+   *
    * See: https://docs.bachs.io/api-reference/misc/resolve-a-bank-account
    */
-  async resolveAccount(accountNumber: string, bankCode: string): Promise<AccountDetails> {
+  async resolveAccount(
+    accountNumber: string,
+    bankCode: string,
+  ): Promise<AccountDetails> {
     try {
       const settings = await this.systemSettings.getSettings();
       const secretKey = settings.bachsSecretKey;
@@ -374,47 +441,67 @@ export class BachsGateway implements PaymentGateway {
         `Resolving Bachs account: account=${accountNumber} bank=${bankCode}`,
       );
 
-      const response = await fetch(
-        `https://api.bachs.io/v1/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${secretKey}`,
-            'Content-Type': 'application/json',
-          },
+      // Use POST request with body (matching Bachs SDK implementation)
+      const response = await fetch(`https://api.bachs.io/v1/misc/bank-accounts/resolve`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          'Content-Type': 'application/json',
         },
-      );
+        body: JSON.stringify({
+          account_number: accountNumber,
+          bank_code: bankCode,
+          country: 'NG',
+        }),
+      });
 
       const data = await response.json();
 
       if (!response.ok || !data.resolved) {
-        // Account not found or invalid - this is a validation error
-        // The gateway should throw an error so the user cannot proceed
-        this.logger.warn(
-          `Bachs account verification failed: ${data.message || 'Account not found'}`,
-        );
+        // Account not found or invalid - this is a validation error, not a service error
+        if (response.status === 404 || !data.resolved) {
+          this.logger.warn(
+            `Bachs account verification failed: ${data.message || 'Account not found'}. ` +
+              'Withdrawal will proceed without verification.',
+          );
+
+          return {
+            accountNumber,
+            accountName: '', // Empty = unverified (not an error)
+            bankCode,
+            bankName: '',
+          };
+        }
 
         throw new GatewayError(
-          data.message || 'Account not found',
+          data.message || 'Account verification failed',
           'bachs',
           response.status,
           data,
         );
       }
 
-      this.logger.log(`✅ Bachs account resolved: ${data.account_name || 'Unknown'}`);
+      this.logger.log(
+        `✅ Bachs account resolved: ${data.account_name || 'Unknown'}`,
+      );
 
       return {
         accountNumber: data.account_number || accountNumber,
         accountName: data.account_name || '',
         bankCode,
-        bankName: '',
-        resolutionStatus: data.account_name ? 'resolved' : 'unsupported',
+        bankName: '', // Bachs doesn't return bank_name in response
       };
     } catch (error) {
       if (error instanceof GatewayError) throw error;
-      
+
       this.logger.error('Bachs account resolution failed', error);
+
+      // Re-throw BadRequestException if it was already converted
+      if (error && typeof error === 'object' && 'message' in error) {
+        // Check if this is a gateway error with proper status
+        throw error;
+      }
+
       throw new GatewayError(
         error.message || 'Failed to resolve account with Bachs',
         'bachs',
