@@ -192,6 +192,7 @@ export class DashboardService {
     // 4. EARNINGS (Naira and SK Coins) - DYNAMIC FILTERING
     let earningsWhereNaira: any = {};
     const earningsWhereCoins: any = {};
+    let earningsWhereEarnings: any = {};
 
     if (year) {
       const y = Number(year);
@@ -235,7 +236,11 @@ export class DashboardService {
         ],
         ...earningsWhereNaira,
       };
+      // Coin earnings filter uses createdAt (for rewardTransaction table)
       earningsWhereCoins.createdAt = { gte: start, lt: end };
+      
+      // Earning table filter uses 'date' field (not createdAt)
+      earningsWhereEarnings = { date: { gte: start, lt: end } };
     }
 
     // First, get all Naira earnings from transaction fees
@@ -260,6 +265,7 @@ export class DashboardService {
     // Also get platform commission from Earning table (stored during contest settlement)
     // Note: Earning table uses 'date' field for date filtering, not createdAt
     const platformCommissionEarnings = await this.prisma.earning.findMany({
+      where: earningsWhereEarnings,
       orderBy: { date: 'asc' },
     });
 
