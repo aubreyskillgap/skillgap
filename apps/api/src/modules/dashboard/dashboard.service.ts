@@ -322,23 +322,26 @@ export class DashboardService {
     const totalNaira =
       rawEarnings.reduce((sum, item) => {
         const fee = item.fee;
+        if (!fee) return sum;
         const numericFee = typeof fee === 'object' && fee !== null && 'toNumber' in fee
           ? fee.toNumber()
-          : Number(fee || 0);
+          : Number(fee);
         return sum + numericFee;
       }, 0) +
       platformCommissionEarnings.reduce((sum, item) => {
         const amount = item.amount;
-        const numericAmount = typeof amount === 'object' && amount !== null && 'toNumber' in amount
+        if (!amount) return sum;
+        const numericAmount = typeof amount === 'object' && 'toNumber' in amount
           ? amount.toNumber()
-          : Number(amount || 0);
+          : Number(amount);
         return sum + numericAmount;
       }, 0);
     const totalCoins = rawCoinTransactions.reduce((sum, item) => {
       const amount = item.amount;
-      const numericAmount = typeof amount === 'object' && amount !== null && 'toNumber' in amount
+      if (!amount) return sum;
+      const numericAmount = typeof amount === 'object' && 'toNumber' in amount
         ? amount.toNumber()
-        : Number(amount || 0);
+        : Number(amount);
       return sum + numericAmount;
     }, 0);
 
