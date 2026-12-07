@@ -53,8 +53,13 @@ export class PaymentsService {
   private async getPaystack() {
     const settings = await this.systemSettings.getSettings();
     return {
-      secretKey: settings.paystackSecretKey || this.config.get<string>('PAYSTACK_SECRET_KEY'),
-      callbackUrl: settings.paystackCallbackUrl || this.config.get<string>('PAYSTACK_CALLBACK_URL') || 'https://skillgap.co/payment-callback',
+      secretKey:
+        settings.paystackSecretKey ||
+        this.config.get<string>('PAYSTACK_SECRET_KEY'),
+      callbackUrl:
+        settings.paystackCallbackUrl ||
+        this.config.get<string>('PAYSTACK_CALLBACK_URL') ||
+        'https://skillgap.co/payment-callback',
     };
   }
 
@@ -64,10 +69,14 @@ export class PaymentsService {
     // Check deposit limits
     const settings = await this.systemSettings.getSettings();
     if (amount < settings.minDeposit) {
-      throw new BadRequestException(`Minimum deposit amount is ${formatCurrency(settings.minDeposit)}`);
+      throw new BadRequestException(
+        `Minimum deposit amount is ${formatCurrency(settings.minDeposit)}`,
+      );
     }
     if (amount > settings.maxDeposit) {
-      throw new BadRequestException(`Maximum deposit amount is ${formatCurrency(settings.maxDeposit)}`);
+      throw new BadRequestException(
+        `Maximum deposit amount is ${formatCurrency(settings.maxDeposit)}`,
+      );
     }
 
     try {
@@ -76,8 +85,9 @@ export class PaymentsService {
       await this.gatewayFactory.logGatewayUsage('initializePayment');
 
       // Get callback URL (from SystemSettings or fallback)
-      const callbackUrl = settings.paystackCallbackUrl || 
-        this.config.get<string>('PAYSTACK_CALLBACK_URL') || 
+      const callbackUrl =
+        settings.paystackCallbackUrl ||
+        this.config.get<string>('PAYSTACK_CALLBACK_URL') ||
         'https://skillgap.co/payment-callback';
 
       // Initialize deposit via selected gateway
@@ -126,7 +136,9 @@ export class PaymentsService {
         this.logger.error(`Gateway error (${error.gateway}): ${error.message}`);
         throw new BadRequestException(error.message);
       }
-      throw new InternalServerErrorException('An error occurred during payment initialization');
+      throw new InternalServerErrorException(
+        'An error occurred during payment initialization',
+      );
     }
   }
 
@@ -144,7 +156,9 @@ export class PaymentsService {
       ) {
         throw error;
       }
-      throw new InternalServerErrorException('An error occurred during payment verification');
+      throw new InternalServerErrorException(
+        'An error occurred during payment verification',
+      );
     }
   }
 
@@ -198,7 +212,11 @@ export class PaymentsService {
       (row) => row.status === 'success' || row.status === 'successful',
     );
     if (settled) {
-      return { status: 'success', message: 'Payment already verified', amount: settled.amount };
+      return {
+        status: 'success',
+        message: 'Payment already verified',
+        amount: settled.amount,
+      };
     }
 
     // 2. Claimable pending row. The fixed orderBy guarantees concurrent callers resolve
@@ -210,14 +228,18 @@ export class PaymentsService {
     // 3. External verification OUTSIDE any DB transaction.
     // Phase 2: Route through active gateway (Bachs or Paystack)
     const gateway = await this.gatewayFactory.getActiveGateway();
-    
+
     let verificationResult;
     try {
       verificationResult = await gateway.verifyDeposit(reference);
     } catch (error) {
       if (error instanceof GatewayError) {
-        this.logger.error(`Gateway verification failed (${error.gateway}): ${error.message}`);
-        throw new BadRequestException(error.message || 'Error verifying payment');
+        this.logger.error(
+          `Gateway verification failed (${error.gateway}): ${error.message}`,
+        );
+        throw new BadRequestException(
+          error.message || 'Error verifying payment',
+        );
       }
       throw new BadRequestException('Error verifying payment');
     }
@@ -240,7 +262,7 @@ export class PaymentsService {
     // The comparison runs in Decimal to avoid float rounding issues.
     const ledgerAmount = new Prisma.Decimal(txn.amount);
     const gatewayAmount = new Prisma.Decimal(verificationResult.amount);
-    
+
     if (!gatewayAmount.equals(ledgerAmount)) {
       throw new ConflictException(
         `Amount mismatch for ${reference}: ledger ${txn.amount}, gateway ${verificationResult.amount}`,
@@ -250,24 +272,31 @@ export class PaymentsService {
     const creditedAmount = ledgerAmount.toNumber();
 
     // 4. Atomic guarded transition + owner credit in ONE transaction (D-06).
-    const credited = await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.transaction.updateMany({
-        where: { id: txn.id, status: 'pending' },
-        data: { status: 'success' },
-      });
+    const credited = await this.prisma.$transaction(
+      async (tx) => {
+        const { count } = await tx.transaction.updateMany({
+          where: { id: txn.id, status: 'pending' },
+          data: { status: 'success' },
+        });
 
-      if (count !== 1) return false; // someone else already claimed it
+        if (count !== 1) return false; // someone else already claimed it
 
-      await tx.user.update({
-        where: { id: txn.senderId }, // OWNER (from the matched txn), never the caller
-        data: { balance: { increment: creditedAmount } },
-      });
+        await tx.user.update({
+          where: { id: txn.senderId }, // OWNER (from the matched txn), never the caller
+          data: { balance: { increment: creditedAmount } },
+        });
 
-      return true;
-    }, { timeout: 15000 });
+        return true;
+      },
+      { timeout: 15000 },
+    );
 
     if (!credited) {
-      return { status: 'success', message: 'Payment already verified', amount: txn.amount };
+      return {
+        status: 'success',
+        message: 'Payment already verified',
+        amount: txn.amount,
+      };
     }
 
     // 5. Side effects AFTER commit (never inside $transaction).
@@ -278,26 +307,33 @@ export class PaymentsService {
       transactionId: txn.id,
     });
 
-    return { status: 'success', message: 'Payment verified and balance updated', amount: creditedAmount };
+    return {
+      status: 'success',
+      message: 'Payment verified and balance updated',
+      amount: creditedAmount,
+    };
   }
 
   async createTransferRecipient(dto: any) {
     try {
       const paystack = await this.getPaystack();
-      const response = await fetch('https://api.paystack.co/transferrecipient', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${paystack.secretKey}`,
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        'https://api.paystack.co/transferrecipient',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${paystack.secretKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            type: 'nuban',
+            name: dto.name,
+            account_number: dto.account_number,
+            bank_code: dto.bank_code,
+            currency: 'NGN',
+          }),
         },
-        body: JSON.stringify({
-          type: 'nuban',
-          name: dto.name,
-          account_number: dto.account_number,
-          bank_code: dto.bank_code,
-          currency: 'NGN',
-        }),
-      });
+      );
       const data = await response.json();
       // CR-06: log the gateway status and the returned recipient code only —
       // never the recipient's account_number / account_name / bank_name.
@@ -307,17 +343,22 @@ export class PaymentsService {
       if (!response.ok) throw new BadRequestException(data.message);
       return data;
     } catch (error) {
-      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error creating recipient');
+      throw error instanceof BadRequestException
+        ? error
+        : new InternalServerErrorException('Error creating recipient');
     }
   }
 
   async getTransferRecipients(userId: string, canManage: boolean) {
     try {
       const paystack = await this.getPaystack();
-      const response = await fetch('https://api.paystack.co/transferrecipient', {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${paystack.secretKey}` },
-      });
+      const response = await fetch(
+        'https://api.paystack.co/transferrecipient',
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${paystack.secretKey}` },
+        },
+      );
       const data = await response.json();
       this.logger.log(`Paystack list recipients: status=${data?.status}`);
       if (!response.ok) throw new BadRequestException(data.message);
@@ -330,9 +371,14 @@ export class PaymentsService {
         select: { recipientCode: true },
       });
       const codes = new Set(mine.map((account) => account.recipientCode));
-      return { ...data, data: (data.data ?? []).filter((r: any) => codes.has(r.recipient_code)) };
+      return {
+        ...data,
+        data: (data.data ?? []).filter((r: any) => codes.has(r.recipient_code)),
+      };
     } catch (error) {
-      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error fetching recipients');
+      throw error instanceof BadRequestException
+        ? error
+        : new InternalServerErrorException('Error fetching recipients');
     }
   }
 
@@ -341,28 +387,62 @@ export class PaymentsService {
       // Phase 2: Route through active gateway
       const gateway = await this.gatewayFactory.getActiveGateway();
       const banks = await gateway.listBanks();
-      
+
       return banks;
     } catch (error) {
       if (error instanceof GatewayError) {
         throw new BadRequestException(error.message);
       }
-      throw error instanceof BadRequestException ? error : new InternalServerErrorException('Error fetching banks');
+      throw error instanceof BadRequestException
+        ? error
+        : new InternalServerErrorException('Error fetching banks');
     }
   }
 
   async resolveAccount(dto: any) {
-    const gateway = await this.gatewayFactory.getActiveGateway();
-    const account = await gateway.resolveAccount(dto.accountNumber, dto.bankCode);
-    
-    return {
-      account_number: account.accountNumber || '',
-      account_name: account.accountName,
-      bank_code: account.bankCode || '',
-      bank_name: account.bankName || '',
-      message: 'Account verified successfully',
-      resolution_status: account.resolutionStatus || 'resolved',
-    };
+    try {
+      // Phase 2: Route through active gateway
+      const gateway = await this.gatewayFactory.getActiveGateway();
+      const account = await gateway.resolveAccount(
+        dto.accountNumber,
+        dto.bankCode,
+      );
+
+      // If account name is empty, it means resolution was unsupported or unavailable
+      if (!account.accountName) {
+        this.logger.warn(
+          `Account resolution unavailable for ${dto.accountNumber} at bank ${dto.bankCode}. ` +
+            'User should provide account name manually.',
+        );
+
+        return {
+          account_number: account.accountNumber || '',
+          account_name: '', // Empty indicates "not resolved"
+          bank_code: account.bankCode || '',
+          bank_name: account.bankName || '',
+          message:
+            'Account resolution is not supported for this bank. Please enter the account name as it appears on your bank statement.',
+          resolution_status: 'unsupported', // For client to handle appropriately
+        };
+      }
+
+      return {
+        account_number: account.accountNumber || '',
+        account_name: account.accountName,
+        bank_code: account.bankCode || '',
+        bank_name: account.bankName || '',
+        message: 'Account verified successfully',
+        resolution_status: 'resolved',
+      };
+    } catch (error) {
+      if (error instanceof GatewayError) {
+        // This is a real validation failure (account not found, invalid details, etc.)
+        throw new BadRequestException(error.message);
+      }
+      throw error instanceof BadRequestException
+        ? error
+        : new InternalServerErrorException('Error resolving account');
+    }
   }
 
   async getSavedAccounts(userId: string) {
@@ -419,7 +499,10 @@ export class PaymentsService {
       transferCode: row.reference ?? '',
       amount: Number(row.amount),
       fee: row.fee === null || row.fee === undefined ? 0 : Number(row.fee),
-      netAmount: row.netAmount === null || row.netAmount === undefined ? 0 : Number(row.netAmount),
+      netAmount:
+        row.netAmount === null || row.netAmount === undefined
+          ? 0
+          : Number(row.netAmount),
     };
   }
 
@@ -433,17 +516,28 @@ export class PaymentsService {
    * account's — surface a conflict instead of fabricating success or minting a
    * second transfer under the same key.
    */
-  private async resolveIdempotentWithdrawalReplay(idempotencyKey: string, userId: string) {
+  private async resolveIdempotentWithdrawalReplay(
+    idempotencyKey: string,
+    userId: string,
+  ) {
     const replay = await this.prisma.transaction.findFirst({
       where: {
         paymentReference: idempotencyKey,
         senderId: userId,
         status: { in: ['pending', 'success'] },
       },
-      select: { id: true, reference: true, amount: true, fee: true, netAmount: true },
+      select: {
+        id: true,
+        reference: true,
+        amount: true,
+        fee: true,
+        netAmount: true,
+      },
     });
     if (replay) {
-      this.logger.log(`WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`);
+      this.logger.log(
+        `WR-05 withdrawal replay for key ${idempotencyKey}: txn ${replay.id}`,
+      );
       return this.withdrawalResponse(replay);
     }
 
@@ -519,7 +613,9 @@ export class PaymentsService {
     // state as CR-01, reached without any error while the money is live. Refuse
     // to proceed; the outcome is indeterminate, so no refund is attempted.
     if (!data?.data?.transfer_code) {
-      throw new InternalServerErrorException('Paystack returned no transfer_code');
+      throw new InternalServerErrorException(
+        'Paystack returned no transfer_code',
+      );
     }
 
     // CR-06: log the transfer reference only — never the gateway payload (it
@@ -547,21 +643,27 @@ export class PaymentsService {
     gross: number,
     terminalStatus: 'failed' | 'reversed',
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.transaction.updateMany({
-        where: {
-          id: transactionId,
-          status: terminalStatus === 'reversed' ? { in: ['pending', 'success'] } : 'pending',
-        },
-        data: { status: terminalStatus },
-      });
-      if (count !== 1) return false;
-      await tx.user.update({
-        where: { id: userId },
-        data: { balance: { increment: gross } }, // full gross (D-05/D-17)
-      });
-      return true;
-    }, { timeout: 15000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const { count } = await tx.transaction.updateMany({
+          where: {
+            id: transactionId,
+            status:
+              terminalStatus === 'reversed'
+                ? { in: ['pending', 'success'] }
+                : 'pending',
+          },
+          data: { status: terminalStatus },
+        });
+        if (count !== 1) return false;
+        await tx.user.update({
+          where: { id: userId },
+          data: { balance: { increment: gross } }, // full gross (D-05/D-17)
+        });
+        return true;
+      },
+      { timeout: 15000 },
+    );
   }
 
   /**
@@ -573,43 +675,63 @@ export class PaymentsService {
     gross: number,
     reason: string,
   ) {
-    const refunded = await this.applyGuardedRefund(transactionId, userId, gross, 'failed');
+    const refunded = await this.applyGuardedRefund(
+      transactionId,
+      userId,
+      gross,
+      'failed',
+    );
 
     if (!refunded) {
-      this.logger.warn(`CR-02 compensation skipped for ${transactionId} (${reason}): already settled`);
+      this.logger.warn(
+        `CR-02 compensation skipped for ${transactionId} (${reason}): already settled`,
+      );
       return;
     }
-    this.logger.warn(`CR-02 compensated ${transactionId} (${reason}): gross ${gross} refunded`);
+    this.logger.warn(
+      `CR-02 compensated ${transactionId} (${reason}): gross ${gross} refunded`,
+    );
   }
 
   async initiateWithdrawal(userId: string, dto: any) {
     // 🔍 WITHDRAWAL DEBUG LOG #4: Service method called
-    console.log('🔍 WITHDRAWAL DEBUG #4 - PaymentsService.initiateWithdrawal called');
+    console.log(
+      '🔍 WITHDRAWAL DEBUG #4 - PaymentsService.initiateWithdrawal called',
+    );
     console.log('├─ User ID:', userId);
     console.log('├─ DTO received:', JSON.stringify(dto, null, 2));
     console.log('└─ Timestamp:', new Date().toISOString());
 
     const settings = await this.systemSettings.getSettings();
-    
+
     // 🔍 WITHDRAWAL DEBUG LOG #5: Settings loaded
     console.log('🔍 WITHDRAWAL DEBUG #5 - System settings loaded');
     console.log('├─ Min withdrawal:', settings.minWithdrawal);
     console.log('├─ Max withdrawal:', settings.maxWithdrawal);
     console.log('├─ Withdraw commission:', settings.withdrawCommission);
     console.log('├─ Commission type:', settings.withdrawCommissionType);
-    console.log('└─ Active gateway:', settings.paymentGateway || 'paystack (default)');
+    console.log(
+      '└─ Active gateway:',
+      settings.paymentGateway || 'paystack (default)',
+    );
 
     // Min/max limits are enforced on the GROSS requested amount (D-17/D-18).
     const gross = dto.amount;
-    
+
     // 🔍 WITHDRAWAL DEBUG LOG #6: Validating amount
     console.log('🔍 WITHDRAWAL DEBUG #6 - Validating withdrawal amount');
     console.log('├─ Requested gross:', gross);
     console.log('├─ Min allowed:', settings.minWithdrawal);
     console.log('└─ Max allowed:', settings.maxWithdrawal);
-    
-    if (gross < settings.minWithdrawal) throw new BadRequestException(`Minimum withdrawal amount is ${formatCurrency(settings.minWithdrawal)}`);
-    if (gross > settings.maxWithdrawal) throw new BadRequestException(`Maximum withdrawal amount is ${formatCurrency(settings.maxWithdrawal)}`);
+
+    if (gross < settings.minWithdrawal)
+      throw new BadRequestException(
+        `Minimum withdrawal amount is ${formatCurrency(settings.minWithdrawal)}`,
+      );
+    if (gross > settings.maxWithdrawal)
+      throw new BadRequestException(
+        `Maximum withdrawal amount is ${formatCurrency(settings.maxWithdrawal)}`,
+      );
 
     // Deduct-from-amount fee (D-01/D-02/D-03): the server debits the gross and
     // transfers net = gross - fee.
@@ -627,7 +749,10 @@ export class PaymentsService {
       settings.withdrawCommissionType === 'percentage'
         ? grossDecimal.mul(rateDecimal).div(100)
         : rateDecimal;
-    const feeDecimal = rawFeeDecimal.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const feeDecimal = rawFeeDecimal.toDecimalPlaces(
+      2,
+      Prisma.Decimal.ROUND_HALF_UP,
+    );
     const netDecimal = grossDecimal.minus(feeDecimal);
 
     // 🔍 WITHDRAWAL DEBUG LOG #7: Fee calculation complete
@@ -639,10 +764,14 @@ export class PaymentsService {
 
     // Reject a zero/negative transfer BEFORE any Paystack call.
     if (feeDecimal.greaterThanOrEqualTo(grossDecimal)) {
-      throw new BadRequestException('Withdrawal amount is too small after fees');
+      throw new BadRequestException(
+        'Withdrawal amount is too small after fees',
+      );
     }
     if (netDecimal.lessThan(new Prisma.Decimal(settings.minWithdrawal))) {
-      throw new BadRequestException(`Net amount must be at least ${formatCurrency(settings.minWithdrawal)}`);
+      throw new BadRequestException(
+        `Net amount must be at least ${formatCurrency(settings.minWithdrawal)}`,
+      );
     }
 
     // JSON numbers at the API edge (D-20); the Decimal columns keep the exact value.
@@ -655,16 +784,17 @@ export class PaymentsService {
     // it is NOT the authorization to spend. The authoritative guard is the
     // conditional `balance: { gte: gross }` UPDATE inside the transaction below.
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    
+
     // 🔍 WITHDRAWAL DEBUG LOG #8: User balance check
     console.log('🔍 WITHDRAWAL DEBUG #8 - Checking user balance');
     console.log('├─ User found:', !!user);
     console.log('├─ User balance:', user?.balance);
     console.log('├─ Required gross:', gross);
     console.log('└─ Sufficient:', user ? user.balance >= gross : false);
-    
+
     if (!user) throw new BadRequestException('User not found');
-    if (user.balance < gross) throw new BadRequestException('Insufficient balance');
+    if (user.balance < gross)
+      throw new BadRequestException('Insufficient balance');
 
     try {
       // WR-05/WR-03: resolve the client key and detect a replay BEFORE any
@@ -676,12 +806,17 @@ export class PaymentsService {
       // returned their transactionId, transferCode, amount, fee and netAmount --
       // while no debit or transfer was ever created for the caller (a reported
       // success for a withdrawal that did not happen).
-      const idempotencyKey = this.resolveWithdrawalIdempotencyKey(dto.idempotencyKey);
+      const idempotencyKey = this.resolveWithdrawalIdempotencyKey(
+        dto.idempotencyKey,
+      );
       if (dto.idempotencyKey) {
         // WR-04: only a pending/success row is a genuine in-flight replay; a
         // terminal row (or a foreign key) is surfaced as a conflict rather than
         // returned as success.
-        const replay = await this.resolveIdempotentWithdrawalReplay(idempotencyKey, userId);
+        const replay = await this.resolveIdempotentWithdrawalReplay(
+          idempotencyKey,
+          userId,
+        );
         if (replay) return replay;
       }
 
@@ -702,52 +837,64 @@ export class PaymentsService {
         // Saved account - trust it
         recipientCode = existingAccount.recipientCode;
         accountName = existingAccount.accountName;
-        
+
         console.log('🔍 WITHDRAWAL - Using saved account');
         console.log('├─ Recipient code:', recipientCode);
         console.log('└─ Account name:', accountName);
       } else {
         // New account - MUST validate it first
-        console.log('🔍 WITHDRAWAL - Validating new account before creating recipient');
+        console.log(
+          '🔍 WITHDRAWAL - Validating new account before creating recipient',
+        );
         console.log('├─ Account number:', dto.accountNumber);
         console.log('└─ Bank code:', dto.bankCode);
-        
+
         try {
           const resolution = await this.resolveAccount({
             accountNumber: dto.accountNumber,
             bankCode: dto.bankCode,
           });
-          
+
           console.log('🔍 WITHDRAWAL - Account resolution result');
           console.log('├─ Resolution status:', resolution.resolution_status);
           console.log('├─ Account name:', resolution.account_name);
           console.log('└─ Message:', resolution.message);
-          
+
           // If resolution failed (invalid account), resolveAccount() already threw BadRequestException
           // If we reach here, either account was resolved OR resolution is unsupported
-          
+
           if (resolution.resolution_status === 'resolved') {
             // Account was successfully validated
             accountName = resolution.account_name;
-            console.log('✅ WITHDRAWAL - Account validated successfully:', accountName);
+            console.log(
+              '✅ WITHDRAWAL - Account validated successfully:',
+              accountName,
+            );
           } else if (resolution.resolution_status === 'unsupported') {
             // Bank doesn't support resolution - use provided name
-            accountName = dto.accountName || `${user.firstname} ${user.lastname}`.trim();
-            console.log('⚠️ WITHDRAWAL - Resolution unsupported, using provided name:', accountName);
-            
+            accountName =
+              dto.accountName || `${user.firstname} ${user.lastname}`.trim();
+            console.log(
+              '⚠️ WITHDRAWAL - Resolution unsupported, using provided name:',
+              accountName,
+            );
+
             if (!accountName || accountName.trim() === '') {
               throw new BadRequestException(
-                'Account name is required for this bank. Please enter the account name as it appears on your bank statement.'
+                'Account name is required for this bank. Please enter the account name as it appears on your bank statement.',
               );
             }
           }
         } catch (error) {
           // resolveAccount() already threw BadRequestException for invalid accounts
           // Re-throw to block the withdrawal
-          console.error('❌ WITHDRAWAL - Account validation failed:', error.message);
+          console.error(
+            '❌ WITHDRAWAL - Account validation failed:',
+            error.message,
+          );
           throw error;
         }
-        
+
         // Now create recipient on gateway
         const recipientResponse = await this.createTransferRecipient({
           name: accountName,
@@ -755,13 +902,16 @@ export class PaymentsService {
           bank_code: dto.bankCode,
         });
         recipientCode = recipientResponse.data.recipient_code;
-        
+
         console.log('✅ WITHDRAWAL - Recipient created on gateway');
         console.log('├─ Recipient code:', recipientCode);
         console.log('└─ Account name:', accountName);
       }
 
-      console.log('🔍 WITHDRAWAL - Final account name determined:', accountName);
+      console.log(
+        '🔍 WITHDRAWAL - Final account name determined:',
+        accountName,
+      );
 
       // 2. CR-02: THE LEDGER WRITE IS THE FIRST EFFECT.
       //
@@ -774,70 +924,79 @@ export class PaymentsService {
 
       let pending;
       try {
-        pending = await this.prisma.$transaction(async (tx) => {
-          // Save account if requested
-          if (dto.saveAccount && !existingAccount) {
-            await tx.bankAccount.create({
+        pending = await this.prisma.$transaction(
+          async (tx) => {
+            // Save account if requested
+            if (dto.saveAccount && !existingAccount) {
+              await tx.bankAccount.create({
+                data: {
+                  userId,
+                  accountNumber: dto.accountNumber,
+                  accountName: accountName,
+                  bankCode: dto.bankCode,
+                  bankName: dto.bankName || 'Unknown Bank',
+                  recipientCode: recipientCode,
+                },
+              });
+            }
+
+            // Deduct balance by the GROSS (D-17).
+            //
+            // CR-04: the conditional UPDATE is the authoritative balance guard. The
+            // pre-flight read above is a read outside the transaction, so two parallel
+            // withdrawals could both observe `balance >= gross` and both decrement,
+            // driving the balance negative while two live Paystack transfers went out.
+            // `updateMany` + `count === 1` makes the guard atomic and lets the loser
+            // fail the whole transaction instead of overspending.
+            const debited = await tx.user.updateMany({
+              where: { id: userId, balance: { gte: gross } },
+              data: { balance: { decrement: gross } },
+            });
+
+            if (debited.count !== 1) {
+              throw new BadRequestException('Insufficient balance');
+            }
+
+            // Record transaction. `reference` stays NULL until the gateway hands back
+            // a transfer_code; `paymentReference` is the durable key that survives a
+            // crash mid-call so the row is never an orphan.
+            return tx.transaction.create({
               data: {
-                userId,
-                accountNumber: dto.accountNumber,
-                accountName: accountName,
-                bankCode: dto.bankCode,
-                bankName: dto.bankName || 'Unknown Bank',
-                recipientCode: recipientCode,
+                senderId: userId,
+                receiverId: userId,
+                amount: gross,
+                fee,
+                netAmount: net,
+                type: 'withdrawal',
+                status: 'pending',
+                reference: null,
+                paymentReference: idempotencyKey,
+                bankName: dto.bankName,
+                metadata: {
+                  accountNumber: dto.accountNumber,
+                  accountName: accountName,
+                  recipientCode: recipientCode,
+                },
               },
             });
-          }
-
-          // Deduct balance by the GROSS (D-17).
-          //
-          // CR-04: the conditional UPDATE is the authoritative balance guard. The
-          // pre-flight read above is a read outside the transaction, so two parallel
-          // withdrawals could both observe `balance >= gross` and both decrement,
-          // driving the balance negative while two live Paystack transfers went out.
-          // `updateMany` + `count === 1` makes the guard atomic and lets the loser
-          // fail the whole transaction instead of overspending.
-          const debited = await tx.user.updateMany({
-            where: { id: userId, balance: { gte: gross } },
-            data: { balance: { decrement: gross } },
-          });
-
-          if (debited.count !== 1) {
-            throw new BadRequestException('Insufficient balance');
-          }
-
-          // Record transaction. `reference` stays NULL until the gateway hands back
-          // a transfer_code; `paymentReference` is the durable key that survives a
-          // crash mid-call so the row is never an orphan.
-          return tx.transaction.create({
-            data: {
-              senderId: userId,
-              receiverId: userId,
-              amount: gross,
-              fee,
-              netAmount: net,
-              type: 'withdrawal',
-              status: 'pending',
-              reference: null,
-              paymentReference: idempotencyKey,
-              bankName: dto.bankName,
-              metadata: {
-                accountNumber: dto.accountNumber,
-                accountName: accountName,
-                recipientCode: recipientCode,
-              },
-            },
-          });
-        }, { timeout: 15000 });
+          },
+          { timeout: 15000 },
+        );
       } catch (error) {
         // WR-05: two concurrent requests carrying the same idempotency key both
         // pass the pre-check above; the unique index on `paymentReference` is the
         // real serialization point. The loser resolves to the winner's row and
         // returns it without ever calling the gateway.
-        if (dto.idempotencyKey && (error as { code?: string })?.code === 'P2002') {
+        if (
+          dto.idempotencyKey &&
+          (error as { code?: string })?.code === 'P2002'
+        ) {
           // WR-03/WR-04: resolve the winner through the same status-aware helper
           // -- a terminal row is a conflict, never a fabricated success.
-          const replay = await this.resolveIdempotentWithdrawalReplay(idempotencyKey, userId);
+          const replay = await this.resolveIdempotentWithdrawalReplay(
+            idempotencyKey,
+            userId,
+          );
           if (replay) return replay;
         }
         throw error;
@@ -864,11 +1023,17 @@ export class PaymentsService {
       console.log('├─ Idempotency key:', idempotencyKey);
       console.log('└─ Timestamp:', new Date().toISOString());
 
-      let transferData: { transfer_code?: string; payout_id?: string; reference: string };
+      let transferData: {
+        transfer_code?: string;
+        payout_id?: string;
+        reference: string;
+      };
       try {
         // 🔍 WITHDRAWAL DEBUG LOG #10: Before gateway.createPayout call
-        console.log('🔍 WITHDRAWAL DEBUG #10 - About to call gateway.createPayout()');
-        
+        console.log(
+          '🔍 WITHDRAWAL DEBUG #10 - About to call gateway.createPayout()',
+        );
+
         const payoutResult = await gateway.createPayout({
           userId,
           amount: net, // Net amount after fees
@@ -883,16 +1048,24 @@ export class PaymentsService {
         });
 
         // 🔍 WITHDRAWAL DEBUG LOG #11: Gateway call successful
-        console.log('🔍 WITHDRAWAL DEBUG #11 - Gateway payout created successfully');
+        console.log(
+          '🔍 WITHDRAWAL DEBUG #11 - Gateway payout created successfully',
+        );
         console.log('├─ Payout ID:', payoutResult.payoutId);
         console.log('├─ Transfer code:', payoutResult.transferCode);
         console.log('├─ Reference:', payoutResult.reference);
         console.log('├─ Status:', payoutResult.status);
-        console.log('└─ Gateway response:', JSON.stringify(payoutResult.gatewayResponse, null, 2));
+        console.log(
+          '└─ Gateway response:',
+          JSON.stringify(payoutResult.gatewayResponse, null, 2),
+        );
 
         // Map gateway response to expected format
         transferData = {
-          transfer_code: payoutResult.transferCode || payoutResult.payoutId || payoutResult.reference,
+          transfer_code:
+            payoutResult.transferCode ||
+            payoutResult.payoutId ||
+            payoutResult.reference,
           payout_id: payoutResult.payoutId,
           reference: payoutResult.reference,
         };
@@ -909,16 +1082,21 @@ export class PaymentsService {
         console.error('├─ Gateway:', error?.gateway);
         console.error('├─ Gateway response:', error?.gatewayResponse);
         console.error('├─ Is GatewayError:', error instanceof GatewayError);
-        console.error('├─ Is GatewayRejectionError:', error instanceof GatewayRejectionError);
+        console.error(
+          '├─ Is GatewayRejectionError:',
+          error instanceof GatewayRejectionError,
+        );
         console.error('└─ Full error:', error);
-        
+
         // WR-02: only a CONFIRMED rejection (a 4xx from gateway) proves the
         // transfer did not happen, and only then is refunding safe. A 5xx is
         // indeterminate, and a transport error is likewise indeterminate.
-        const isConfirmedRejection = 
-          error instanceof GatewayRejectionError 
-            ? !error.indeterminate 
-            : (error instanceof GatewayError && error.statusCode && error.statusCode < 500);
+        const isConfirmedRejection =
+          error instanceof GatewayRejectionError
+            ? !error.indeterminate
+            : error instanceof GatewayError &&
+              error.statusCode &&
+              error.statusCode < 500;
 
         // 🔍 WITHDRAWAL DEBUG LOG #13: Error classification
         console.log('🔍 WITHDRAWAL DEBUG #13 - Error classification');
@@ -926,7 +1104,12 @@ export class PaymentsService {
         console.log('└─ Will refund:', isConfirmedRejection);
 
         if (isConfirmedRejection) {
-          await this.compensateWithdrawal(pending.id, userId, gross, 'gateway_rejected');
+          await this.compensateWithdrawal(
+            pending.id,
+            userId,
+            gross,
+            'gateway_rejected',
+          );
         } else {
           this.logger.error(
             `WR-02 indeterminate transfer outcome for txn ${pending.id}: ${error.message}`,
@@ -1019,7 +1202,8 @@ export class PaymentsService {
       return result;
     } catch (error) {
       this.logger.error(`Withdrawal error: ${error.message}`, error.stack);
-      throw error instanceof BadRequestException || error instanceof ConflictException
+      throw error instanceof BadRequestException ||
+        error instanceof ConflictException
         ? error
         : new InternalServerErrorException('Error initiating withdrawal');
     }
@@ -1032,13 +1216,21 @@ export class PaymentsService {
     // balance updates and the ledger row use.
     const amountDecimal = new Prisma.Decimal(dto.amount);
     if (!amountDecimal.mul(100).isInteger()) {
-      throw new BadRequestException('Transfer amount must be at most 2 decimal places');
+      throw new BadRequestException(
+        'Transfer amount must be at most 2 decimal places',
+      );
     }
     const amount = amountDecimal.toNumber();
 
     const settings = await this.systemSettings.getSettings();
-    if (amount < settings.minTransfer) throw new BadRequestException(`Minimum transfer amount is ${formatCurrency(settings.minTransfer)}`);
-    if (amount > settings.maxTransfer) throw new BadRequestException(`Maximum transfer amount is ${formatCurrency(settings.maxTransfer)}`);
+    if (amount < settings.minTransfer)
+      throw new BadRequestException(
+        `Minimum transfer amount is ${formatCurrency(settings.minTransfer)}`,
+      );
+    if (amount > settings.maxTransfer)
+      throw new BadRequestException(
+        `Maximum transfer amount is ${formatCurrency(settings.maxTransfer)}`,
+      );
 
     const { recipientId, note } = dto;
 
@@ -1047,7 +1239,9 @@ export class PaymentsService {
     }
 
     // Pre-check balance explicitly
-    const senderData = await this.prisma.user.findUnique({ where: { id: senderId } });
+    const senderData = await this.prisma.user.findUnique({
+      where: { id: senderId },
+    });
     if (!senderData) throw new NotFoundException('Sender not found');
     if (senderData.balance < amount) {
       throw new BadRequestException(
@@ -1056,63 +1250,72 @@ export class PaymentsService {
     }
 
     try {
-      const result = await this.prisma.$transaction(async (tx) => {
-        // 1. Get receiver details (sender checked above, but let's re-verify in tx)
-        const receiver = await tx.user.findUnique({ where: { id: recipientId } });
-        if (!receiver) throw new NotFoundException('Recipient not found');
+      const result = await this.prisma.$transaction(
+        async (tx) => {
+          // 1. Get receiver details (sender checked above, but let's re-verify in tx)
+          const receiver = await tx.user.findUnique({
+            where: { id: recipientId },
+          });
+          if (!receiver) throw new NotFoundException('Recipient not found');
 
-        // 2. Atomic Balance Update for Sender (conditional update)
-        try {
+          // 2. Atomic Balance Update for Sender (conditional update)
+          try {
+            await tx.user.update({
+              where: {
+                id: senderId,
+                balance: { gte: amount },
+              },
+              data: {
+                balance: { decrement: amount },
+              },
+            });
+          } catch (e) {
+            throw new BadRequestException(
+              'Insufficient balance for this transfer',
+            );
+          }
+
+          // 3. Increment Balance for Receiver
           await tx.user.update({
-            where: {
-              id: senderId,
-              balance: { gte: amount },
-            },
+            where: { id: recipientId },
+            data: { balance: { increment: amount } },
+          });
+
+          // 4. Generate Internal Reference
+          const reference = `TRF_INT_${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+
+          // 5. Create Transaction Record
+          const transaction = await tx.transaction.create({
             data: {
-              balance: { decrement: amount },
+              amount,
+              senderId,
+              receiverId: recipientId,
+              type: 'transfer',
+              status: 'success',
+              reference,
+              metadata: {
+                initiator: 'user',
+                note: note || '',
+              },
             },
           });
-        } catch (e) {
-          throw new BadRequestException('Insufficient balance for this transfer');
-        }
 
-        // 3. Increment Balance for Receiver
-        await tx.user.update({
-          where: { id: recipientId },
-          data: { balance: { increment: amount } },
-        });
+          // 7. Get final balance
+          const updatedSender = await tx.user.findUnique({
+            where: { id: senderId },
+          });
 
-        // 4. Generate Internal Reference
-        const reference = `TRF_INT_${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
-
-        // 5. Create Transaction Record
-        const transaction = await tx.transaction.create({
-          data: {
-            amount,
-            senderId,
-            receiverId: recipientId,
-            type: 'transfer',
+          return {
             status: 'success',
+            message: 'Transfer successful',
+            transactionId: transaction.id,
             reference,
-            metadata: {
-              initiator: 'user',
-              note: note || '',
-            },
-          },
-        });
-
-        // 7. Get final balance
-        const updatedSender = await tx.user.findUnique({ where: { id: senderId } });
-
-        return {
-          status: 'success',
-          message: 'Transfer successful',
-          transactionId: transaction.id,
-          reference,
-          newBalance: updatedSender?.balance || 0,
-          receiver, // Pass receiver info for notifications outside
-        };
-      }, { timeout: 15000 });
+            newBalance: updatedSender?.balance || 0,
+            receiver, // Pass receiver info for notifications outside
+          };
+        },
+        { timeout: 15000 },
+      );
 
       // 6. Send Notifications (Outside transaction to avoid FK constraint issues)
       const dateStr = new Date().toLocaleDateString();
@@ -1172,11 +1375,19 @@ export class PaymentsService {
         newBalance: result.newBalance,
       };
     } catch (error) {
-      this.logger.error(`Internal transfer error: ${error.message}`, error.stack);
-      if (error instanceof BadRequestException || error instanceof NotFoundException) {
+      this.logger.error(
+        `Internal transfer error: ${error.message}`,
+        error.stack,
+      );
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
         throw error;
       }
-      throw new InternalServerErrorException('Error processing internal transfer');
+      throw new InternalServerErrorException(
+        'Error processing internal transfer',
+      );
     }
   }
 
@@ -1203,13 +1414,16 @@ export class PaymentsService {
     });
   }
 
-  async handleWebhook(payload: any, gateway: 'paystack' | 'bachs' = 'paystack') {
+  async handleWebhook(
+    payload: any,
+    gateway: 'paystack' | 'bachs' = 'paystack',
+  ) {
     // Phase 2: Support webhooks from both Paystack and Bachs
-    
+
     if (gateway === 'bachs') {
       return this.handleBachsWebhook(payload);
     }
-    
+
     // Paystack webhook handling (existing logic)
     const event = payload.event;
     const data = payload.data;
@@ -1221,7 +1435,9 @@ export class PaymentsService {
       const transaction = await this.resolveTransferWebhookTransaction(data);
 
       if (transaction && transaction.status === 'pending') {
-        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+        const user = await this.prisma.user.findUnique({
+          where: { id: transaction.senderId },
+        });
 
         // WR-04: the conditional UPDATE is the serialization point, not the
         // status read above it. Paystack retries webhooks for up to 72h and two
@@ -1279,7 +1495,9 @@ export class PaymentsService {
       const transaction = await this.resolveTransferWebhookTransaction(data);
 
       if (transaction) {
-        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+        const user = await this.prisma.user.findUnique({
+          where: { id: transaction.senderId },
+        });
 
         const isReversal = event === 'transfer.reversed';
         const terminalStatus = isReversal ? 'reversed' : 'failed';
@@ -1335,7 +1553,9 @@ export class PaymentsService {
 
           await this.mailService.queueMail({
             to: user.email,
-            subject: isReversal ? 'Withdrawal Alert: Reversed' : 'Withdrawal Alert: Failed',
+            subject: isReversal
+              ? 'Withdrawal Alert: Reversed'
+              : 'Withdrawal Alert: Failed',
             templateName: 'transaction-alert',
             context: {
               type: isReversal ? 'WITHDRAWAL REVERSED' : 'WITHDRAWAL FAILED',
@@ -1360,7 +1580,7 @@ export class PaymentsService {
 
   /**
    * Phase 2: Handle Bachs webhooks
-   * 
+   *
    * Bachs webhook events:
    * - checkout.session.completed - Deposit successful
    * - checkout.session.expired - Deposit failed/abandoned
@@ -1398,21 +1618,24 @@ export class PaymentsService {
         }
 
         // Atomic guarded transition + credit
-        const { count } = await this.prisma.$transaction(async (tx) => {
-          const result = await tx.transaction.updateMany({
-            where: { id: transaction.id, status: 'pending' },
-            data: { status: 'success' },
-          });
-
-          if (result.count === 1) {
-            await tx.user.update({
-              where: { id: transaction.senderId },
-              data: { balance: { increment: ledgerAmount } },
+        const { count } = await this.prisma.$transaction(
+          async (tx) => {
+            const result = await tx.transaction.updateMany({
+              where: { id: transaction.id, status: 'pending' },
+              data: { status: 'success' },
             });
-          }
 
-          return result;
-        }, { timeout: 15000 });
+            if (result.count === 1) {
+              await tx.user.update({
+                where: { id: transaction.senderId },
+                data: { balance: { increment: ledgerAmount } },
+              });
+            }
+
+            return result;
+          },
+          { timeout: 15000 },
+        );
 
         if (count === 1) {
           // Send notification after successful commit
@@ -1432,15 +1655,14 @@ export class PaymentsService {
       const transaction = await this.prisma.transaction.findFirst({
         where: {
           type: 'withdrawal',
-          OR: [
-            { reference: payoutId },
-            { paymentReference: data.reference },
-          ],
+          OR: [{ reference: payoutId }, { paymentReference: data.reference }],
         },
       });
 
       if (transaction && transaction.status === 'pending') {
-        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+        const user = await this.prisma.user.findUnique({
+          where: { id: transaction.senderId },
+        });
 
         const { count } = await this.prisma.transaction.updateMany({
           where: { id: transaction.id, status: 'pending' },
@@ -1472,22 +1694,22 @@ export class PaymentsService {
           }
         }
       }
-    }
-
-    else if (eventType === 'payout.failed' || eventType === 'payout.canceled') {
+    } else if (
+      eventType === 'payout.failed' ||
+      eventType === 'payout.canceled'
+    ) {
       const payoutId = data.id;
       const transaction = await this.prisma.transaction.findFirst({
         where: {
           type: 'withdrawal',
-          OR: [
-            { reference: payoutId },
-            { paymentReference: data.reference },
-          ],
+          OR: [{ reference: payoutId }, { paymentReference: data.reference }],
         },
       });
 
       if (transaction) {
-        const user = await this.prisma.user.findUnique({ where: { id: transaction.senderId } });
+        const user = await this.prisma.user.findUnique({
+          where: { id: transaction.senderId },
+        });
         const isCanceled = eventType === 'payout.canceled';
         const terminalStatus = isCanceled ? 'reversed' : 'failed';
 
@@ -1501,7 +1723,9 @@ export class PaymentsService {
 
         if (refunded) {
           const amount = formatCurrency(transaction.amount);
-          const header = isCanceled ? 'Withdrawal cancelled' : 'Withdrawal failed';
+          const header = isCanceled
+            ? 'Withdrawal cancelled'
+            : 'Withdrawal failed';
           const info = isCanceled
             ? `Your withdrawal of ${amount} was cancelled and has been refunded to your balance.`
             : `Your withdrawal of ${amount} failed and has been refunded to your balance.`;
@@ -1522,11 +1746,15 @@ export class PaymentsService {
 
             await this.mailService.queueMail({
               to: user.email,
-              subject: isCanceled ? 'Withdrawal Alert: Cancelled' : 'Withdrawal Alert: Failed',
+              subject: isCanceled
+                ? 'Withdrawal Alert: Cancelled'
+                : 'Withdrawal Alert: Failed',
               templateName: 'transaction-alert',
               context: {
                 type: isCanceled ? 'WITHDRAWAL CANCELLED' : 'WITHDRAWAL FAILED',
-                header: isCanceled ? 'Withdrawal Cancelled' : 'Withdrawal Failed',
+                header: isCanceled
+                  ? 'Withdrawal Cancelled'
+                  : 'Withdrawal Failed',
                 info: isCanceled
                   ? `Your withdrawal of ${amount} was cancelled and the funds have been refunded to your SkillGap balance.`
                   : `Your withdrawal of ${amount} failed and the funds have been refunded to your SkillGap balance.`,
@@ -1573,7 +1801,12 @@ export class PaymentsService {
         paymentReference: { not: null },
         timestamp: { lt: cutoff },
       },
-      select: { id: true, senderId: true, amount: true, paymentReference: true },
+      select: {
+        id: true,
+        senderId: true,
+        amount: true,
+        paymentReference: true,
+      },
     });
 
     if (stranded.length === 0) return 0;
@@ -1582,16 +1815,24 @@ export class PaymentsService {
     let resolved = 0;
     for (const row of stranded) {
       try {
-        if (await this.reconcileStrandedWithdrawal(row, paystack.secretKey)) resolved += 1;
+        if (await this.reconcileStrandedWithdrawal(row, paystack.secretKey))
+          resolved += 1;
       } catch (error) {
-        this.logger.error(`WR-03 reconciliation failed for txn ${row.id}: ${error.message}`);
+        this.logger.error(
+          `WR-03 reconciliation failed for txn ${row.id}: ${error.message}`,
+        );
       }
     }
     return resolved;
   }
 
   private async reconcileStrandedWithdrawal(
-    row: { id: string; senderId: string; amount: unknown; paymentReference: string | null },
+    row: {
+      id: string;
+      senderId: string;
+      amount: unknown;
+      paymentReference: string | null;
+    },
     secretKey?: string,
   ): Promise<boolean> {
     const reference = row.paymentReference;
@@ -1599,14 +1840,19 @@ export class PaymentsService {
 
     let response: Awaited<ReturnType<typeof fetch>>;
     try {
-      response = await fetch(`https://api.paystack.co/transfer/verify/${reference}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${secretKey}` },
-        signal: AbortSignal.timeout(15_000),
-      });
+      response = await fetch(
+        `https://api.paystack.co/transfer/verify/${reference}`,
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${secretKey}` },
+          signal: AbortSignal.timeout(15_000),
+        },
+      );
     } catch (error) {
       // Transport failure: still indeterminate, try again on the next run.
-      this.logger.error(`WR-03 verify ${reference} indeterminate: ${error.message}`);
+      this.logger.error(
+        `WR-03 verify ${reference} indeterminate: ${error.message}`,
+      );
       return false;
     }
 
@@ -1620,10 +1866,17 @@ export class PaymentsService {
     // 404: Paystack has no transfer for our stable reference, so the request never
     // created one. The debit is safe to refund.
     if (response.status === 404) {
-      return this.applyGuardedRefund(row.id, row.senderId, Number(row.amount), 'failed');
+      return this.applyGuardedRefund(
+        row.id,
+        row.senderId,
+        Number(row.amount),
+        'failed',
+      );
     }
     if (!response.ok || !data) {
-      this.logger.error(`WR-03 verify ${reference} indeterminate (status ${response.status})`);
+      this.logger.error(
+        `WR-03 verify ${reference} indeterminate (status ${response.status})`,
+      );
       return false;
     }
 
@@ -1653,29 +1906,41 @@ export class PaymentsService {
       // Paystack call. Unknown, foreign, and already-settled references are deliberately
       // indistinguishable → 404 (no enumeration, no admin bypass).
       const txn = await this.prisma.transaction.findFirst({
-        where: { reference: dto.transfer_code, type: 'withdrawal', status: 'pending' },
+        where: {
+          reference: dto.transfer_code,
+          type: 'withdrawal',
+          status: 'pending',
+        },
       });
-      if (!txn || txn.senderId !== userId) throw new NotFoundException('Transfer not found');
+      if (!txn || txn.senderId !== userId)
+        throw new NotFoundException('Transfer not found');
 
       const paystack = await this.getPaystack();
-      const response = await fetch('https://api.paystack.co/transfer/finalize_transfer', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${paystack.secretKey}`,
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        'https://api.paystack.co/transfer/finalize_transfer',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${paystack.secretKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            transfer_code: dto.transfer_code,
+            otp: dto.otp,
+          }),
         },
-        body: JSON.stringify({
-          transfer_code: dto.transfer_code,
-          otp: dto.otp,
-        }),
-      });
+      );
       const data = await response.json();
-      this.logger.log(`Paystack finalize transfer ${dto.transfer_code}: status=${data?.data?.status}`);
+      this.logger.log(
+        `Paystack finalize transfer ${dto.transfer_code}: status=${data?.data?.status}`,
+      );
       if (!response.ok) throw new BadRequestException(data.message);
 
       if (data.status && data.data.status === 'success') {
         // Update transaction only (balance was deducted at initiation)
-        const user = await this.prisma.user.findUnique({ where: { id: txn.senderId } });
+        const user = await this.prisma.user.findUnique({
+          where: { id: txn.senderId },
+        });
 
         // WR-04: identical check-then-act to the webhook success branch -- two
         // concurrent OTP confirmations both read 'pending', both wrote, and both
@@ -1724,7 +1989,8 @@ export class PaymentsService {
 
       return data;
     } catch (error) {
-      throw error instanceof BadRequestException || error instanceof NotFoundException
+      throw error instanceof BadRequestException ||
+        error instanceof NotFoundException
         ? error
         : new InternalServerErrorException('Error finalizing withdrawal');
     }
@@ -1738,19 +2004,26 @@ export class PaymentsService {
       const txn = await this.prisma.transaction.findFirst({
         where: { reference, type: 'withdrawal' },
       });
-      if (!txn || txn.senderId !== userId) throw new NotFoundException('Transfer not found');
+      if (!txn || txn.senderId !== userId)
+        throw new NotFoundException('Transfer not found');
 
       const paystack = await this.getPaystack();
-      const response = await fetch(`https://api.paystack.co/transfer/verify/${reference}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${paystack.secretKey}` },
-      });
+      const response = await fetch(
+        `https://api.paystack.co/transfer/verify/${reference}`,
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${paystack.secretKey}` },
+        },
+      );
       const data = await response.json();
-      this.logger.log(`Paystack transfer verify ${reference}: status=${data?.data?.status}`);
+      this.logger.log(
+        `Paystack transfer verify ${reference}: status=${data?.data?.status}`,
+      );
       if (!response.ok) throw new BadRequestException(data.message);
       return data;
     } catch (error) {
-      throw error instanceof BadRequestException || error instanceof NotFoundException
+      throw error instanceof BadRequestException ||
+        error instanceof NotFoundException
         ? error
         : new InternalServerErrorException('Error verifying withdrawal');
     }
