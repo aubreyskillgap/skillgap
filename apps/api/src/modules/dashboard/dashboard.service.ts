@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PresenceService } from '../events/presence.service';
@@ -26,7 +30,7 @@ export class DashboardService {
     week?: number,
   ) {
     const now = new Date();
-    let startDate = new Date(now);
+    const startDate = new Date(now);
 
     if (period === 'monthly') {
       startDate.setMonth(now.getMonth() - 1);
@@ -51,10 +55,15 @@ export class DashboardService {
       disputesInPeriod,
     ] = await Promise.all([
       // Total players (role 'user')
-      this.prisma.user.count({ where: { roles: { some: { role: { name: 'user' } } } } }),
+      this.prisma.user.count({
+        where: { roles: { some: { role: { name: 'user' } } } },
+      }),
       // Players joined in period
       this.prisma.user.count({
-        where: { roles: { some: { role: { name: 'user' } } }, createdAt: { gte: startDate } },
+        where: {
+          roles: { some: { role: { name: 'user' } } },
+          createdAt: { gte: startDate },
+        },
       }),
       // Total referees (users who have refereed at least one contest)
       this.prisma.user.count({
@@ -104,7 +113,9 @@ export class DashboardService {
     });
 
     const topWinnerIds = weeklyEarnings.map((e) => e.receiverId);
-    const earningsMap = new Map(weeklyEarnings.map((e) => [e.receiverId, e._sum.amount || 0]));
+    const earningsMap = new Map(
+      weeklyEarnings.map((e) => [e.receiverId, e._sum.amount || 0]),
+    );
 
     // If we have fewer than 8 winners, fill with other active players (score 0)
     let finalUserIds = [...topWinnerIds];
@@ -126,7 +137,13 @@ export class DashboardService {
     if (finalUserIds.length > 0) {
       const users = await this.prisma.user.findMany({
         where: { id: { in: finalUserIds } },
-        select: { id: true, firstname: true, lastname: true, image: true, username: true },
+        select: {
+          id: true,
+          firstname: true,
+          lastname: true,
+          image: true,
+          username: true,
+        },
       });
 
       // Maintain the order (winners first by amount, then others)
@@ -161,15 +178,20 @@ export class DashboardService {
     const disputes = recentDisputesData.map((d) => ({
       ...d,
       category: d.contest?.category?.name || 'Unknown',
-      date: typeof d.createdAt === 'string' ? d.createdAt : d.createdAt.toISOString().split('T')[0],
+      date:
+        typeof d.createdAt === 'string'
+          ? d.createdAt
+          : d.createdAt.toISOString().split('T')[0],
       participants: `${d.host?.firstname} ${d.host?.lastname}, ${d.opponent?.firstname} ${d.opponent?.lastname}`,
-      referee: d.contest?.referee ? `${d.contest.referee.firstname} ${d.contest.referee.lastname}` : 'None',
+      referee: d.contest?.referee
+        ? `${d.contest.referee.firstname} ${d.contest.referee.lastname}`
+        : 'None',
       status: d.settled ? 'Resolved' : 'Ongoing',
     }));
 
     // 4. EARNINGS (Naira and SK Coins) - DYNAMIC FILTERING
-    let earningsWhereNaira: any = {};
-    let earningsWhereCoins: any = {};
+    const earningsWhereNaira: any = {};
+    const earningsWhereCoins: any = {};
 
     if (year) {
       const y = Number(year);
@@ -192,21 +214,42 @@ export class DashboardService {
         if (dayOffset !== 0) {
           firstMonday.setDate(firstMonday.getDate() + (7 - dayOffset));
         }
-        
+
         start = new Date(firstMonday);
         start.setDate(firstMonday.getDate() + (w - 1) * 7);
         end = new Date(start);
         end.setDate(start.getDate() + 7);
       }
 
-      earningsWhereNaira.date = { gte: start, lt: end };
+      // Naira earnings come from multiple sources (D-18/D-19):
+      // 1. Platform commission - from contest settlements (stored in Earning table)
+      // 2. Referee commission - from settlement transactions with referee metadata
+      // 3. Withdrawal fees - percentage from withdrawals
+      // 4. Internal transfer fees - from internal wallet transfers
+      // We aggregate all transaction fees (withdrawal, transfer) + platform commission from Earning table
+      earningsWhereNaira = {
+        OR: [
+          { type: 'withdrawal', fee: { not: null } },
+          { type: 'transfer', fee: { not: null } },
+          { type: 'settlement', fee: { not: null } },
+        ],
+        ...earningsWhereNaira,
+      };
       earningsWhereCoins.createdAt = { gte: start, lt: end };
     }
 
+    // First, get all Naira earnings from transaction fees
     const [rawEarnings, rawCoinTransactions] = await Promise.all([
-      this.prisma.earning.findMany({
+      // Naira earnings = sum of fees from withdrawal, transfer, and settlement transactions
+      this.prisma.transaction.findMany({
         where: earningsWhereNaira,
-        orderBy: { date: 'asc' },
+        select: {
+          fee: true,
+          type: true,
+          timestamp: true,
+          metadata: true,
+        },
+        orderBy: { timestamp: 'asc' },
       }),
       this.prisma.rewardTransaction.findMany({
         where: earningsWhereCoins,
@@ -214,29 +257,89 @@ export class DashboardService {
       }),
     ]);
 
-    // Grouping helper
-    const groupByDate = (items: any[], dateField: string, amountField: string) => {
+    // Also get platform commission from Earning table (stored during contest settlement)
+    const platformCommissionEarnings = await this.prisma.earning.findMany({
+      where: earningsWhereCoins,
+      orderBy: { date: 'asc' },
+    });
+
+    // Grouping helper for earnings (sum fees by date)
+    const groupByDate = (
+      items: any[],
+      dateField: string,
+      amountField: string,
+    ) => {
       const grouped: Record<string, number> = {};
       items.forEach((item) => {
         const dateStr = (item[dateField] as Date).toISOString().split('T')[0];
         grouped[dateStr] = (grouped[dateStr] || 0) + item[amountField];
       });
-      return Object.entries(grouped).map(([date, amount]) => ({ date, amount }));
+      return Object.entries(grouped).map(([date, amount]) => ({
+        date,
+        amount,
+      }));
     };
 
-    const earningsNaira = groupByDate(rawEarnings, 'date', 'amount');
-    const earningsCoins = groupByDate(rawCoinTransactions, 'createdAt', 'amount');
+    // Naira earnings: use fee field from transactions (withdrawal, transfer, settlement)
+    const earningsNaira = groupByDate(rawEarnings, 'timestamp', 'fee');
+    // Add platform commission from Earning table
+    const platformCommissionNaira = groupByDate(
+      platformCommissionEarnings,
+      'date',
+      'amount',
+    );
+    // Merge platform commission into earningsNaira
+    platformCommissionNaira.forEach((pc) => {
+      const existing = earningsNaira.find((e) => e.date === pc.date);
+      if (existing) {
+        existing.amount += pc.amount;
+      } else {
+        earningsNaira.push(pc);
+      }
+    });
+    // Sort by date
+    earningsNaira.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-    const totalNaira = rawEarnings.reduce((sum, item) => sum + item.amount, 0);
-    const totalCoins = rawCoinTransactions.reduce((sum, item) => sum + item.amount, 0);
+    const totalNaira =
+      rawEarnings.reduce((sum, item) => sum + (item.fee || 0), 0) +
+      platformCommissionEarnings.reduce((sum, item) => sum + item.amount, 0);
+    const totalCoins = rawCoinTransactions.reduce(
+      (sum, item) => sum + item.amount,
+      0,
+    );
 
-    // Meta for available years
-    const [firstEarning, firstCoin] = await Promise.all([
-      this.prisma.earning.findFirst({ orderBy: { date: 'asc' }, select: { date: true } }),
-      this.prisma.rewardTransaction.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    // Meta for available years - use earliest earnings date across all sources (Naira)
+    const [firstEarningTx, firstEarningPlatform, firstCoin] = await Promise.all([
+      // Find earliest transaction with fee for withdrawal/transfer/settlement
+      this.prisma.transaction.findFirst({
+        where: {
+          OR: [
+            { type: 'withdrawal', fee: { not: null } },
+            { type: 'transfer', fee: { not: null } },
+            { type: 'settlement', fee: { not: null } },
+          ],
+        },
+        orderBy: { timestamp: 'asc' },
+        select: { timestamp: true },
+      }),
+      // Find earliest platform commission from Earning table
+      this.prisma.earning.findFirst({
+        orderBy: { date: 'asc' },
+        select: { date: true },
+      }),
+      this.prisma.rewardTransaction.findFirst({
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
     ]);
-    const firstDate = [firstEarning?.date, firstCoin?.createdAt].filter(Boolean).sort((a: any, b: any) => a - b)[0] || new Date();
-    const availableYears = Array.from({ length: now.getFullYear() - firstDate.getFullYear() + 1 }, (_, i) => firstDate.getFullYear() + i);
+    const firstDate =
+      [firstEarningTx?.timestamp, firstEarningPlatform?.date, firstCoin?.createdAt]
+        .filter(Boolean)
+        .sort((a: any, b: any) => a - b)[0] || new Date();
+    const availableYears = Array.from(
+      { length: now.getFullYear() - firstDate.getFullYear() + 1 },
+      (_, i) => firstDate.getFullYear() + i,
+    );
 
     // 5. REGIONAL USERS (Filtered by Period)
     const regionalUsersData = await this.prisma.user.groupBy({
@@ -249,7 +352,10 @@ export class DashboardService {
       },
     });
 
-    const totalRegionalUsers = regionalUsersData.reduce((sum, item) => sum + item._count.id, 0);
+    const totalRegionalUsers = regionalUsersData.reduce(
+      (sum, item) => sum + item._count.id,
+      0,
+    );
     const regionalUsers = regionalUsersData
       .map((item) => ({
         // D-09 display-only mapping; the registration sentinel `''` normalizes to
@@ -257,7 +363,10 @@ export class DashboardService {
         // as an explicit neutral bucket ("Unknown") rather than an empty string.
         country: isoToCountryName(item.country) ?? (item.country || 'Unknown'),
         count: item._count.id,
-        percentage: totalRegionalUsers > 0 ? (item._count.id / totalRegionalUsers) * 100 : 0,
+        percentage:
+          totalRegionalUsers > 0
+            ? (item._count.id / totalRegionalUsers) * 100
+            : 0,
       }))
       .sort((a, b) => b.count - a.count);
 
@@ -280,7 +389,7 @@ export class DashboardService {
           availableYears,
         },
         regionalUsers,
-      }
+      },
     };
   }
 
@@ -366,12 +475,15 @@ export class DashboardService {
       },
     });
 
-    const earningsMap = new Map(earnings.map((e) => [e.receiverId, e._sum.amount || 0]));
+    const earningsMap = new Map(
+      earnings.map((e) => [e.receiverId, e._sum.amount || 0]),
+    );
 
     const transformedPlayers = players.map((p) => {
-      const unsettledDisputes = (p._count?.hostedDisputes || 0) + (p._count?.opponentDisputes || 0);
+      const unsettledDisputes =
+        (p._count?.hostedDisputes || 0) + (p._count?.opponentDisputes || 0);
       const totalWinningEarnings = earningsMap.get(p.id) || 0;
-      
+
       let status: 'active' | 'blocked' | 'with_dispute' = 'active';
       if (p.status?.toLowerCase() === 'blocked') {
         status = 'blocked';
@@ -385,14 +497,17 @@ export class DashboardService {
         username: p.username || '',
         totalGames: p._count?.contestParticipations || 0,
         totalDispute: unsettledDisputes,
-        dateJoined: p.createdAt.toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        }) + ' | ' + p.createdAt.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-        }),
+        dateJoined:
+          p.createdAt.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          }) +
+          ' | ' +
+          p.createdAt.toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+          }),
         country: isoToCountryName(p.country) ?? p.country,
         avatar: p.image,
         totalEarnings: `₦${totalWinningEarnings.toLocaleString()}`,
@@ -443,7 +558,8 @@ export class DashboardService {
       },
     });
 
-    if (!user || user.deletedAt) throw new NotFoundException('Player not found');
+    if (!user || user.deletedAt)
+      throw new NotFoundException('Player not found');
 
     // Calculate earnings for this player
     const earnings = await this.prisma.transaction.aggregate({
@@ -460,7 +576,8 @@ export class DashboardService {
       },
     });
 
-    const unsettledDisputes = (user._count?.hostedDisputes || 0) + (user._count?.opponentDisputes || 0);
+    const unsettledDisputes =
+      (user._count?.hostedDisputes || 0) + (user._count?.opponentDisputes || 0);
     const totalWinningEarnings = earnings._sum.amount || 0;
 
     const allTransactions = [
@@ -473,7 +590,10 @@ export class DashboardService {
     allTransactions.forEach((t) => transactionMap.set(t.id, t));
 
     const mergedTransactions = Array.from(transactionMap.values())
-      .sort((a: any, b: any) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .sort(
+        (a: any, b: any) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      )
       .slice(0, 5);
 
     let status: 'active' | 'blocked' | 'with_dispute' = 'active';
@@ -489,14 +609,17 @@ export class DashboardService {
       username: user.username || '',
       totalGames: user._count?.contestParticipations || 0,
       totalDispute: unsettledDisputes,
-      dateJoined: user.createdAt.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      }) + ' | ' + user.createdAt.toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-      }),
+      dateJoined:
+        user.createdAt.toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+        }) +
+        ' | ' +
+        user.createdAt.toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
       // WR-06: never fall back to a hardcoded `'Nigeria'`. The registration
       // sentinel `''` is an unresolvable region the guard DENIES; displaying
       // `'Nigeria'` for it misinforms the admin operating the region gate.
@@ -517,18 +640,22 @@ export class DashboardService {
         metadata: t.metadata,
         senderId: t.senderId,
         receiverId: t.receiverId,
-        sender: t.sender ? {
-          id: t.sender.id,
-          username: t.sender.username,
-          firstname: t.sender.firstname,
-          lastname: t.sender.lastname,
-        } : null,
-        receiver: t.receiver ? {
-          id: t.receiver.id,
-          username: t.receiver.username,
-          firstname: t.receiver.firstname,
-          lastname: t.receiver.lastname,
-        } : null,
+        sender: t.sender
+          ? {
+              id: t.sender.id,
+              username: t.sender.username,
+              firstname: t.sender.firstname,
+              lastname: t.sender.lastname,
+            }
+          : null,
+        receiver: t.receiver
+          ? {
+              id: t.receiver.id,
+              username: t.receiver.username,
+              firstname: t.receiver.firstname,
+              lastname: t.receiver.lastname,
+            }
+          : null,
       })),
     };
   }
@@ -550,9 +677,9 @@ export class DashboardService {
       disputedPlayers,
     ] = await Promise.all([
       this.prisma.user.count({
-        where: { 
+        where: {
           deletedAt: null,
-          roles: { some: { role: { name: 'user' } } } 
+          roles: { some: { role: { name: 'user' } } },
         },
       }),
       this.prisma.user.count({
@@ -658,28 +785,32 @@ export class DashboardService {
     const usersToTake = limit - invitesToTake;
 
     const [invites, users] = await Promise.all([
-      invitesToTake > 0 ? this.prisma.adminInvite.findMany({
-        where: whereInvite,
-        skip: invitesToSkip,
-        take: invitesToTake,
-        include: { role: true },
-        orderBy: { createdAt: 'desc' },
-      }) : Promise.resolve([]),
-      usersToTake > 0 ? this.prisma.user.findMany({
-        where: whereUser,
-        skip: usersToSkip,
-        take: usersToTake,
-        include: {
-          roles: {
+      invitesToTake > 0
+        ? this.prisma.adminInvite.findMany({
+            where: whereInvite,
+            skip: invitesToSkip,
+            take: invitesToTake,
             include: { role: true },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      }) : Promise.resolve([]),
+            orderBy: { createdAt: 'desc' },
+          })
+        : Promise.resolve([]),
+      usersToTake > 0
+        ? this.prisma.user.findMany({
+            where: whereUser,
+            skip: usersToSkip,
+            take: usersToTake,
+            include: {
+              roles: {
+                include: { role: true },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          })
+        : Promise.resolve([]),
     ]);
 
     // Fetch live presence status for all active users
-    const allUserIds = users.map(u => u.id);
+    const allUserIds = users.map((u) => u.id);
     const onlineStatusObj = await this.presence.getOnlineStatus(allUserIds);
 
     const combinedData = [
@@ -702,9 +833,11 @@ export class DashboardService {
           email: u.email,
           image: u.image,
           role: u.roles[0]?.role?.name || 'admin',
-          status: (u.status === 'blocked' || u.deletedAt) ? 'Inactive' : 'Active',
+          status: u.status === 'blocked' || u.deletedAt ? 'Inactive' : 'Active',
           isOnline,
-          lastActive: isOnline ? null : (u.lastActiveAt || u.lastLoginAt)?.toISOString() || null,
+          lastActive: isOnline
+            ? null
+            : (u.lastActiveAt || u.lastLoginAt)?.toISOString() || null,
           createdAt: u.createdAt,
         };
       }),
@@ -733,16 +866,17 @@ export class DashboardService {
   }
 
   async getRolesPermissionsSummary() {
-    const [adminCount, inviteCount, roleCount, permissionCount] = await Promise.all([
-      this.prisma.user.count({
-        where: { roles: { some: { role: { name: { not: 'user' } } } } },
-      }),
-      this.prisma.adminInvite.count({ where: { status: 'pending' as any } }),
-      this.prisma.role.count({
-        where: { name: { not: 'user' } },
-      }),
-      this.prisma.permission.count(),
-    ]);
+    const [adminCount, inviteCount, roleCount, permissionCount] =
+      await Promise.all([
+        this.prisma.user.count({
+          where: { roles: { some: { role: { name: { not: 'user' } } } } },
+        }),
+        this.prisma.adminInvite.count({ where: { status: 'pending' as any } }),
+        this.prisma.role.count({
+          where: { name: { not: 'user' } },
+        }),
+        this.prisma.permission.count(),
+      ]);
 
     return {
       admins: adminCount + inviteCount,
@@ -753,7 +887,7 @@ export class DashboardService {
 
   async updatePlayerStatus(userId: string, status: string, reason?: string) {
     const updatedStatus = status.toLowerCase();
-    
+
     // If blocking, revoke all sessions
     if (updatedStatus === 'blocked') {
       await this.prisma.userSession.deleteMany({
@@ -763,14 +897,19 @@ export class DashboardService {
 
     return this.prisma.user.update({
       where: { id: userId },
-      data: { 
+      data: {
         status: updatedStatus,
         statusReason: reason || null,
       },
     });
   }
 
-  async suspendAdmin(targetId: string, status: string, reason: string | undefined, adminId: string) {
+  async suspendAdmin(
+    targetId: string,
+    status: string,
+    reason: string | undefined,
+    adminId: string,
+  ) {
     if (targetId === adminId) {
       throw new ForbiddenException('You cannot suspend your own account');
     }
@@ -794,54 +933,65 @@ export class DashboardService {
 
     // Admin cannot suspend Super Admin
     if (targetRole === 'super admin' && adminRole === 'admin') {
-      throw new ForbiddenException('You do not have permission to suspend a Super Admin');
+      throw new ForbiddenException(
+        'You do not have permission to suspend a Super Admin',
+      );
     }
 
-    const updatedStatus = status.toLowerCase() === 'inactive' ? 'blocked' : 'active';
+    const updatedStatus =
+      status.toLowerCase() === 'inactive' ? 'blocked' : 'active';
 
-    return this.prisma.$transaction(async (tx) => {
-      // 1. Update status
-      const user = await tx.user.update({
-        where: { id: targetId },
-        data: {
-          status: updatedStatus === 'blocked' ? 'blocked' : null,
-          statusReason: reason || null,
-        },
-      });
-
-      // 2. If blocking, revoke all sessions
-      if (updatedStatus === 'blocked') {
-        await tx.userSession.deleteMany({
-          where: { userId: targetId },
-        });
-      }
-
-      // 3. Log action
-      await tx.auditLog.create({
-        data: {
-          userId: adminId,
-          entityType: 'User',
-          entityId: targetId,
-          action: updatedStatus === 'blocked' ? 'SUSPEND_ADMIN' : 'REACTIVATE_ADMIN',
-          metadata: {
-            reason: reason || 'No reason provided',
-            previousStatus: targetUser.status,
-            targetEmail: targetUser.email,
+    return this.prisma.$transaction(
+      async (tx) => {
+        // 1. Update status
+        const user = await tx.user.update({
+          where: { id: targetId },
+          data: {
+            status: updatedStatus === 'blocked' ? 'blocked' : null,
+            statusReason: reason || null,
           },
-        },
-      });
+        });
 
-      return {
-        success: true,
-        message: `Admin ${updatedStatus === 'blocked' ? 'suspended' : 'reactivated'} successfully`,
-        user,
-      };
-    }, { maxWait: 5000, timeout: 15000 });
+        // 2. If blocking, revoke all sessions
+        if (updatedStatus === 'blocked') {
+          await tx.userSession.deleteMany({
+            where: { userId: targetId },
+          });
+        }
+
+        // 3. Log action
+        await tx.auditLog.create({
+          data: {
+            userId: adminId,
+            entityType: 'User',
+            entityId: targetId,
+            action:
+              updatedStatus === 'blocked'
+                ? 'SUSPEND_ADMIN'
+                : 'REACTIVATE_ADMIN',
+            metadata: {
+              reason: reason || 'No reason provided',
+              previousStatus: targetUser.status,
+              targetEmail: targetUser.email,
+            },
+          },
+        });
+
+        return {
+          success: true,
+          message: `Admin ${updatedStatus === 'blocked' ? 'suspended' : 'reactivated'} successfully`,
+          user,
+        };
+      },
+      { maxWait: 5000, timeout: 15000 },
+    );
   }
 
   async removeAdmin(targetId: string, adminId: string) {
     // 1. Check if target is an invite
-    const invite = await this.prisma.adminInvite.findUnique({ where: { id: targetId } });
+    const invite = await this.prisma.adminInvite.findUnique({
+      where: { id: targetId },
+    });
     if (invite) {
       await this.prisma.adminInvite.delete({ where: { id: targetId } });
       return { success: true, message: 'Admin invite removed successfully' };
@@ -866,14 +1016,17 @@ export class DashboardService {
     });
 
     const targetRoles = targetUser.roles.map((r) => r.role.name.toLowerCase());
-    const callerRoles = caller?.roles.map((r) => r.role.name.toLowerCase()) || [];
+    const callerRoles =
+      caller?.roles.map((r) => r.role.name.toLowerCase()) || [];
 
     const isTargetSuperAdmin = targetRoles.includes('super admin');
     const isCallerSuperAdmin = callerRoles.includes('super admin');
 
     // Prevent non-superadmins from removing superadmins
     if (isTargetSuperAdmin && !isCallerSuperAdmin) {
-      throw new ForbiddenException('Only a Super Admin can remove another Super Admin');
+      throw new ForbiddenException(
+        'Only a Super Admin can remove another Super Admin',
+      );
     }
 
     // Prevent removing the last super admin
@@ -885,47 +1038,52 @@ export class DashboardService {
         },
       });
       if (superAdminCount <= 1) {
-        throw new ForbiddenException('At least one Super Admin must remain in the system');
+        throw new ForbiddenException(
+          'At least one Super Admin must remain in the system',
+        );
       }
     }
 
     // 4. Perform Removal in Transaction
-    await this.prisma.$transaction(async (tx) => {
-      const timestamp = Date.now();
-      const newEmail = `deleted_${timestamp}_${targetUser.email}`;
-      const newPhone = `deleted_${timestamp}_${targetUser.phone}`;
+    await this.prisma.$transaction(
+      async (tx) => {
+        const timestamp = Date.now();
+        const newEmail = `deleted_${timestamp}_${targetUser.email}`;
+        const newPhone = `deleted_${timestamp}_${targetUser.phone}`;
 
-      // Soft delete user and clear status
-      await tx.user.update({
-        where: { id: targetId },
-        data: {
-          deletedAt: new Date(),
-          email: newEmail,
-          phone: newPhone,
-          status: null,
-        },
-      });
-
-      // Remove all admin roles and permissions
-      await tx.userRole.deleteMany({ where: { userId: targetId } });
-      await tx.userPermission.deleteMany({ where: { userId: targetId } });
-
-      // Kill all active sessions
-      await tx.userSession.deleteMany({ where: { userId: targetId } });
-
-      // Audit Log
-      await tx.auditLog.create({
-        data: {
-          userId: adminId,
-          entityType: 'User',
-          entityId: targetId,
-          action: 'REMOVE_ADMIN',
-          metadata: {
-            targetEmail: targetUser.email,
+        // Soft delete user and clear status
+        await tx.user.update({
+          where: { id: targetId },
+          data: {
+            deletedAt: new Date(),
+            email: newEmail,
+            phone: newPhone,
+            status: null,
           },
-        },
-      });
-    }, { maxWait: 5000, timeout: 15000 });
+        });
+
+        // Remove all admin roles and permissions
+        await tx.userRole.deleteMany({ where: { userId: targetId } });
+        await tx.userPermission.deleteMany({ where: { userId: targetId } });
+
+        // Kill all active sessions
+        await tx.userSession.deleteMany({ where: { userId: targetId } });
+
+        // Audit Log
+        await tx.auditLog.create({
+          data: {
+            userId: adminId,
+            entityType: 'User',
+            entityId: targetId,
+            action: 'REMOVE_ADMIN',
+            metadata: {
+              targetEmail: targetUser.email,
+            },
+          },
+        });
+      },
+      { maxWait: 5000, timeout: 15000 },
+    );
 
     return { success: true, message: 'Admin removed successfully' };
   }
@@ -967,7 +1125,16 @@ export class DashboardService {
     };
   }
 
-  async updateAdmin(id: string, data: { roleName: string; permissionNames: string[]; firstName?: string; lastName?: string; password?: string }) {
+  async updateAdmin(
+    id: string,
+    data: {
+      roleName: string;
+      permissionNames: string[];
+      firstName?: string;
+      lastName?: string;
+      password?: string;
+    },
+  ) {
     // Check if invite
     const invite = await this.prisma.adminInvite.findUnique({ where: { id } });
     if (invite) {
@@ -1028,70 +1195,81 @@ export class DashboardService {
         (name) => !currentPermissionNames.has(name),
       );
 
-    await this.prisma.$transaction(async (tx) => {
-      // Update names and password
-      if (data.firstName || data.lastName || hashedPassword) {
-        await tx.user.update({
-          where: { id },
-          data: {
-            ...(data.firstName && { firstname: data.firstName }),
-            ...(data.lastName && { lastname: data.lastName }),
-            ...(hashedPassword && { password: hashedPassword }),
-          },
+    await this.prisma.$transaction(
+      async (tx) => {
+        // Update names and password
+        if (data.firstName || data.lastName || hashedPassword) {
+          await tx.user.update({
+            where: { id },
+            data: {
+              ...(data.firstName && { firstname: data.firstName }),
+              ...(data.lastName && { lastname: data.lastName }),
+              ...(hashedPassword && { password: hashedPassword }),
+            },
+          });
+        }
+
+        // Update Role
+        const role = await tx.role.findUnique({
+          where: { name: data.roleName.toLowerCase() },
         });
-      }
+        if (!role)
+          throw new NotFoundException(`Role ${data.roleName} not found`);
 
-      // Update Role
-      const role = await tx.role.findUnique({ where: { name: data.roleName.toLowerCase() } });
-      if (!role) throw new NotFoundException(`Role ${data.roleName} not found`);
-
-      // Delete existing roles and assign new
-      await tx.userRole.deleteMany({ where: { userId: user.id } });
-      await tx.userRole.create({ data: { userId: user.id, roleId: role.id } });
-
-      // Update Permissions. For admin/super-admin roles the effective set is the
-      // UNION of the submitted names and the canonical default, so the
-      // destructive delete-all-then-recreate can never strip `view dashboard`.
-      // Every other role keeps the exact previous behavior (no union, no
-      // default) — see ensureDefaultAdminPermission's role gate.
-      await tx.userPermission.deleteMany({ where: { userId: user.id } });
-
-      const isDefaultAdminRole = ['admin', 'super admin'].includes(
-        role.name.toLowerCase(),
-      );
-      const effectivePermissionNames = isDefaultAdminRole
-        ? [
-            ...new Set([
-              ...(data.permissionNames ?? []),
-              DEFAULT_ADMIN_PERMISSION,
-            ]),
-          ]
-        : data.permissionNames;
-
-      if (effectivePermissionNames && effectivePermissionNames.length > 0) {
-        const permissions = await tx.permission.findMany({
-          where: { name: { in: effectivePermissionNames } }
+        // Delete existing roles and assign new
+        await tx.userRole.deleteMany({ where: { userId: user.id } });
+        await tx.userRole.create({
+          data: { userId: user.id, roleId: role.id },
         });
-        await tx.userPermission.createMany({
-          data: permissions.map((p: any) => ({
-            userId: user.id,
-            permissionId: p.id
-          }))
-        });
-      }
 
-      // Create-or-fail-closed for a missing permission row; no-op for non-admin.
-      await ensureDefaultAdminPermission(tx, user.id, role.name);
+        // Update Permissions. For admin/super-admin roles the effective set is the
+        // UNION of the submitted names and the canonical default, so the
+        // destructive delete-all-then-recreate can never strip `view dashboard`.
+        // Every other role keeps the exact previous behavior (no union, no
+        // default) — see ensureDefaultAdminPermission's role gate.
+        await tx.userPermission.deleteMany({ where: { userId: user.id } });
 
-      // M-01: mirror RolesService — drop live sessions when the effective
-      // authorization changed, so a stale claim set cannot outlive the edit.
-      if (authorizationChanged) {
-        await tx.userSession.deleteMany({ where: { userId: user.id } });
-      }
-    }, { maxWait: 5000, timeout: 15000 });
+        const isDefaultAdminRole = ['admin', 'super admin'].includes(
+          role.name.toLowerCase(),
+        );
+        const effectivePermissionNames = isDefaultAdminRole
+          ? [
+              ...new Set([
+                ...(data.permissionNames ?? []),
+                DEFAULT_ADMIN_PERMISSION,
+              ]),
+            ]
+          : data.permissionNames;
+
+        if (effectivePermissionNames && effectivePermissionNames.length > 0) {
+          const permissions = await tx.permission.findMany({
+            where: { name: { in: effectivePermissionNames } },
+          });
+          await tx.userPermission.createMany({
+            data: permissions.map((p: any) => ({
+              userId: user.id,
+              permissionId: p.id,
+            })),
+          });
+        }
+
+        // Create-or-fail-closed for a missing permission row; no-op for non-admin.
+        await ensureDefaultAdminPermission(tx, user.id, role.name);
+
+        // M-01: mirror RolesService — drop live sessions when the effective
+        // authorization changed, so a stale claim set cannot outlive the edit.
+        if (authorizationChanged) {
+          await tx.userSession.deleteMany({ where: { userId: user.id } });
+        }
+      },
+      { maxWait: 5000, timeout: 15000 },
+    );
 
     // Notify user to refetch their permissions
-    this.eventsGateway.emitToUser(id, 'permissions:changed', { action: 'updated', role: data.roleName });
+    this.eventsGateway.emitToUser(id, 'permissions:changed', {
+      action: 'updated',
+      role: data.roleName,
+    });
 
     return { success: true, message: 'Admin updated successfully' };
   }
