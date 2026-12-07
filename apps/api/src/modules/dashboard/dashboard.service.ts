@@ -323,8 +323,8 @@ export class DashboardService {
       rawEarnings.reduce((sum, item) => {
         const fee = item.fee;
         if (!fee) return sum;
-        const numericFee = typeof fee === 'object' && fee !== null && 'toNumber' in fee
-          ? fee.toNumber()
+        const numericFee = typeof fee === 'object' && 'toNumber' in fee
+          ? (fee as any).toNumber()
           : Number(fee);
         return sum + numericFee;
       }, 0) +
@@ -332,7 +332,7 @@ export class DashboardService {
         const amount = item.amount;
         if (!amount) return sum;
         const numericAmount = typeof amount === 'object' && 'toNumber' in amount
-          ? amount.toNumber()
+          ? (amount as any).toNumber()
           : Number(amount);
         return sum + numericAmount;
       }, 0);
@@ -340,7 +340,7 @@ export class DashboardService {
       const amount = item.amount;
       if (!amount) return sum;
       const numericAmount = typeof amount === 'object' && 'toNumber' in amount
-        ? amount.toNumber()
+        ? (amount as any).toNumber()
         : Number(amount);
       return sum + numericAmount;
     }, 0);
